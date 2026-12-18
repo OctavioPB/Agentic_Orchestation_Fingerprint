@@ -139,3 +139,12 @@ Every pack starts with a disclaimer. It is a draft from system metadata and publ
 - `SCORING_VERSION` stays **3.0.0**: no score changes meaning.
 - New, independent versions: `fairness-1`, `compliance-pack-1`, `candidate-report-1`, `cassette-1`.
 - The fingerprint schema gained an optional `fault_outcomes` field. It is empty for fingerprints assembled before Sprint 15.
+
+## Amendment: pre-merge code review (Sprint 18)
+
+- **Re-scoring after a scoring change.** The narrative report prompt embeds the scores. Any scoring change therefore missed the report's recording and aborted the re-score.
+  - Now a miss on the report request is answered with a fixed notice (`REPORT_NOT_REGENERATED`) and `report_regenerated=false`, and the scores are still compared.
+  - A Shadow Agent miss still stops the run. Before the fix, `ShadowAgent.sample` caught it as a failed sample and silently scored on fewer samples; it now re-raises `CassetteMissError`.
+- **Tenant purge.** `DELETE /admin/tenants/{id}/data` now deletes each session's cassettes, as the candidate purge already did. Cassettes hold candidate prompts.
+- **Comparable scores only.** The fairness report uses only fingerprints scored under the current major `SCORING_VERSION` (`services/evaluator/comparability.py`). Fingerprints without provenance (pre-Sprint 11) are excluded, and the exclusion count is logged.
+  - Before the fix, the report mixed 2.x and 3.x scores, so a formula change could read as a group difference.

@@ -159,6 +159,13 @@ def add_run(
     return dist
 
 
+# Errors meaning "another holder has the lock". On Windows, opening a lock file another
+# holder is still deleting raises PermissionError (delete pending), not FileExistsError.
+_LOCK_BUSY_ERRORS: tuple[type[OSError], ...] = (
+    (FileExistsError, PermissionError) if sys.platform == "win32" else (FileExistsError,)
+)
+
+
 @contextlib.contextmanager
 def _file_lock(path: Path, timeout_sec: float = 60.0) -> Iterator[None]:
     """Cross-process exclusive lock via an O_EXCL lock file next to *path*."""
@@ -168,7 +175,7 @@ def _file_lock(path: Path, timeout_sec: float = 60.0) -> Iterator[None]:
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             break
-        except FileExistsError:
+        except _LOCK_BUSY_ERRORS:
             if time.monotonic() > deadline:
                 raise TimeoutError(f"could not lock {path} (stale {lock.name}?)") from None
             time.sleep(0.05)

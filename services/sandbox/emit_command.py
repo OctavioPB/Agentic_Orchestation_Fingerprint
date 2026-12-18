@@ -2,7 +2,8 @@
 
 Invoked in the background by ``orchid_command_hook.sh`` after every interactive shell
 command. Records the command line and its exit status only — never stdout, never file
-contents. A no-op when ORCHID_SESSION_ID is unset or Kafka is unreachable, so telemetry
+contents. A no-op when no session is bound (ORCHID_SESSION_ID or the session file
+written at provisioning) or Kafka is unreachable, so telemetry
 problems can never break the candidate's terminal.
 
 Usage: emit_command.py <exit_code> <command...>
@@ -34,8 +35,23 @@ def build_event(session_id: str, command: str, exit_code: int) -> dict:
     }
 
 
+SESSION_FILE = os.environ.get("ORCHID_SESSION_FILE", "/run/orchid/session_id")
+
+
+def current_session_id() -> str:
+    """ORCHID_SESSION_ID, else the session the orchestrator bound to this sandbox."""
+    sid = os.environ.get("ORCHID_SESSION_ID", "").strip()
+    if sid:
+        return sid
+    try:
+        with open(SESSION_FILE, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
 def main(argv: list[str]) -> int:
-    session_id = os.environ.get("ORCHID_SESSION_ID", "")
+    session_id = current_session_id()
     if not session_id or len(argv) < 2:
         return 0
     try:

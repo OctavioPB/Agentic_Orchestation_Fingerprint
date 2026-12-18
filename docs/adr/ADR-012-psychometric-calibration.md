@@ -121,3 +121,10 @@ The tests fit simulated cohorts with known parameters (`tests/unit/psychometric_
   - the criterion-validity study.
 
   These need real cohort data and a scale to calibrate against, which now exists.
+
+## Amendment: pre-merge code review (Sprint 18)
+
+Calibration and the validity study (ADR-013) use only fingerprints scored under the current major `SCORING_VERSION`. The filter is `services/evaluator/comparability.py`, applied in `psychometrics_repository.sessions_from_rows` before the latest fingerprint per candidate and scenario is picked.
+- Minor and patch versions remain comparable; the rater facet absorbs their severity shifts.
+- Fingerprints without provenance are excluded.
+- Re-score older sessions (ADR-010) to bring them into the current scale.

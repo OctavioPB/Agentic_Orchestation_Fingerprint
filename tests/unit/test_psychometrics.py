@@ -141,3 +141,23 @@ def test_api_is_tenant_scoped() -> None:
     other = _client(db, "tenant-b")
     assert other.post("/psychometrics/calibrate").status_code == 404
     assert other.get("/sessions/sess-1/measurement").status_code == 404
+
+
+def test_sessions_from_rows_exclude_other_major_scoring_versions() -> None:
+    from services.evaluator.comparability import is_comparable, scoring_major
+
+    current = fingerprint({"verification": 0.9})
+    patch = fingerprint({"verification": 0.8})
+    patch["provenance"]["scoring_version"] = "3.0.7"
+    legacy = fingerprint({"verification": 0.1})
+    legacy["provenance"]["scoring_version"] = "2.1.0"
+    bare = {"scores": {"verification": 0.5}}
+    rows = [("c1", "s1", json.dumps(current), _T0),
+            ("c1", "s1", json.dumps(legacy), _T0 + timedelta(days=3)),
+            ("c2", "s1", json.dumps(bare), _T0),
+            ("c3", "s1", json.dumps(patch), _T0)]
+    out = sessions_from_rows(rows)
+    assert [(s.candidate_id, s.fingerprint["scores"]["verification"]) for s in out] == [
+        ("c1", 0.9), ("c3", 0.8)]
+    assert scoring_major("10.2.0") == 10 and scoring_major("x") is None
+    assert not is_comparable(bare)

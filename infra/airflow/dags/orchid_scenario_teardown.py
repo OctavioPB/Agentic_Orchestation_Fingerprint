@@ -1,10 +1,15 @@
 """Airflow DAG: orchid_scenario_teardown
 
 Thin wrapper; logic in services/airflow_tasks.py. Two tasks, in order:
-  1. run_outcome_checks — when the scenario declares outcome checks (v2+) and a
+  1. teardown_session   — complete the session via the API (SCENARIO_ENDED), unbind it
+     from the sandbox and optionally archive its log.
+  2. run_outcome_checks — when the scenario declares outcome checks (v2+) and a
      container_id is given, run them inside the still-running sandbox and emit one
-     OUTCOME_CHECKED event each (ADR-009). Skipped otherwise.
-  2. teardown_session   — complete the session via the API and optionally archive its log.
+     OUTCOME_CHECKED event each (ADR-009). Skipped otherwise. Runs even if teardown
+     failed (trigger_rule="all_done").
+
+The order matches AI-solo runs (session ended, then checks), so candidate and AI-solo
+durations stop at the same point; and a failing check can never leave a session open.
 
 Trigger parameters:
     session_id    (str)  — session to tear down
@@ -27,17 +32,17 @@ from airflow.utils.dates import days_ago
     params={"session_id": "", "scenario_id": "", "container_id": "", "archive_dir": ""},
 )
 def orchid_scenario_teardown() -> None:
-    """Runs outcome checks, then tears down an orchid session and archives its log."""
-
-    @task()
-    def run_outcome_checks(**context: object) -> dict:
-        return run_orchid("run_outcome_checks", context["params"])
+    """Ends an orchid session and archives its log, then runs its outcome checks."""
 
     @task()
     def teardown_session(**context: object) -> dict:
         return run_orchid("teardown_session", context["params"])
 
-    run_outcome_checks() >> teardown_session()
+    @task(trigger_rule="all_done")
+    def run_outcome_checks(**context: object) -> dict:
+        return run_orchid("run_outcome_checks", context["params"])
+
+    teardown_session() >> run_outcome_checks()
 
 
 orchid_scenario_teardown()

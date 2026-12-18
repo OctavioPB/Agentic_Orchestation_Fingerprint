@@ -29,6 +29,7 @@ from typing import Literal
 import structlog
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.cassette import CassetteMissError
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.fingerprint import JudgeReliability
 from services.evaluator.reliability import krippendorff_alpha, reliability_band
@@ -243,6 +244,10 @@ class ShadowAgent:
         )
         parsed: list[ShadowAgentResult] = []
         for i, outcome in enumerate(outcomes):
+            # A replay miss is not a failed sample: the judge input changed, and dropping it
+            # would silently re-score without the judge (ADR-010, strict replay).
+            if isinstance(outcome, CassetteMissError):
+                raise outcome
             if isinstance(outcome, BaseException):
                 logger.warning("shadow_agent_sample_failed", sample=i, error=str(outcome))
                 continue

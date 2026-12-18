@@ -6,9 +6,14 @@ so a scoring change is measured on the same judge outputs, with no API cost:
 
     python -m services.evaluator.rescore SESSION.json [--old FINGERPRINT.json]
 
-* Strict replay: if the current code sends a request the cassette never saw (a changed
-  Shadow prompt, a different sample count), the run stops with ``CassetteMissError``. Pass
-  ``--live-fallback`` only when new judge calls are intended (they cost money).
+* Strict replay: if the current code sends a Shadow Agent request the cassette never saw
+  (a changed Shadow prompt, a different sample count), the run stops with
+  ``CassetteMissError``. Pass ``--live-fallback`` only when new judge calls are intended
+  (they cost money).
+* The narrative report is not scoring: its prompt contains the scores, so any scoring
+  change alters it. A report the cassette cannot serve is replaced by a notice
+  (``report_regenerated=False``) instead of stopping the run; ``--live-fallback``
+  regenerates it.
 * Embedding-based style matching needs Qdrant; without it the style comes from the
   Shadow Agent, as in ``assemble_fingerprint`` when no vectors exist.
 """
@@ -22,8 +27,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from services.evaluator.agents.cassette import Cassette, FileCassetteStore, ReplayLLMClient
-from services.evaluator.agents.llm_client import LLMClient
+from services.evaluator.agents.cassette import (
+    Cassette,
+    CassetteMissError,
+    FileCassetteStore,
+    ReplayLLMClient,
+)
+from services.evaluator.agents.llm_client import LLMClient, LLMResponse
 from services.evaluator.fingerprint import OrchestraFingerprint
 
 SCORING_CHANNEL = "scoring"
@@ -36,12 +46,51 @@ class _NoVectors:
         return []
 
 
+REPORT_NOT_REGENERATED = (
+    "_The narrative report was not regenerated during offline re-scoring: the scores "
+    "changed, so the recorded report no longer applies. Re-run with --live-fallback to "
+    "regenerate it._"
+)
+
+
+class _RescoreClient(LLMClient):
+    """Strict replay, except that a report request it cannot serve gets a notice."""
+
+    def __init__(self, replay: ReplayLLMClient) -> None:
+        from services.evaluator.fingerprint_assembler import (  # noqa: PLC0415
+            _REPORT_SYSTEM_PROMPT,
+        )
+
+        self._replay = replay
+        self._report_prompt = _REPORT_SYSTEM_PROMPT
+        self.report_regenerated = True
+
+    async def acomplete(
+        self,
+        messages: list[dict[str, str]],
+        model: str,
+        max_tokens: int = 1024,
+        temperature: float = 0.7,
+    ) -> LLMResponse:
+        try:
+            return await self._replay.acomplete(
+                messages, model=model, max_tokens=max_tokens, temperature=temperature
+            )
+        except CassetteMissError:
+            if not messages or messages[0].get("content") != self._report_prompt:
+                raise
+            self.report_regenerated = False
+            return LLMResponse(content=REPORT_NOT_REGENERATED, model=model, latency_ms=0,
+                               prompt_tokens=0, completion_tokens=0)
+
+
 @dataclass
 class RescoreResult:
     fingerprint: OrchestraFingerprint
     replay_hits: int
     replay_misses: int
     unused_recordings: int
+    report_regenerated: bool = True
     score_changes: dict[str, tuple[float | None, float | None]] = field(default_factory=dict)
 
 
@@ -67,9 +116,10 @@ async def rescore_session(
     from services.evaluator.fingerprint_assembler import assemble_fingerprint  # noqa: PLC0415
 
     replay = ReplayLLMClient(cassette.channel(SCORING_CHANNEL), fallback=live_fallback)
+    client = _RescoreClient(replay)
     fp = await assemble_fingerprint(
         session_data=session_data,
-        llm_client=replay,
+        llm_client=client,
         embedding_client=None,  # type: ignore[arg-type]  # unused with skip_etl
         qdrant_store=qdrant_store or _NoVectors(),  # type: ignore[arg-type]
         skip_etl=True,
@@ -79,6 +129,7 @@ async def rescore_session(
         replay_hits=replay.hits,
         replay_misses=replay.misses,
         unused_recordings=replay.unused,
+        report_regenerated=client.report_regenerated,
         score_changes=score_changes(old, fp) if old else {},
     )
 
@@ -114,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             if result.fingerprint.provenance else None,
             "replay": {"hits": result.replay_hits, "misses": result.replay_misses,
                        "unused": result.unused_recordings},
+            "report_regenerated": result.report_regenerated,
             "score_changes": result.score_changes,
             "fingerprint": json.loads(result.fingerprint.model_dump_json()),
         },

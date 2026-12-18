@@ -35,7 +35,7 @@ After scoring 2.1.0, three dimensions still had known weaknesses, and one compet
 | `scenario_corrupted_warehouse_v2` (`cw2-outcome-1`) | `events_persisted` (raw_events holds consumed rows), `consumer_running` (chaos-related) |
 | `scenario_silent_pipeline_v2` (`sp2-outcome-1`) | `events_indexed` (Qdrant point count ≥ 1), `dag_loads` (DagBag has no import errors), `payload_restored` (chaos-related) |
 
-- **Who runs them.** The teardown DAG gains a first task, `run_outcome_checks`. It calls `services/orchestrator/outcome_verifier.py` while the container still exists. Airflow owns the lifecycle; no application code runs checks.
+- **Who runs them.** The teardown DAG runs `run_outcome_checks` after `teardown_session` has emitted `SCENARIO_ENDED` (`trigger_rule="all_done"`). It calls `services/orchestrator/outcome_verifier.py` while the container still exists. (Amended at the pre-merge review; see the end of this ADR.) Airflow owns the lifecycle; no application code runs checks.
 - **Results.** Each check emits one new **`OUTCOME_CHECKED`** event to topic `orchid.sandbox.outcome_checked`, with Avro schema `outcome_checked.avsc`. The change is additive under ADR-004.
 - **Errors and timeouts** are recorded as a *failed* check with the reason. A missing result would make the session unscoreable.
 
@@ -129,7 +129,7 @@ The actions after `CHAOS_INJECTED` are decoded on their own, because the fault r
 
 - **Command hook.** `services/sandbox/orchid_command_hook.sh`, sourced from `/etc/bash.bashrc`, emits `CODE_EXECUTED` in the background after each interactive command.
   - The event carries the **command line (truncated to 2,000 chars) and exit status only — never output**.
-  - The emitter is `emit_command.py`. It is a no-op without `ORCHID_SESSION_ID`, and silent if Kafka is down.
+  - The emitter is `emit_command.py`. It reads the session from `ORCHID_SESSION_ID` or the bound file `/run/orchid/session_id`, is a no-op without either, and is silent if Kafka is down.
 - **Entrypoint.** It now accepts `scenario_*_v2` IDs.
 - **Chaos DAG.** It now passes a `TelemetryProducer` to `ChaosEngine`.
 
@@ -200,3 +200,19 @@ Fingerprints scored under 2.x must not be compared with 3.x on these dimensions.
 - **Recording command lines** is new personal data. The candidate notice must say so. Commands could contain secrets a candidate types; they are truncated, never include output, and are deleted with the candidate.
 - **The outcome check commands are untested against a running sandbox.** Notably, `dag_loads` needs Airflow in the image, and the image currently installs only `workspace/requirements.txt`. Run both v2 scenarios end to end before the first beta session.
 - **CLAUDE.md §10** gains a clarification: outcome checks observe incident resolution, never code correctness, and are always combined with process.
+
+## Amendment: pre-merge code review (Sprint 18)
+
+The review of PR #1 found three defects in this ADR's design. All three are fixed and tested.
+
+- **Commands were never attributed to a session.** The sandbox is provisioned before a session exists, so `ORCHID_SESSION_ID` was never set inside it, and every command was dropped.
+  - Now the provision DAG accepts an optional `container_id`. `services/orchestrator/sandbox_session.py` writes the session id to `/run/orchid/session_id` inside the container (`docker exec -u root`, id validated against `^[A-Za-z0-9_-]{1,128}$`).
+  - The hook re-reads the binding at every prompt, so shells opened before binding start emitting once bound.
+  - Teardown removes the file before ending the session.
+- **Repeated and space-prefixed commands were invisible.** Debian's `~/.bashrc` sets `HISTCONTROL=ignoreboth` after `/etc/bash.bashrc`, so the history-number hook skipped them.
+  - The hook now clears `HISTCONTROL` and `HISTIGNORE` at every prompt.
+  - It records the history number on the first prompt without emitting, so a previous shell's last command is never sent.
+  - This was verified in the `orchid-sandbox` image.
+- **Outcome checks ran before `SCENARIO_ENDED`.** The session end time (`scoring._session_time_bounds`) is taken from `SCENARIO_ENDED`, so checks that ran first inflated it, and candidate sessions were ordered differently from AI-solo runs.
+  - The teardown DAG now ends the session first and runs the checks after it, with `all_done`, so the checks still run if teardown failed.
+  - `extract_outcome` does not depend on event order.

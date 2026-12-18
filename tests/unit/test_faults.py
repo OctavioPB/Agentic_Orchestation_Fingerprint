@@ -499,3 +499,12 @@ class TestWebSocketFaultChannel:
             ws.send_text(json.dumps({"message": "q2"}))
             ws.receive_text()
         assert list(state.agent_sessions[sid]) == ["DELTA"]
+
+
+def test_replacement_is_literal_even_with_backslashes() -> None:
+    from services.evaluator.agents.faults import substitute_in_code_spans
+
+    text = "Use `SELECT signup_date FROM customers`."
+    out, n = substitute_in_code_spans(text, "signup_date", r"C:\data\d")
+    assert n == 1
+    assert out == r"Use `SELECT C:\data\d FROM customers`."

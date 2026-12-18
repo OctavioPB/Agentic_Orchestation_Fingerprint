@@ -12,25 +12,36 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from services.evaluator.comparability import is_comparable
 from services.evaluator.fairness import AuditRecord, FairnessReport
+
+logger = structlog.get_logger(__name__)
 
 
 def audit_records_from_rows(rows: list[tuple[Any, ...]]) -> list[AuditRecord]:
-    """One record per candidate: their latest fingerprint for the scenario.
+    """One record per candidate: their latest fingerprint for the scenario, among those
+    scored under the current major scoring version (others would mix formulas).
 
     ``rows``: (candidate_id, fingerprint_json, assembled_at, sex, race_ethnicity), any order.
     """
     latest: dict[str, tuple[Any, ...]] = {}
-    for row in rows:
-        cid, _, assembled_at, *_ = row
+    excluded = 0
+    for cid, fp_json, assembled_at, sex, race in rows:
+        fp = json.loads(fp_json) if isinstance(fp_json, str) else fp_json
+        if not is_comparable(fp):
+            excluded += 1
+            continue
+        row = (cid, fp, assembled_at, sex, race)
         if cid not in latest or (assembled_at and assembled_at > latest[cid][2]):
             latest[cid] = row
+    if excluded:
+        logger.info("fairness_incomparable_fingerprints_excluded", n=excluded)
     out: list[AuditRecord] = []
-    for cid, fp_json, assembled_at, sex, race in latest.values():
-        fp = json.loads(fp_json) if isinstance(fp_json, str) else fp_json
+    for cid, fp, assembled_at, sex, race in latest.values():
         judge = fp.get("judge_reliability") or {}
         out.append(
             AuditRecord(

@@ -29,3 +29,16 @@ timeout_tasks: dict[str, asyncio.Task[None]] = {}
 
 # Kafka producer — initialized in lifespan, None if Kafka unavailable
 producer: TelemetryProducer | None = None
+
+
+def release_session(session_id: str, *, cancel_timeout: bool = True) -> None:
+    """Drop a finished session's in-memory runtime (agents, fault injector, watchdog).
+
+    Called when a session completes, times out or is purged; without it these maps grow
+    with every session the process has ever served.
+    """
+    agent_sessions.pop(session_id, None)
+    fault_injectors.pop(session_id, None)
+    task = timeout_tasks.pop(session_id, None)
+    if task is not None and cancel_timeout and not task.done():
+        task.cancel()

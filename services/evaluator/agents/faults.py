@@ -125,7 +125,8 @@ def substitute_in_code_spans(text: str, target: str, replacement: str) -> tuple[
 
     def _sub_span(match: re.Match[str]) -> str:
         nonlocal count
-        new_span, n = pattern.subn(replacement, match.group(0))
+        # A callable keeps the replacement literal (a string would be a regex template).
+        new_span, n = pattern.subn(lambda _m: replacement, match.group(0))
         count += n
         return new_span
 

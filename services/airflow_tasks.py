@@ -50,6 +50,10 @@ def _db_url() -> str:
 
 
 def provision_session(params: Params) -> dict:
+    """Create the session and bind it to the candidate's sandbox (``container_id``), so the
+    terminal hook records CODE_EXECUTED for it. Without a container the session still
+    starts, but its commands are not recorded: the result says so."""
+    from services.orchestrator.sandbox_session import bind_session
     from services.orchestrator.scenario_engine import ScenarioEngine
 
     engine = ScenarioEngine(api_base_url=_api_base())
@@ -58,11 +62,15 @@ def provision_session(params: Params) -> dict:
             params["scenario_id"], params["candidate_id"], params.get("tenant_id", "default")
         )
     )
+    container_id = params.get("container_id") or ""
+    if container_id:
+        asyncio.run(bind_session(container_id, result.session_id))
     return {
         "session_id": result.session_id,
         "scenario_id": result.scenario_id,
         "state": result.state,
         "started_at": result.started_at.isoformat(),
+        "command_telemetry": "bound" if container_id else "not_bound (no container_id)",
     }
 
 
@@ -125,10 +133,17 @@ def run_outcome_checks(params: Params) -> dict:
 
 
 def teardown_session(params: Params) -> dict:
+    """End the session (SCENARIO_ENDED) and unbind it from the sandbox. Runs *before* the
+    outcome checks, as in AI-solo runs, so both sides' durations stop at the same point
+    (ADR-009) and a failing check can never leave a session open."""
+    from services.orchestrator.sandbox_session import unbind_session
     from services.orchestrator.scenario_engine import ScenarioEngine
 
     archive = params.get("archive_dir") or ""
     engine = ScenarioEngine(api_base_url=_api_base())
+    container_id = params.get("container_id") or ""
+    if container_id:
+        asyncio.run(unbind_session(container_id))
     result = asyncio.run(
         engine.teardown(params["session_id"], archive_dir=Path(archive) if archive else None)
     )

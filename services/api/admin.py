@@ -256,10 +256,26 @@ async def delete_tenant_data(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Purge all data for a tenant: fingerprints, webhooks, sessions, candidates, SME ratings,
-    self-identification, criterion records and the tenant's aggregate reports."""
+    self-identification, criterion records, the tenant's aggregate reports and the
+    recorded LLM calls (cassettes) of its sessions."""
     from services.api.cache import fingerprint_cache
 
     fingerprint_cache.clear_tenant(tenant_id)
+
+    # Recorded LLM calls hold the candidates' prompts: purge them like delete_candidate.
+    from services.evaluator.agents.cassette import FileCassetteStore  # noqa: PLC0415
+
+    rows = await db.execute(
+        text("SELECT session_id FROM sessions WHERE tenant_id = :tid"), {"tid": tenant_id}
+    )
+    store = FileCassetteStore()
+    purged_cassettes = 0
+    for (sid,) in rows.fetchall():
+        try:
+            store.delete(sid)
+            purged_cassettes += 1
+        except (OSError, ValueError) as exc:
+            logger.warning("cassette_purge_failed", session_id=sid, error=str(exc))
 
     for table in _TENANT_TABLES:
         await db.execute(
@@ -267,7 +283,7 @@ async def delete_tenant_data(
             {"tid": tenant_id},
         )
     await db.commit()
-    logger.info("tenant_data_purged", tenant_id=tenant_id)
+    logger.info("tenant_data_purged", tenant_id=tenant_id, sessions=purged_cassettes)
 
 
 @router.get("/sessions/{session_id}/cost", response_model=CostResponse)

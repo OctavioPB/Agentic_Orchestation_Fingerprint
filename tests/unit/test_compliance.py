@@ -78,10 +78,11 @@ def test_candidate_notice_covers_the_required_elements() -> None:
 
 
 def test_audit_records_keep_each_candidates_latest_fingerprint() -> None:
-    fp_old = {"scores": {"verification": 0.1}, "fault_outcomes": []}
+    prov = {"provenance": {"scoring_version": SCORING_VERSION}}
+    fp_old = {"scores": {"verification": 0.1}, "fault_outcomes": [], **prov}
     fp_new = {"scores": {"verification": 0.9},
               "fault_outcomes": [{"fault_id": "cw2-f1", "caught": True}],
-              "judge_reliability": {"band": "high"}}
+              "judge_reliability": {"band": "high"}, **prov}
     rows = [
         ("c1", json.dumps(fp_new), _T0 + timedelta(days=2), "female", "asian"),
         ("c1", json.dumps(fp_old), _T0, "female", "asian"),
@@ -192,3 +193,21 @@ def test_candidate_report_endpoint_is_tenant_scoped() -> None:
     md = _client(db).get("/sessions/sess_v2_test/candidate-report", params={"format": "markdown"})
     assert md.text.startswith("# Your assessment feedback")
     assert _client(db, "tenant-b").get("/sessions/sess_v2_test/candidate-report").status_code == 404
+
+
+def test_audit_records_exclude_other_scoring_versions() -> None:
+    def fp(version: str | None, v: float) -> str:
+        body: dict = {"scores": {"verification": v}}
+        if version:
+            body["provenance"] = {"scoring_version": version}
+        return json.dumps(body)
+
+    rows = [
+        ("c1", fp("1.0.0", 0.1), _T0 + timedelta(days=5), None, None),  # newer but v1
+        ("c1", fp(SCORING_VERSION, 0.9), _T0, None, None),
+        ("c2", fp(None, 0.5), _T0, None, None),  # pre-provenance
+        ("c3", fp("2.1.0", 0.5), _T0, None, None),
+    ]
+    recs = audit_records_from_rows(rows)
+    assert [r.candidate_id for r in recs] == ["c1"]
+    assert recs[0].scores["verification"] == 0.9

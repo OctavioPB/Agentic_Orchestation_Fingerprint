@@ -313,3 +313,15 @@ def test_emitter_is_a_noop_without_session(monkeypatch: pytest.MonkeyPatch) -> N
     assert em.main(["0", "ls"]) == 0
     monkeypatch.setenv("ORCHID_SESSION_ID", "s")
     assert em.main(["not-a-number", "ls"]) == 0
+
+
+def test_emitter_reads_the_bound_session_file(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    em = _emitter()
+    f = tmp_path / "session_id"
+    monkeypatch.delenv("ORCHID_SESSION_ID", raising=False)
+    monkeypatch.setattr(em, "SESSION_FILE", str(f))
+    assert em.current_session_id() == ""
+    f.write_text("sess_abc\n", encoding="utf-8")
+    assert em.current_session_id() == "sess_abc"
+    monkeypatch.setenv("ORCHID_SESSION_ID", "sess_env")
+    assert em.current_session_id() == "sess_env"

@@ -254,3 +254,52 @@ class TestDeleteTenantCoversEveryTenantTable:
         }
         # api_keys belong to the admin plane (revoked separately), not tenant data.
         assert tenant_tables - {"api_keys"} <= set(deleted)
+
+
+class TestDeleteTenantPurgesCassettes:
+    def test_recorded_llm_calls_of_the_tenant_are_deleted(self, tmp_path, monkeypatch):
+        import asyncio
+
+        from fastapi import FastAPI
+
+        from services.api.admin import router
+        from services.api.dependencies import get_db
+        from services.evaluator.agents import cassette
+        from services.evaluator.agents.llm_client import LLMClient, LLMResponse
+
+        monkeypatch.setattr(cassette, "DEFAULT_CASSETTE_DIR", tmp_path)
+
+        class _Echo(LLMClient):
+            async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):
+                return LLMResponse(content="x", model=model, latency_ms=1,
+                                   prompt_tokens=1, completion_tokens=1)
+
+        for sid in ("sess-t1", "sess-t2"):
+            rec = cassette.RecordingLLMClient(_Echo(), cassette.FileCassetteStore(),
+                                              session_id=sid, channel="DELTA")
+            asyncio.run(rec.acomplete([{"role": "user", "content": "prompt"}], model="m"))
+        assert (tmp_path / "sess-t1").exists()
+
+        async def _db():
+            db = AsyncMock()
+
+            async def _execute(stmt, params=None):
+                res = MagicMock()
+                res.fetchall.return_value = (
+                    [("sess-t1",), ("sess-t2",)]
+                    if str(stmt).startswith("SELECT session_id FROM sessions") else []
+                )
+                return res
+
+            db.execute = _execute
+            db.commit = AsyncMock()
+            yield db
+
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_db] = _db
+        resp = TestClient(app).delete("/admin/tenants/t-abc",
+                                      headers={"X-Admin-Key": _ADMIN_KEY})
+        assert resp.status_code == 204
+        assert not (tmp_path / "sess-t1").exists()
+        assert not (tmp_path / "sess-t2").exists()

@@ -81,9 +81,11 @@ async def delete_candidate(
     )
     session_ids = [r[0] for r in sessions_result.fetchall()]
 
+    from services.api import state  # noqa: PLC0415
     from services.api.cache import fingerprint_cache
 
     for sid in session_ids:
+        state.release_session(sid)
         fingerprint_cache.delete(f"fp:{tenant_id}:{sid}")
         await db.execute(
             text("DELETE FROM fingerprints WHERE session_id = :sid AND tenant_id = :tid"),

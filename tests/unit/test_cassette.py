@@ -192,3 +192,64 @@ def test_rescore_cli_reports_a_missing_cassette_instead_of_calling_a_model(
     path.write_text(json.dumps(_v2_session()), encoding="utf-8")
     with pytest.raises(CassetteMissError):
         rescore_main([str(path), "--cassette-dir", str(tmp_path / "empty")])
+
+
+# ---------------------------------------------------------------------------
+# Review fixes: a scoring change must not stop re-scoring at the report, and a Shadow
+# Agent miss must stop it instead of silently dropping the judge.
+# ---------------------------------------------------------------------------
+
+
+def _recorded_scoring_cassette(tmp_path: Path):  # type: ignore[no-untyped-def]
+    from services.evaluator.fingerprint_assembler import assemble_fingerprint
+
+    from .test_fingerprint_assembly import _NoVectorsQdrant
+
+    session = _v2_session()
+    store = FileCassetteStore(tmp_path)
+    rec = RecordingLLMClient(_FakeLLM(), store, session_id=session["session_id"],
+                             channel="scoring")
+    recorded = asyncio.run(assemble_fingerprint(
+        session, llm_client=rec, embedding_client=None,  # type: ignore[arg-type]
+        qdrant_store=_NoVectorsQdrant(), skip_etl=True,  # type: ignore[arg-type]
+    ))
+    return session, store.load(session["session_id"]), recorded
+
+
+def test_changed_report_request_gets_a_notice_not_an_abort(tmp_path: Path) -> None:
+    from services.evaluator.fingerprint_assembler import _REPORT_SYSTEM_PROMPT
+    from services.evaluator.rescore import REPORT_NOT_REGENERATED
+
+    session, cassette, recorded = _recorded_scoring_cassette(tmp_path)
+    # Simulate a scoring change: the report prompt (which embeds the scores) no longer
+    # matches its recording; the Shadow Agent requests still do.
+    for e in cassette.entries:
+        if e.request["messages"][0]["content"] == _REPORT_SYSTEM_PROMPT:
+            e.key = "stale-" + e.key
+    result = asyncio.run(rescore_session(session, cassette, old=recorded))
+    assert result.report_regenerated is False
+    assert result.fingerprint.report_markdown == REPORT_NOT_REGENERATED
+    assert result.fingerprint.scores == recorded.scores
+    assert result.replay_misses == 1
+
+
+def test_shadow_agent_miss_stops_the_rescore(tmp_path: Path) -> None:
+    from services.evaluator.fingerprint_assembler import _REPORT_SYSTEM_PROMPT
+
+    session, cassette, recorded = _recorded_scoring_cassette(tmp_path)
+    for e in cassette.entries:
+        if e.request["messages"][0]["content"] != _REPORT_SYSTEM_PROMPT:
+            e.key = "stale-" + e.key
+    with pytest.raises(CassetteMissError):
+        asyncio.run(rescore_session(session, cassette, old=recorded))
+
+
+def test_shadow_agent_still_drops_ordinary_failed_samples() -> None:
+    from services.evaluator.shadow_agent import ShadowAgent
+
+    class _Flaky(LLMClient):
+        async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):  # type: ignore[no-untyped-def]
+            raise TimeoutError("network")
+
+    session = _v2_session()
+    assert asyncio.run(ShadowAgent(_Flaky(), samples=2).sample(session["events"])) == []

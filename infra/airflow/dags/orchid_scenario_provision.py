@@ -6,6 +6,9 @@ Trigger parameters:
     scenario_id  (str)  — e.g. "scenario_corrupted_warehouse_v1"
     candidate_id (str)  — unique candidate identifier
     tenant_id    (str)  — defaults to "default"
+    container_id (str)  — the candidate's sandbox container; binds the session to it so
+                          terminal commands are recorded (CODE_EXECUTED). Without it the
+                          session starts but no commands are recorded.
 
 Example CLI trigger:
     airflow dags trigger orchid_scenario_provision \\
@@ -27,6 +30,7 @@ from airflow.utils.dates import days_ago
         "scenario_id": "scenario_corrupted_warehouse_v1",
         "candidate_id": "cand_unknown",
         "tenant_id": "default",
+        "container_id": "",
     },
 )
 def orchid_scenario_provision() -> None:

@@ -46,6 +46,7 @@ async def _run_timeout(session_id: str) -> None:
             ),
         )
         await state.producer.emit(ended)
+    state.release_session(session_id, cancel_timeout=False)  # this task is the watchdog
     logger.info("session_auto_completed", session_id=session_id, reason="timeout")
 
 
@@ -159,10 +160,8 @@ async def end_session(
     except InvalidTransitionError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    # Cancel timeout watchdog
-    task = state.timeout_tasks.pop(session_id, None)
-    if task:
-        task.cancel()
+    # Cancel the timeout watchdog and drop the session's agents and fault injector.
+    state.release_session(session_id)
 
     if state.producer and record.started_at:
         duration = int(
