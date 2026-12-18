@@ -414,6 +414,99 @@ components:
         about: {type: array, items: {type: string}}
         markdown: {type: string}
 
+    FacetElement:
+      type: object
+      description: One scenario, dimension or rater on the MFRM scale (logits; higher = harder or more severe).
+      properties:
+        element: {type: string, example: "decomposition_score@claude-sonnet-4-6|bars-1"}
+        measure: {type: number}
+        se: {type: number, nullable: true}
+        n_obs: {type: integer}
+        infit: {type: number, nullable: true}
+        outfit: {type: number, nullable: true}
+        misfit: {type: boolean, description: Infit or outfit outside 0.5–1.5}
+
+    PsychometricReport:
+      type: object
+      description: >-
+        Tenant calibration (psychometrics-1, ADR-012): a many-facet Rasch scale over every
+        scenario and one latent-profile model per scenario version. Aggregates only, no
+        candidate ids. Below 200 candidates per scenario the status is exploratory; below
+        50 nothing is fitted.
+      properties:
+        version: {type: string}
+        tenant_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        mfrm:
+          type: object
+          properties:
+            status: {type: string, enum: [calibrated, exploratory, insufficient_data]}
+            reason: {type: string, nullable: true}
+            n_persons: {type: integer}
+            n_obs: {type: integer}
+            persons_per_scenario: {type: object, additionalProperties: {type: integer}}
+            linking_design:
+              type: string
+              enum: [single_scenario, common_persons, equivalent_groups, none]
+              description: >-
+                How scenario difficulties are put on one scale. equivalent_groups is an
+                assumption (same candidate population per scenario), not a link.
+            linking_persons: {type: integer}
+            thresholds: {type: array, items: {type: number}}
+            sigma: {type: number, nullable: true, description: Ability SD (logits)}
+            scenarios: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            items: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            raters: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            person_reliability: {type: number, nullable: true}
+            converged: {type: boolean}
+        profiles:
+          type: object
+          description: scenario_id → latent profile model
+          additionalProperties:
+            type: object
+            properties:
+              status: {type: string, enum: [calibrated, exploratory, insufficient_data]}
+              n_persons: {type: integer}
+              k: {type: integer, nullable: true}
+              entropy: {type: number, nullable: true}
+              profiles:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    profile_id: {type: integer}
+                    label: {type: string, example: "high verification, low efficiency_ratio"}
+                    share: {type: number}
+                    means: {type: object, additionalProperties: {type: number}}
+
+    SessionMeasurement:
+      type: object
+      description: >-
+        One session on the tenant's calibrated scale and its soft profile membership.
+        Reported next to the scores, never instead of them; not a hiring signal.
+      properties:
+        version: {type: string}
+        session_id: {type: string}
+        scenario_id: {type: string}
+        calibrated_at: {type: string, format: date-time, nullable: true}
+        scale:
+          type: object
+          properties:
+            status: {type: string, enum: [measured, insufficient_evidence, not_calibrated]}
+            reason: {type: string, nullable: true}
+            calibration_status: {type: string, nullable: true}
+            theta: {type: number, nullable: true, description: EAP ability (logits)}
+            psd: {type: number, nullable: true, description: Posterior SD}
+            percentile: {type: number, nullable: true}
+            uncalibrated_facets: {type: array, items: {type: string}}
+        profile:
+          type: object
+          properties:
+            status: {type: string, enum: [assigned, insufficient_evidence, not_calibrated]}
+            probabilities: {type: object, additionalProperties: {type: number}}
+            top_profile: {type: integer, nullable: true}
+            top_label: {type: string, nullable: true}
+
     StrategyMap:
       type: object
       description: >-
@@ -936,4 +1029,45 @@ paths:
                 $ref: '#/components/schemas/CandidateReport'
             text/markdown:
               schema: {type: string}
+        '404': {description: No fingerprint for this session and tenant}
+
+  /psychometrics/calibrate:
+    post:
+      summary: Fit and store the tenant's psychometric calibration (MFRM scale + profiles)
+      operationId: runPsychometricCalibration
+      tags: [psychometrics]
+      responses:
+        '200':
+          description: The stored report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PsychometricReport'}
+        '404': {description: No fingerprints for this tenant}
+
+  /psychometrics/calibration:
+    get:
+      summary: Latest psychometric calibration for the tenant
+      operationId: getPsychometricCalibration
+      tags: [psychometrics]
+      responses:
+        '200':
+          description: The latest report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PsychometricReport'}
+        '404': {description: No calibration yet}
+
+  /sessions/{session_id}/measurement:
+    get:
+      summary: One session on the calibrated scale, with soft profile membership
+      operationId: getSessionMeasurement
+      tags: [psychometrics]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The measurement (status not_calibrated when no calibration exists)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionMeasurement'}
         '404': {description: No fingerprint for this session and tenant}

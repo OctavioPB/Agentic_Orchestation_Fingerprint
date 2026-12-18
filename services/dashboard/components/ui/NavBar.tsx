@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: '/scenarios', label: 'Scenarios' },
   { href: '/calibration', label: 'Calibration' },
   { href: '/compliance', label: 'Compliance' },
+  { href: '/measurement', label: 'Measurement' },
   { href: '/info', label: 'Info' },
   { href: '/admin', label: 'Admin' },
 ];

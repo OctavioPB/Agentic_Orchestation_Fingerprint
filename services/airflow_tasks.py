@@ -284,6 +284,38 @@ def fairness_monitor(params: Params) -> dict:
     return {"reports": asyncio.run(_run())}
 
 
+def psychometric_calibration(params: Params) -> dict:
+    """One MFRM scale + per-scenario latent profiles per tenant (ADR-012)."""
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from services.api.psychometrics_repository import (
+        load_sessions,
+        save_calibration,
+        tenants_with_fingerprints,
+    )
+    from services.evaluator.psychometrics import build_report
+
+    async def _run() -> list[dict]:
+        engine = create_async_engine(_db_url(), pool_pre_ping=True)
+        out: list[dict] = []
+        try:
+            async with async_sessionmaker(engine, expire_on_commit=False)() as db:
+                for tenant_id in await tenants_with_fingerprints(db):
+                    report = build_report(await load_sessions(db, tenant_id),
+                                          tenant_id=tenant_id)
+                    await save_calibration(db, report)
+                    out.append({"tenant_id": tenant_id,
+                                "n_persons": report.mfrm.n_persons,
+                                "mfrm_status": report.mfrm.status,
+                                "linking_design": report.mfrm.linking_design,
+                                "profiles": {sid: m.k for sid, m in report.profiles.items()}})
+        finally:
+            await engine.dispose()
+        return out
+
+    return {"calibrations": asyncio.run(_run())}
+
+
 # ---------------------------------------------------------------------------
 # AI-solo baseline (ADR-009 §8)
 # ---------------------------------------------------------------------------
@@ -362,6 +394,7 @@ TASKS: dict[str, Callable[[Params], dict]] = {
         persist_to_neo4j,
         persist_to_postgres,
         fairness_monitor,
+        psychometric_calibration,
         ai_solo_run,
         ping,
     )

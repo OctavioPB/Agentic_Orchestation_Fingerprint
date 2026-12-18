@@ -108,6 +108,16 @@ CREATE TABLE IF NOT EXISTS fairness_reports (
 );
 """
 
+_DDL_PSYCHOMETRIC_CALIBRATIONS = """
+CREATE TABLE IF NOT EXISTS psychometric_calibrations (
+    calibration_id TEXT        PRIMARY KEY,
+    tenant_id      TEXT        NOT NULL,
+    version        TEXT        NOT NULL,
+    generated_at   TIMESTAMPTZ NOT NULL,
+    report         TEXT        NOT NULL
+);
+"""
+
 _ALL_DDL = [
     _DDL_SESSIONS,
     _DDL_CANDIDATES,
@@ -117,6 +127,7 @@ _ALL_DDL = [
     _DDL_CALIBRATION_RATINGS,
     _DDL_CANDIDATE_SELF_ID,
     _DDL_FAIRNESS_REPORTS,
+    _DDL_PSYCHOMETRIC_CALIBRATIONS,
 ]
 
 

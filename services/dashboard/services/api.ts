@@ -563,3 +563,80 @@ export async function deleteAdminTenant(adminKey: string, tenantId: string): Pro
     throw new Error(`Admin API ${res.status}: ${text}`);
   }
 }
+
+// ─── Psychometrics (Sprint 16, ADR-012) ──────────────────────────────────────
+
+const FacetElementSchema = z.object({
+  element: z.string(),
+  measure: z.number(),
+  se: z.number().nullable(),
+  n_obs: z.number(),
+  infit: z.number().nullable(),
+  outfit: z.number().nullable(),
+  misfit: z.boolean(),
+});
+export type FacetElement = z.infer<typeof FacetElementSchema>;
+
+const CalibrationStatusSchema = z.enum(['calibrated', 'exploratory', 'insufficient_data']);
+
+const ProfileModelSchema = z.object({
+  status: CalibrationStatusSchema,
+  reason: z.string().nullable(),
+  n_persons: z.number(),
+  n_excluded: z.number(),
+  dimensions: z.array(z.string()),
+  k: z.number().nullable(),
+  entropy: z.number().nullable(),
+  profiles: z.array(
+    z.object({
+      profile_id: z.number(),
+      label: z.string(),
+      share: z.number(),
+      means: z.record(z.string(), z.number()),
+    }),
+  ),
+  choices: z.array(
+    z.object({ k: z.number(), bic: z.number(), min_share: z.number(), admissible: z.boolean() }),
+  ),
+});
+export type ProfileModel = z.infer<typeof ProfileModelSchema>;
+
+export const PsychometricReportSchema = z.object({
+  version: z.string(),
+  tenant_id: z.string(),
+  generated_at: z.string(),
+  mfrm: z.object({
+    status: CalibrationStatusSchema,
+    reason: z.string().nullable(),
+    n_persons: z.number(),
+    n_obs: z.number(),
+    persons_per_scenario: z.record(z.string(), z.number()),
+    linking_design: z.enum(['single_scenario', 'common_persons', 'equivalent_groups', 'none']),
+    linking_persons: z.number(),
+    thresholds: z.array(z.number()),
+    sigma: z.number().nullable(),
+    scenarios: z.array(FacetElementSchema),
+    items: z.array(FacetElementSchema),
+    raters: z.array(FacetElementSchema),
+    person_reliability: z.number().nullable(),
+    converged: z.boolean(),
+  }),
+  profiles: z.record(z.string(), ProfileModelSchema),
+});
+export type PsychometricReport = z.infer<typeof PsychometricReportSchema>;
+
+export async function getPsychometricCalibration(
+  token: string,
+  tenantId: string,
+): Promise<PsychometricReport> {
+  return apiFetch('/psychometrics/calibration', PsychometricReportSchema, token, tenantId);
+}
+
+export async function runPsychometricCalibration(
+  token: string,
+  tenantId: string,
+): Promise<PsychometricReport> {
+  return apiFetch('/psychometrics/calibrate', PsychometricReportSchema, token, tenantId, {
+    method: 'POST',
+  });
+}

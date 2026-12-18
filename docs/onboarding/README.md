@@ -213,6 +213,23 @@ orchid never makes or recommends a hiring decision. These tools help your legal 
 
 ---
 
+## Calibrated measurement and profiles (Sprint 16)
+
+Once you have candidates, orchid can calibrate your cohort. The calibration runs weekly, or on demand with `POST /psychometrics/calibrate`.
+
+- **One scale across scenarios and judge versions.** A many-facet Rasch model estimates three things:
+  - how hard each scenario version is;
+  - how hard each dimension is;
+  - how severe each Shadow Agent model is.
+
+  `GET /sessions/{id}/measurement` then places a session on that scale. It returns θ in logits, its uncertainty and a percentile. The same behaviour on a harder scenario places a candidate higher.
+- **Data-driven profiles.** Each scenario version gets latent profiles. A session's membership is soft, for example 72% in profile 1. The labels describe the profile means.
+- **Sample size.** Below 50 candidates nothing is fitted. Below 200 per scenario, every number is marked `exploratory`.
+- **Equating across scenarios.** Cross-scenario comparisons are strongest when some candidates take more than one scenario. Otherwise the report says it assumes comparable candidate pools.
+- **What measures are not.** Measures sit next to the six scores and never replace them. They are not a hiring recommendation. The calibration stores aggregates only.
+
+See ADR-012 and the `/measurement` page in the dashboard.
+
 ## GDPR / data deletion
 
 To purge a candidate's data across all orchid stores (Postgres, fingerprint cache):

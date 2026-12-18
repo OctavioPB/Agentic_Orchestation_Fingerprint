@@ -323,6 +323,7 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-009](docs/adr/ADR-009-outcome-and-process-scoring.md) | Scoring 3.0.0: outcome checks, AI-solo distribution, Verification, incident HMM |
 | [ADR-010](docs/adr/ADR-010-compliance-fairness-and-replay.md) | Fairness monitor, Compliance Pack, candidate report, LLM record/replay |
 | [ADR-011](docs/adr/ADR-011-airflow-runtime-and-docker-access.md) | Airflow runs orchid in its own venv; Docker only through a restricted socket proxy |
+| [ADR-012](docs/adr/ADR-012-psychometric-calibration.md) | Many-facet Rasch scale (scenario/rater equating) and latent profiles, gated by sample size |
 
 ---
 
