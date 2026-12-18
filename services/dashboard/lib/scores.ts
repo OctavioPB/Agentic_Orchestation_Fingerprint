@@ -65,6 +65,47 @@ export function compareDimension(
   return { kind: 'lead', winner: delta >= 0 ? 'A' : 'B', delta };
 }
 
+function scoringMajor(fp: Fingerprint): string | null {
+  const v = fp.provenance?.scoring_version;
+  return v ? v.split('.')[0] : null;
+}
+
+/**
+ * Why two fingerprints should not be compared number for number (empty = comparable).
+ * Mirrors services/evaluator/comparability.py: different major scoring versions use
+ * different formulas, and different scenarios differ in difficulty.
+ */
+export function comparabilityIssues(a: Fingerprint, b: Fingerprint): string[] {
+  const issues: string[] = [];
+  if (a.scenario_id !== b.scenario_id) {
+    issues.push(`different scenarios (${a.scenario_id} vs ${b.scenario_id}) differ in difficulty`);
+  }
+  const ma = scoringMajor(a);
+  const mb = scoringMajor(b);
+  if (ma == null || mb == null) {
+    issues.push('one session predates scoring provenance, so its formulas are unknown');
+  } else if (ma !== mb) {
+    issues.push(
+      `scored with different scoring versions (${a.provenance?.scoring_version} vs ${b.provenance?.scoring_version}); re-score the older session first`,
+    );
+  }
+  return issues;
+}
+
+/** One line on how a fingerprint was scored, for headers and printouts. */
+export function provenanceLine(fp: Fingerprint): string | null {
+  const p = fp.provenance;
+  if (!p) return null;
+  const parts = [`Scoring ${p.scoring_version}`];
+  if (p.shadow_model_id) {
+    parts.push(
+      `Shadow Agent ${p.shadow_model_id}${p.shadow_samples ? ` × ${p.shadow_samples}` : ''}`,
+    );
+  }
+  if (p.scenario_version) parts.push(`scenario ${p.scenario_version}`);
+  return parts.join(' · ');
+}
+
 /** Mean over the dimensions scored in BOTH fingerprints, so missing evidence never counts as 0. */
 export function comparableAverages(a: Scores, b: Scores): { avgA: number; avgB: number; n: number } {
   const keys = SCORE_KEYS.filter((k) => a[k] != null && b[k] != null);

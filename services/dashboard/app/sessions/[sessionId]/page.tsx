@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
-import type { DimensionResult, Fingerprint } from '@/services/api';
-import { getFingerprint } from '@/services/api';
+import type { DimensionResult, Fingerprint, SessionMeasurement } from '@/services/api';
+import { getFingerprint, getSessionMeasurement } from '@/services/api';
 import {
   INSUFFICIENT_LABEL,
   SCORE_KEYS,
@@ -17,6 +17,7 @@ import {
   efficiencyNote,
   chaosChecklist,
   pct,
+  provenanceLine,
   trustProfile,
 } from '@/lib/scores';
 import TrustQuadrant from '@/components/charts/TrustQuadrant';
@@ -27,6 +28,8 @@ import EfficiencyRatioGauge from '@/components/charts/EfficiencyRatioGauge';
 import ScoreRadar from '@/components/charts/ScoreRadar';
 import ReasoningTrace from '@/components/charts/ReasoningTrace';
 import InteractionGraph from '@/components/charts/InteractionGraph';
+import MeasureAttribution from '@/components/charts/MeasureAttribution';
+import GroundedReport from '@/components/report/GroundedReport';
 
 const SCORE_LABELS: Record<string, string> = {
   efficiency_ratio: 'Efficiency Ratio',
@@ -128,6 +131,7 @@ export default function FingerprintPage() {
   const [fp, setFp] = useState<Fingerprint | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [measurement, setMeasurement] = useState<SessionMeasurement | null>(null);
 
   useEffect(() => {
     const token = getTokenFromCookie();
@@ -143,6 +147,10 @@ export default function FingerprintPage() {
         setError(err instanceof Error ? err.message : 'Fingerprint not yet assembled.'),
       )
       .finally(() => setLoading(false));
+    // Optional: the calibrated measure only exists once the tenant has run a calibration.
+    getSessionMeasurement(params.sessionId, token, tenantId)
+      .then(setMeasurement)
+      .catch(() => setMeasurement(null));
   }, [params.sessionId]);
 
   if (loading) {
@@ -223,6 +231,19 @@ export default function FingerprintPage() {
             <p style={{ fontFamily: 'var(--fb)', fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>
               Scenario: {fp.scenario_id} · Session: {fp.session_id.slice(0, 8)}…
             </p>
+            {provenanceLine(fp) && (
+              <p
+                style={{
+                  fontFamily: 'var(--fb)',
+                  fontSize: 11,
+                  color: 'rgba(255,255,255,0.45)',
+                  marginTop: 4,
+                }}
+                title="Two sessions are comparable number for number only when these versions match."
+              >
+                {provenanceLine(fp)}
+              </p>
+            )}
             <div style={{ marginTop: 16 }}>
               <StyleClusterBadge cluster={fp.style_cluster ?? null} />
             </div>
@@ -310,6 +331,34 @@ export default function FingerprintPage() {
           ))}
         </div>
       </section>
+
+      {/* Calibrated measure and where it comes from (Sprint 19, ADR-015) */}
+      {measurement && (
+        <section style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 48px 0' }}>
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: '28px',
+              boxShadow: '0 1px 6px rgba(0,51,102,0.09)',
+            }}
+          >
+            <Eyebrow>Calibrated measure</Eyebrow>
+            <h3
+              style={{
+                fontFamily: 'var(--fb)',
+                fontSize: 16,
+                fontWeight: 600,
+                color: '#0a1628',
+                marginBottom: 14,
+              }}
+            >
+              What drives this session&apos;s measure
+            </h3>
+            <MeasureAttribution measurement={measurement} />
+          </div>
+        </section>
+      )}
 
       {/* Charts */}
       <section style={{ maxWidth: 1200, margin: '0 auto', padding: '40px 48px' }}>
@@ -529,17 +578,7 @@ export default function FingerprintPage() {
                 >
                   Leadership Narrative
                 </h3>
-                <div
-                  style={{
-                    fontFamily: 'var(--fb)',
-                    fontSize: 14,
-                    color: '#374151',
-                    lineHeight: 1.75,
-                    whiteSpace: 'pre-wrap',
-                  }}
-                >
-                  {fp.report_markdown}
-                </div>
+                <GroundedReport markdown={fp.report_markdown} grounding={fp.report_grounding} />
               </div>
             )}
           </div>

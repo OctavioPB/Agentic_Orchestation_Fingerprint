@@ -194,7 +194,9 @@ export default function CompliancePage() {
                   <p style={small}>
                     Scoring rate = share of a category above the full-sample median. Impact ratio =
                     scoring rate ÷ highest scoring rate. Unknown (excluded):{' '}
-                    {audit.unknown_by_dimension[dimension] ?? 0}.
+                    {audit.unknown_by_dimension[dimension] ?? 0}. Only sessions scored under the
+                    current major scoring version are counted, so a formula change never reads as a
+                    group difference.
                   </p>
                   <select
                     value={dimension}

@@ -301,7 +301,8 @@ export default function ValidityPage() {
           This page asks whether orchid scores, taken before hire, go with how your hires perform 6+ months
           later. It studies the instrument in your organisation; it never scores or ranks a person, and
           criterion data is never fed back into scoring. Upload post-hire records through{' '}
-          <code>POST /validity/criteria</code>. Coefficients from fewer than 30 hires are withheld.
+          <code>POST /validity/criteria</code>. Coefficients from fewer than 30 hires are withheld. Only
+          sessions scored under the current major scoring version are included.
         </p>
       </div>
 

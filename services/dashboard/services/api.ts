@@ -111,6 +111,28 @@ export const StrategyMapSchema = z.object({
 });
 export type StrategyMapData = z.infer<typeof StrategyMapSchema>;
 
+/** One citable fact about a session (Sprint 19, ADR-015). */
+export const EvidenceItemSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  label: z.string(),
+  event_ids: z.array(z.string()).default([]),
+  at_sec: z.number().nullable().optional(),
+});
+export type EvidenceItem = z.infer<typeof EvidenceItemSchema>;
+
+/** How the narrative report was checked against session evidence (Sprint 19, ADR-015). */
+export const ReportGroundingSchema = z.object({
+  version: z.string(),
+  status: z.enum(['grounded', 'fallback']),
+  claims_total: z.number().default(0),
+  claims_kept: z.number().default(0),
+  removed: z.array(z.object({ rule: z.string(), cited: z.array(z.string()).default([]) })).default([]),
+  reviewer: z.enum(['off', 'applied', 'failed']).default('off'),
+  evidence: z.array(EvidenceItemSchema).default([]),
+});
+export type ReportGrounding = z.infer<typeof ReportGroundingSchema>;
+
 export const FingerprintSchema = z.object({
   session_id: z.string(),
   candidate_id: z.string(),
@@ -129,6 +151,8 @@ export const FingerprintSchema = z.object({
   judge_reliability: JudgeReliabilitySchema.nullable().optional(),
   // Absent before scoring 3.0.0 (Sprint 14) or when the session has no candidate actions.
   strategy_map: StrategyMapSchema.nullable().optional(),
+  // Absent before Sprint 19 and on offline re-scores whose report was not regenerated.
+  report_grounding: ReportGroundingSchema.nullable().optional(),
 });
 export type Fingerprint = z.infer<typeof FingerprintSchema>;
 
@@ -181,7 +205,8 @@ function authHeaders(token: string, tenantId: string): HeadersInit {
 
 async function apiFetch<T>(
   path: string,
-  schema: z.ZodType<T>,
+  // Input type unknown: schemas with .default() accept less than they return.
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   token: string,
   tenantId: string,
   options: RequestInit = {},
@@ -666,6 +691,43 @@ export async function getPsychometricCalibration(
   tenantId: string,
 ): Promise<PsychometricReport> {
   return apiFetch('/psychometrics/calibration', PsychometricReportSchema, token, tenantId);
+}
+
+/** A session on the calibrated scale, with its Shapley attribution (Sprints 16, 19). */
+export const SessionMeasurementSchema = z.object({
+  version: z.string(),
+  session_id: z.string(),
+  scenario_id: z.string(),
+  calibrated_at: z.string().nullable().optional(),
+  scale: z.object({
+    status: z.enum(['measured', 'insufficient_evidence', 'not_calibrated']),
+    reason: z.string().nullable().optional(),
+    version: z.string().optional(),
+    calibration_status: CalibrationStatusSchema.nullable().optional(),
+    theta: z.number().nullable().optional(),
+    psd: z.number().nullable().optional(),
+    percentile: z.number().nullable().optional(),
+    n_obs: z.number().default(0),
+    uncalibrated_facets: z.array(z.string()).default([]),
+    attribution_version: z.string().nullable().optional(),
+    contributions: z
+      .array(z.object({ dimension: z.string(), category: z.number(), logits: z.number() }))
+      .default([]),
+  }),
+});
+export type SessionMeasurement = z.infer<typeof SessionMeasurementSchema>;
+
+export async function getSessionMeasurement(
+  sessionId: string,
+  token: string,
+  tenantId: string,
+): Promise<SessionMeasurement> {
+  return apiFetch(
+    `/sessions/${sessionId}/measurement`,
+    SessionMeasurementSchema,
+    token,
+    tenantId,
+  );
 }
 
 export async function runPsychometricCalibration(

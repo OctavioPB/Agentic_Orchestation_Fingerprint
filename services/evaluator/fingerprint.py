@@ -178,6 +178,54 @@ class StrategyMap(BaseModel):
     chaos_at_sec: float | None = None
 
 
+class EvidenceItem(BaseModel):
+    """One citable fact about a session (Sprint 19, ADR-015).
+
+    Built only from structured fields (event types, agents, ids, times, scores), never
+    from text the candidate typed, so it cannot carry prompt injections or secrets into
+    the report writer.
+    """
+
+    id: str
+    kind: Literal[
+        "score", "fault", "false_alarms", "correction", "chaos", "first_response",
+        "verification", "outcome", "prompts", "phases", "session", "judge",
+    ]
+    label: str
+    event_ids: list[str] = Field(default_factory=list)
+    at_sec: float | None = None
+    facts: dict[str, float | int | str | None] = Field(default_factory=dict)
+
+
+class RemovedClaim(BaseModel):
+    """A report sentence the grounding check removed. The text itself is not kept: it may
+    hold exactly the language that was removed."""
+
+    rule: Literal[
+        "uncited", "unknown_evidence", "unsupported_number", "protected_attribute",
+        "personality_judgement", "hiring_recommendation", "code_quality", "not_entailed",
+    ]
+    cited: list[str] = Field(default_factory=list)
+
+
+class ReportGrounding(BaseModel):
+    """How the narrative report was checked against the session's evidence (ADR-015).
+
+    * ``grounded``: the writer's report, with every unsupported sentence removed.
+    * ``fallback``: too much was removed (or nothing usable came back), so the report is a
+      deterministic summary built from the evidence alone.
+    """
+
+    version: str
+    status: Literal["grounded", "fallback"]
+    claims_total: int = 0
+    claims_kept: int = 0
+    removed: list[RemovedClaim] = Field(default_factory=list)
+    reviewer: Literal["off", "applied", "failed"] = "off"
+    # The evidence the final report cites, so the report can be audited on its own.
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+
+
 class FaultOutcome(BaseModel):
     """Whether one delivered scripted fault was caught (Sprint 15). Feeds DIF analysis.
 
@@ -261,6 +309,10 @@ class OrchestraFingerprint(BaseModel):
     # Per-fault caught/missed (Sprint 15). Empty on v1 scenarios and before Sprint 15.
     # Read by the fairness monitor for differential item functioning (DIF).
     fault_outcomes: list[FaultOutcome] = Field(default_factory=list)
+
+    # How report_markdown was checked against session evidence (Sprint 19). None on
+    # fingerprints assembled before Sprint 19.
+    report_grounding: ReportGrounding | None = None
 
     # ------------------------------------------------------------------
     # Convenience helpers

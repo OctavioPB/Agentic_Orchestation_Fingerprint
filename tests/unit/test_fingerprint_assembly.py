@@ -214,3 +214,48 @@ class TestAssembleV1Session:
         assert "verification" in summary["scores"]
         restored = OrchestraFingerprint.model_validate_json(fp.model_dump_json())
         assert restored.strategy_map == sm
+
+
+# --- Sprint 19: grounded report (ADR-015) ------------------------------------------------
+
+
+class _CitingLLM(_FakeLLM):
+    """A report writer that cites the evidence it is given, plus one unsupported line."""
+
+    async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):  # type: ignore[no-untyped-def]
+        if "Shadow Agent" in messages[0]["content"]:
+            return await super().acomplete(messages, model, max_tokens, temperature)
+        self.calls.append(messages)
+        summary = json.loads(messages[1]["content"].split("\n\n", 1)[1])
+        lines = ["## Summary", ""]
+        for item in summary["evidence"][:4]:
+            lines.append(f"{item['text']} [{item['id']}].")
+        lines.append("They would be a strong hire [E1].")
+        return LLMResponse(content="\n".join(lines), model=model, latency_ms=1,
+                           prompt_tokens=1, completion_tokens=1)
+
+
+class TestGroundedReport:
+    def test_writer_receives_the_evidence_catalogue(self) -> None:
+        _, llm = _assemble(_v2_session())
+        summary = json.loads(llm.report_call[1]["content"].split("\n\n", 1)[1])
+        assert summary["evidence"][0]["id"] == "E1"
+        assert {"id", "kind", "text"} == set(summary["evidence"][0])
+        assert "reasoning_trace" not in summary  # reaches the writer only as evidence
+
+    def test_uncited_placeholder_report_falls_back(self) -> None:
+        fp, _ = _assemble(_v2_session())
+        assert fp.report_grounding is not None
+        assert fp.report_grounding.status == "fallback"
+        assert fp.report_markdown.startswith("## Session summary")
+
+    def test_cited_report_is_kept_minus_the_hiring_line(self) -> None:
+        llm = _CitingLLM()
+        fp = asyncio.run(assemble_fingerprint(
+            _v2_session(), llm_client=llm, embedding_client=None,  # type: ignore[arg-type]
+            qdrant_store=_NoVectorsQdrant(), skip_etl=True))  # type: ignore[arg-type]
+        g = fp.report_grounding
+        assert g is not None and g.status == "grounded"
+        assert [r.rule for r in g.removed] == ["hiring_recommendation"]
+        assert "strong hire" not in (fp.report_markdown or "")
+        assert "### Evidence" in (fp.report_markdown or "")

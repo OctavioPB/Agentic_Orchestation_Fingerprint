@@ -248,6 +248,51 @@ components:
           nullable: true
         report_markdown:
           type: string
+          description: >-
+            Narrative report for interviewers. Since Sprint 19 every sentence ends with the
+            evidence ids it relies on ([E3]) and an "Evidence" list is appended; sentences
+            the evidence does not support are removed (ADR-015).
+        report_grounding:
+          type: object
+          nullable: true
+          description: >-
+            How report_markdown was checked against session evidence (Sprint 19, ADR-015).
+            Null on older fingerprints and on offline re-scores whose report was not
+            regenerated. Removed sentences are counted by rule, never stored.
+          properties:
+            version: {type: string, example: report-grounding-1}
+            status:
+              type: string
+              enum: [grounded, fallback]
+              description: >-
+                grounded = the writer's report minus unsupported sentences; fallback = too
+                much was removed, so the report is a summary built from the evidence alone.
+            claims_total: {type: integer}
+            claims_kept: {type: integer}
+            removed:
+              type: array
+              items:
+                type: object
+                properties:
+                  rule:
+                    type: string
+                    enum: [uncited, unknown_evidence, unsupported_number, protected_attribute,
+                           personality_judgement, hiring_recommendation, code_quality,
+                           not_entailed]
+                  cited: {type: array, items: {type: string}}
+            reviewer: {type: string, enum: ['off', applied, failed]}
+            evidence:
+              type: array
+              description: The evidence items the final report cites.
+              items:
+                type: object
+                properties:
+                  id: {type: string, example: E3}
+                  kind: {type: string}
+                  label: {type: string}
+                  event_ids: {type: array, items: {type: string}}
+                  at_sec: {type: number, nullable: true}
+                  facts: {type: object}
         assembled_at:
           type: string
           format: date-time
@@ -547,6 +592,18 @@ components:
             psd: {type: number, nullable: true, description: Posterior SD}
             percentile: {type: number, nullable: true}
             uncalibrated_facets: {type: array, items: {type: string}}
+            attribution_version: {type: string, nullable: true, example: shapley-1}
+            contributions:
+              type: array
+              description: >-
+                Exact Shapley values: how much each dimension moved theta away from the
+                average candidate (0), in logits. They add up to theta (Sprint 19, ADR-015).
+              items:
+                type: object
+                properties:
+                  dimension: {type: string}
+                  category: {type: integer, description: Observed score band 0-3}
+                  logits: {type: number}
         profile:
           type: object
           properties:

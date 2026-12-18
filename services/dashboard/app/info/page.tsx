@@ -72,9 +72,9 @@ function AssessmentLifecycleDiagram() {
     { n: 1, title: 'Candidate\narrives', note: 'Sandbox\nprovisioned', phase: 'setup' },
     { n: 2, title: 'Scenario\nbegins', note: 'Dirty data\n+ broken pipeline', phase: 'setup' },
     { n: 3, title: 'Chaos\ninjected', note: 'Airflow DAG\ntriggers fault', phase: 'active' },
-    { n: 4, title: 'Shadow Agent\nobserves', note: 'Every prompt\nscored live', phase: 'active' },
-    { n: 5, title: 'Fingerprint\nassembled', note: 'Embeddings\n+ graph stored', phase: 'eval' },
-    { n: 6, title: 'Hiring team\nreviews', note: 'Dashboard\n+ PDF export', phase: 'eval' },
+    { n: 4, title: 'Session\nends', note: 'Outcome checks\nrun in sandbox', phase: 'active' },
+    { n: 5, title: 'Fingerprint\nassembled', note: 'Scores + report\nciting evidence', phase: 'eval' },
+    { n: 6, title: 'Interviewers\nreview', note: 'Dashboard\n+ evidence', phase: 'eval' },
   ];
 
   const colors: Record<string, { circle: string; text: string }> = {
@@ -217,11 +217,11 @@ function ArchitectureDiagram() {
         <text x="170" y="242" textAnchor="middle" fontSize="9" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight="700" fill="#1A6B44" letterSpacing="1">APACHE AIRFLOW</text>
         <text x="170" y="257" textAnchor="middle" fontSize="8" fontFamily="Plus Jakarta Sans, sans-serif" fill="#6B7280">Scenario orchestration</text>
         {[
-          '· Scenario lifecycle DAGs (orchid_scenario_*)',
+          '· Provision + teardown DAGs (orchid_scenario_*)',
           '· Chaos injection at scheduled minute marks',
-          '· Fault types: Kafka lag, DB corruption,',
-          '  config drift, network partition',
-          '· Session timeout + cleanup tasks',
+          '· Outcome checks after the session ends',
+          '· AI-solo baselines, fairness, calibration',
+          '· Docker only through a restricted proxy',
         ].map((line, i) => (
           <text key={i} x="32" y={275 + i * 12} fontSize="8" fontFamily="Plus Jakarta Sans, sans-serif" fill="#374151">{line}</text>
         ))}
@@ -232,10 +232,9 @@ function ArchitectureDiagram() {
         <text x="510" y="257" textAnchor="middle" fontSize="8" fontFamily="Plus Jakarta Sans, sans-serif" fill="#6B7280">FastAPI · Claude (Anthropic SDK)</text>
         {[
           '· Receives PROMPT_SENT + CORRECTION_ISSUED',
-          '· Scores each prompt: clarity, specificity,',
-          '  context-richness (0–1)',
-          '· Classifies style cluster (architect / executor',
-          '  / debugger / delegator)',
+          '· Rates prompts k times; reports reliability',
+          '· Rule scorers: signal detection, survival, HMM',
+          '· Report: every sentence cites evidence',
           '· Assembles OrchestraFingerprint JSON',
         ].map((line, i) => (
           <text key={i} x="372" y={275 + i * 12} fontSize="8" fontFamily="Plus Jakarta Sans, sans-serif" fill="#374151">{line}</text>
@@ -275,13 +274,14 @@ function ArchitectureDiagram() {
 function TelemetryEventTable() {
   const events = [
     { type: 'PROMPT_SENT', trigger: 'Candidate sends instruction to a sub-agent', key: 'agent, text, session_id, timestamp' },
-    { type: 'AGENT_RESPONSE', trigger: 'Sub-agent replies', key: 'agent, text, model, latency_ms, token_count' },
-    { type: 'CORRECTION_ISSUED', trigger: 'Candidate explicitly overrides agent output', key: 'agent, original_text, correction_text' },
-    { type: 'CODE_EXECUTED', trigger: 'Terminal command runs in sandbox', key: 'command, exit_code, stdout_hash' },
-    { type: 'CHAOS_INJECTED', trigger: 'Airflow DAG triggers a scheduled fault', key: 'fault_type, component, severity' },
+    { type: 'AGENT_RESPONSE', trigger: 'Sub-agent replies', key: 'agent, text, model, latency_ms, token_count, injected_fault_id (scripted errors, v2)' },
+    { type: 'CORRECTION_ISSUED', trigger: 'Candidate explicitly overrides agent output', key: 'agent, original_event_id, error_type, correction_text' },
+    { type: 'CODE_EXECUTED', trigger: 'Interactive terminal command in the sandbox', key: 'command (truncated), exit_code — never the output' },
+    { type: 'CHAOS_INJECTED', trigger: 'Airflow DAG triggers a scheduled fault', key: 'chaos_type, target, trigger_at_sec, injected_at' },
     { type: 'SCENARIO_STARTED', trigger: 'Session transitions to active state', key: 'scenario_id, scenario_version' },
     { type: 'SCENARIO_ENDED', trigger: 'Session completes or times out', key: 'reason, duration_sec' },
-    { type: 'FOCUS_SHIFT', trigger: 'Optional eye-tracking metadata (feature-flagged)', key: 'from_region, to_region, dwell_ms' },
+    { type: 'OUTCOME_CHECKED', trigger: 'Teardown DAG checks the incident after the session ends', key: 'check_id, checks_version, passed, chaos_related' },
+    { type: 'FOCUS_SHIFT', trigger: 'Optional eye-tracking metadata (feature-flagged)', key: 'from_component, to_component, dwell_ms' },
   ];
 
   return (
@@ -326,19 +326,19 @@ function BusinessView() {
     },
     {
       problem: 'Interview questions about AI use are easy to answer well without real experience',
-      solution: 'Behavioral signals from a 45-minute sandbox session are harder to fake than interview answers.',
+      solution: 'Behavioral signals from a sandbox session of up to 60 minutes are harder to fake than interview answers.',
     },
     {
       problem: 'Hiring teams have no baseline for what "good" AI collaboration looks like',
-      solution: 'Each fingerprint includes a benchmark_delta — cosine distance from senior engineer reference profiles stored in Qdrant.',
+      solution: 'Every session is compared with repeated runs of the AI working alone on the same scenario version, and — once your organisation has enough sessions — placed on a calibrated scale with the dimensions that moved it.',
     },
   ];
 
   const dimensions = [
     { key: 'Efficiency Ratio', desc: 'Whether the human+AI team beat the AI working alone on the same scenario version. The AI-solo run is repeated (20+ runs) and each run is compared with the candidate: more incident checks resolved wins, then the faster side. 50 % means on par with the AI alone. Scenario v1 sessions keep the older single-run duration ratio, marked legacy.' },
-    { key: 'Trust Calibration', desc: 'How well the candidate audits vs. blindly accepts agent output. A high score indicates the candidate challenged agent responses at appropriate points without over-correcting on correct outputs.' },
-    { key: 'Correction Velocity', desc: 'How quickly the candidate recognized and corrected agent hallucinations once they appeared. Measured from the AGENT_RESPONSE event to the subsequent CORRECTION_ISSUED event.' },
-    { key: 'Decomposition Score', desc: 'The quality of task decomposition before delegation. Scored by the Shadow Agent on clarity, specificity, and completeness of instructions sent to sub-agents.' },
+    { key: 'Trust Calibration', desc: 'How well the candidate tells wrong agent output from right. On scenario v2+ the agents make scripted, labelled errors, so the score is signal detection: errors caught (hits) against correct replies corrected anyway (false alarms). Shown with a discernment × tendency quadrant.' },
+    { key: 'Correction Velocity', desc: 'How quickly the candidate caught each scripted agent error, by survival analysis: an error never caught counts as caught at the end of the session (censored), never as an average.' },
+    { key: 'Decomposition Score', desc: 'The quality of instructions sent to the sub-agents — clarity, specificity and context — rated by the Shadow Agent several times per session against a behavioural rubric, with its self-consistency reported.' },
     { key: 'Chaos Resilience', desc: 'How methodically the candidate worked the incident after the chaos fault. Their actions are decoded into phases (orient, diagnose, repair, verify) and checked against the path diagnose → repair → verify: how fast they started diagnosing from evidence, whether they repaired after diagnosing, and whether they verified the recovery. Volume earns nothing — a stream of panicked prompts scores zero.' },
     { key: 'Verification', desc: 'Diligence: how often the candidate checked before moving on — inspecting, testing or re-running after an agent answered, or correcting the agent, before acting on it; and observing the result after each change they made themselves. Measures the habit of checking, never whether the code is right.' },
   ];
@@ -389,7 +389,7 @@ function BusinessView() {
         <Eyebrow>Assessment lifecycle</Eyebrow>
         <SectionHeading>What happens during a session</SectionHeading>
         <Body style={{ marginBottom: 24 }}>
-          Each session runs in a containerized environment. The candidate receives a real, broken codebase — a data warehouse with schema violations and a misconfigured Kafka pipeline. Three AI sub-agents are available as a team. A chaos event is injected mid-session without warning. The Shadow Agent observes every prompt and correction in the background.
+          Each session runs in a containerized environment. The candidate receives a real, broken codebase — a data warehouse with schema violations and a misconfigured Kafka pipeline. Three AI sub-agents are available as a team. A chaos event is injected mid-session without warning, and some agent replies contain scripted errors. Every prompt, correction and terminal command is recorded as telemetry; nothing is scored until the session ends.
         </Body>
         <Card style={{ padding: '32px 28px' }}>
           <AssessmentLifecycleDiagram />
@@ -397,8 +397,8 @@ function BusinessView() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginTop: 16 }}>
           {[
             { phase: 'Setup', color: '#003366', desc: 'Sandbox container launched. Dirty DB seed applied. Sub-agents initialized with scenario-specific system prompts.' },
-            { phase: 'Active session', color: '#C8982A', desc: 'Candidate works. A chaos event fires at a scheduled minute mark. Shadow Agent scores each PROMPT_SENT event.' },
-            { phase: 'Evaluation', color: '#27B97C', desc: 'Shadow Agent assembles the fingerprint. Embeddings stored in Qdrant. Report generated. Fingerprint available in dashboard.' },
+            { phase: 'Active session', color: '#C8982A', desc: 'Candidate works with the agents. A chaos event fires at a scheduled minute mark. Events are recorded; nobody evaluates while the session runs. When it ends, outcome checks test whether the incident was resolved.' },
+            { phase: 'Evaluation', color: '#27B97C', desc: 'Rule-based scorers and the Shadow Agent score the session, the narrative report is checked against the evidence, and the fingerprint appears in the dashboard.' },
           ].map(({ phase, color, desc }) => (
             <div key={phase} style={{ padding: '16px', background: '#fff', borderRadius: 8, boxShadow: '0 1px 4px rgba(0,51,102,0.07)', borderTop: `3px solid ${color}` }}>
               <div style={{ fontFamily: 'var(--fb)', fontSize: 10, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color, marginBottom: 8 }}>{phase}</div>
@@ -462,15 +462,17 @@ function BusinessView() {
         <Eyebrow>Output</Eyebrow>
         <SectionHeading>What hiring teams receive</SectionHeading>
         <Body style={{ marginBottom: 24 }}>
-          orchid does not rank candidates against each other and does not make a hire/no-hire decision. It produces a structured profile for each candidate, surfacing signals that are otherwise invisible in a standard hiring process.
+          orchid does not rank candidates against each other and does not make a hire/no-hire decision. It produces a structured profile for each candidate, surfacing signals that are otherwise invisible in a standard hiring process — each with its uncertainty and the evidence behind it.
         </Body>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
           {[
-            { label: 'Orchestration Fingerprint', desc: 'A JSON document containing all five scores, the interaction graph, and the reasoning trace. Versioned and stored per session.' },
-            { label: 'Style Cluster', desc: 'One of four leadership profiles — architect, executor, debugger, delegator — classified by the Shadow Agent from prompt patterns.' },
-            { label: 'Benchmark Delta', desc: 'Cosine distance from senior engineer reference profiles embedded in Qdrant. Contexualizes the candidate relative to a defined cohort.' },
-            { label: 'Interaction Graph', desc: 'A directed graph of candidate-to-agent and agent-to-candidate messages, weighted by volume and annotated with correction events.' },
-            { label: 'Leadership Narrative', desc: 'A natural language report generated by the Shadow Agent summarizing key behavioral signals from the session in plain language.' },
+            { label: 'Orchestration Fingerprint', desc: 'Six scores with 90% intervals ("not enough evidence" instead of a guess), the strategy map, the interaction graph and full scoring provenance. Versioned and stored per session.' },
+            { label: 'Leadership Narrative', desc: 'A plain-language report in which every sentence cites session evidence. Sentences without support, and any mention of protected attributes, personality or hiring advice, are removed automatically.' },
+            { label: 'Calibrated Measure', desc: 'Once your organisation has enough sessions: the candidate on one scale across scenarios and Shadow Agent versions, with how much each dimension moved it.' },
+            { label: 'Strategy Map', desc: 'How the candidate moved through incident phases — orient, diagnose, repair, verify — especially after the injected fault.' },
+            { label: 'Style Cluster', desc: 'One of four working styles — architect, executor, debugger, delegator — as a classification, not a prediction about the person.' },
+            { label: 'Compliance Pack', desc: 'Bias-audit data (impact ratios, differential item functioning), model card, technical documentation outline and candidate notice — inputs for your auditor, not legal advice.' },
+            { label: 'Candidate Report', desc: 'A development report the employer can release to the candidate: what each dimension means and one suggestion each, without scores or hiring signals.' },
           ].map(({ label, desc }) => (
             <Card key={label} accent style={{ padding: '20px 22px' }}>
               <div style={{ fontFamily: 'var(--fb)', fontSize: 11, fontWeight: 700, color: 'var(--primary)', marginBottom: 8, letterSpacing: '0.5px' }}>{label}</div>
@@ -490,12 +492,12 @@ function EngineeringView() {
     { layer: 'Sandbox runtime', tech: 'Docker + code-server', purpose: 'Isolated per-session VS Code environment. Candidate cannot escape the container. Rebuilt for each session.' },
     { layer: 'Telemetry bus', tech: 'Apache Kafka', purpose: 'All behavioral events flow through Kafka topics (orchid.sandbox.*). Schema Registry enforced on every producer.' },
     { layer: 'Scenario orchestration', tech: 'Apache Airflow', purpose: 'DAG-driven scenario lifecycle. Chaos events injected at scheduled minute marks from DAGs, never from application code.' },
-    { layer: 'Evaluation', tech: 'FastAPI + Claude (Anthropic)', purpose: 'Shadow Agent observes and scores the session transcript. Never communicates with the candidate or sub-agents during an active session.' },
+    { layer: 'Evaluation', tech: 'FastAPI + Claude (Anthropic)', purpose: 'Shadow Agent scores the session transcript after it ends (k samples, reliability reported); the narrative report is checked sentence by sentence against session evidence. Never communicates with the candidate or sub-agents.' },
     { layer: 'Sub-agents', tech: 'GPT-4o (OpenAI)', purpose: 'Three candidate-facing agents (DELTA, NOVA, ECHO) with distinct personas and deliberate imperfections. System prompts versioned in data/scenarios/agents/.' },
-    { layer: 'Embedding store', tech: 'Qdrant', purpose: 'Stores prompt embeddings and reference senior-engineer profiles. Used for benchmark_delta computation (cosine similarity).' },
+    { layer: 'Embedding store', tech: 'Qdrant', purpose: 'Stores prompt embeddings and reference profiles (synthetic until beta data exists). Used for style matching and benchmark_delta (cosine similarity).' },
     { layer: 'Graph store', tech: 'Neo4j', purpose: 'Stores candidate-to-agent interaction graph. Nodes are the candidate and sub-agents; edges carry message count, correction count, and latency.' },
     { layer: 'Session state', tech: 'PostgreSQL (asyncpg)', purpose: 'Persistent session, candidate, fingerprint, and webhook records. Multi-tenant isolation via tenant_id column on every table.' },
-    { layer: 'REST API', tech: 'FastAPI', purpose: 'Multi-tenant API. JWT Bearer authentication; X-Tenant-ID header validated against token sub claim on every request.' },
+    { layer: 'REST API', tech: 'FastAPI', purpose: 'Multi-tenant API. JWT Bearer authentication with X-Tenant-ID validated against the token on every request; another tenant\'s session answers 404. Airflow uses a separate service key that can only start and end sessions.' },
     { layer: 'Dashboard', tech: 'Next.js 14 (App Router)', purpose: 'Cognitive Blueprint Dashboard. All API responses validated with Zod. Server Components by default; "use client" only where state is required.' },
   ];
 
@@ -508,11 +510,13 @@ function EngineeringView() {
     { field: 'provenance', type: 'dict', desc: 'Scoring version, Shadow Agent model, prompt hash, rubric version and sample count, scenario and fault-script versions, delivered fault IDs. Two fingerprints are comparable only when these match.' },
     { field: 'judge_reliability', type: 'dict | null', desc: "Shadow Agent self-consistency on this session: it rates the session k times (default 5) and reports Krippendorff's alpha between those ratings, with a band (high ≥ 0.80, adequate ≥ 0.667, low, unknown). Agreement with your own experts is measured on the Calibration page." },
     { field: 'strategy_map', type: 'dict | null', desc: 'Incident-phase map (scoring 3.0.0): candidate actions decoded into orient, diagnose, repair and verify by a versioned hidden Markov model, as time segments, transition counts and phase shares. The reference path diagnose → repair → verify is an incident methodology, not a profile of real engineers.' },
-    { field: 'style_cluster', type: 'str', desc: 'One of: architect | executor | debugger | delegator.' },
+    { field: 'fault_outcomes', type: 'list[dict]', desc: 'Caught or missed per scripted agent error (fault id only, never the error itself), with seconds to catch. Feeds the differential item functioning analysis of the fairness monitor.' },
+    { field: 'style_cluster', type: 'str | null', desc: 'One of: architect | executor | debugger | delegator.' },
     { field: 'reasoning_trace', type: 'list[str]', desc: 'Ordered list of key decision moments reconstructed by the Shadow Agent.' },
     { field: 'interaction_graph', type: 'dict', desc: 'nodes (human + 3 agents) and edges (message_count, correction_count, avg_latency_ms).' },
-    { field: 'benchmark_delta', type: 'float', desc: 'Cosine distance from senior engineer reference embeddings in Qdrant. Lower = closer to reference.' },
-    { field: 'report_markdown', type: 'str', desc: 'Natural language narrative generated by the Shadow Agent.' },
+    { field: 'benchmark_delta', type: 'float | null', desc: 'Cosine distance from reference embeddings in Qdrant. The reference profiles are synthetic until beta data exists, so it is not shown as an expert comparison.' },
+    { field: 'report_markdown', type: 'str', desc: 'Narrative report. Every sentence cites session evidence ([E3]); unsupported sentences are removed (Sprint 19).' },
+    { field: 'report_grounding', type: 'object', desc: 'How the report was checked: status (grounded | fallback), statements kept, rules that removed others, and the cited evidence.' },
   ];
 
   return (
@@ -576,7 +580,7 @@ function EngineeringView() {
           Every event shares an envelope: <code style={{ fontFamily: 'Courier New', fontSize: 12, background: 'var(--primary-10)', padding: '1px 5px', borderRadius: 3 }}>event_id</code>, <code style={{ fontFamily: 'Courier New', fontSize: 12, background: 'var(--primary-10)', padding: '1px 5px', borderRadius: 3 }}>session_id</code>, <code style={{ fontFamily: 'Courier New', fontSize: 12, background: 'var(--primary-10)', padding: '1px 5px', borderRadius: 3 }}>timestamp</code> (ISO 8601 UTC), <code style={{ fontFamily: 'Courier New', fontSize: 12, background: 'var(--primary-10)', padding: '1px 5px', borderRadius: 3 }}>event_type</code>, and a <code style={{ fontFamily: 'Courier New', fontSize: 12, background: 'var(--primary-10)', padding: '1px 5px', borderRadius: 3 }}>payload</code> dict. All producers enforce the Schema Registry before emit.
         </Body>
         <Body style={{ marginBottom: 24, color: '#6B7280', fontSize: 13 }}>
-          The Shadow Agent subscribes only to PROMPT_SENT and CORRECTION_ISSUED. It never receives CODE_EXECUTED or CHAOS_INJECTED — it scores orchestration behavior, not technical output.
+          The Shadow Agent receives only PROMPT_SENT and CORRECTION_ISSUED — it rates orchestration behaviour, not technical output. Terminal commands, chaos and outcome checks feed deterministic, versioned scorers (verification, chaos resilience, efficiency), never an LLM, and terminal output is never recorded.
         </Body>
         <TelemetryEventTable />
       </section>
@@ -622,6 +626,8 @@ function EngineeringView() {
             { title: 'Sub-agent personas are versioned', desc: 'DELTA, NOVA, and ECHO system prompts live in data/scenarios/agents/. Changes require a new scenario version. Editing an existing system prompt mid-beta would invalidate cross-session comparisons.' },
             { title: 'No real data in tests', desc: 'All test fixtures use synthetic sessions from data/synthetic/. Using real candidate sessions in tests would violate GDPR and assessment integrity constraints.' },
             { title: 'Every LLM call is instrumented', desc: 'All calls to Claude or GPT-4o emit structured logs containing latency_ms, token_count, and model_version. Cost and latency are observable at the session level.' },
+            { title: 'Signals, never decisions', desc: 'orchid makes no hire/no-hire recommendation and never judges code correctness. Outcome checks observe whether the incident was resolved, and report sentences that recommend or judge code are removed.' },
+            { title: 'Only comparable scores are pooled', desc: 'Fairness reports, calibration and validity studies use only fingerprints scored under the current major scoring version. Older sessions are re-scored offline from recorded LLM calls, not mixed in.' },
           ].map(({ title, desc }) => (
             <Card key={title} style={{ padding: '20px 22px' }}>
               <div style={{ fontFamily: 'var(--fb)', fontSize: 11, fontWeight: 700, color: 'var(--primary)', letterSpacing: '0.5px', marginBottom: 8 }}>{title}</div>

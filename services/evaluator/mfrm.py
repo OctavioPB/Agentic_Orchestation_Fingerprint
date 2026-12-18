@@ -24,6 +24,13 @@ Agent model judged them:
 
 Pure Python (no numpy), like ``fairness.py``. Never changes a score: measures are reported
 alongside the fingerprint, not inside it (SCORING_VERSION is unchanged).
+
+**Attribution (Sprint 19, ADR-015, ``shapley-1``).** A session's θ is explained by exact
+Shapley values over its dimensions: the value of a set S of dimensions is the EAP θ using
+only S's observations, and the empty set is the prior mean (0). The contributions add up
+to θ, are equal for dimensions that carry the same information, and a higher category on
+one dimension never lowers that dimension's contribution. They depend on the calibration:
+a high score on a dimension most candidates score high on contributes little.
 """
 
 from __future__ import annotations
@@ -37,6 +44,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 MFRM_VERSION = "mfrm-1"
+ATTRIBUTION_VERSION = "shapley-1"
+_MAX_SHAPLEY_PLAYERS = 12  # 2^12 EAP evaluations; sessions have at most 6 dimensions
 CATEGORY_CUTPOINTS: tuple[float, ...] = (0.25, 0.5, 0.75)  # → categories 0..3
 MIN_PERSONS_CALIBRATED = 200
 MIN_PERSONS_EXPLORATORY = 50
@@ -172,6 +181,14 @@ class MfrmCalibration(BaseModel):
         return s.get(scenario, 0.0) + i.get(item, 0.0) + r.get(key, 0.0), missing
 
 
+class Contribution(BaseModel):
+    """One dimension's share of a session's θ (exact Shapley value, in logits)."""
+
+    dimension: str
+    category: int  # observed score band (0..3, see CATEGORY_CUTPOINTS)
+    logits: float
+
+
 class SessionMeasure(BaseModel):
     """A session on the calibrated scale. Reported next to the scores, never instead."""
 
@@ -185,6 +202,9 @@ class SessionMeasure(BaseModel):
     percentile: float | None = None
     n_obs: int = 0
     uncalibrated_facets: list[str] = Field(default_factory=list)
+    # How θ splits across the dimensions (sums to θ, up to rounding). Empty unless measured.
+    attribution_version: str | None = None
+    contributions: list[Contribution] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -556,21 +576,83 @@ def person_measures(
         by_person[o.person].append(o)
     out = []
     for person, obs in sorted(by_person.items()):
-        m = measure_observations(obs, calibration)
+        # Bulk measurement needs θ only; attribution costs 2^n EAPs per person.
+        m = measure_observations(obs, calibration, attribute=False)
         if m.theta is not None and m.psd is not None:
             out.append(PersonMeasure(person=person, theta=m.theta, psd=m.psd, n_obs=m.n_obs))
     return out
 
 
+def _eap(usable: Sequence[tuple[float, int]], calibration: MfrmCalibration
+         ) -> tuple[float, float]:
+    """EAP θ and posterior SD given (offset, category) observations; prior N(0, σ²)."""
+    nodes, prior = _quadrature()
+    sigma = calibration.sigma or 1.0
+    logl = [math.log(w) for w in prior]
+    for q, x in enumerate(nodes):
+        for off, cat in usable:
+            logl[q] += math.log(max(category_probs(sigma * x - off, calibration.thresholds)[cat],
+                                    1e-300))
+    m = max(logl)
+    ex = [math.exp(v - m) for v in logl]
+    z = sum(ex)
+    w = [v / z for v in ex]
+    theta = sum(a * sigma * x for a, x in zip(w, nodes, strict=True))
+    psd = math.sqrt(sum(a * (sigma * x - theta) ** 2 for a, x in zip(w, nodes, strict=True)))
+    return theta, psd
+
+
+def shapley_contributions(
+    players: Sequence[tuple[str, float, int]],
+    calibration: MfrmCalibration,
+    observed: Sequence[int] | None = None,
+) -> list[Contribution]:
+    """Exact Shapley values of θ over (dimension, offset, model category) observations.
+
+    ``observed`` gives the score band to report per player (defaults to the model
+    category; they differ only when calibration collapsed empty categories).
+
+    v(S) = EAP θ from S's observations alone; v(∅) is the prior mean. Exact enumeration of
+    all 2^n coalitions, so the efficiency property holds to floating-point precision.
+    """
+    n = len(players)
+    if n == 0:
+        return []
+    if n > _MAX_SHAPLEY_PLAYERS:
+        raise ValueError(f"{n} observations: too many for exact Shapley values")
+    value = [
+        _eap([(players[i][1], players[i][2]) for i in range(n) if mask >> i & 1],
+             calibration)[0]
+        for mask in range(1 << n)
+    ]
+    fact = [math.factorial(k) for k in range(n + 1)]
+    phi = [0.0] * n
+    for i in range(n):
+        bit = 1 << i
+        for mask in range(1 << n):
+            if mask & bit:
+                continue
+            size = bin(mask).count("1")
+            weight = fact[size] * fact[n - size - 1] / fact[n]
+            phi[i] += weight * (value[mask | bit] - value[mask])
+    bands = list(observed) if observed is not None else [c for _, _, c in players]
+    return [
+        Contribution(dimension=d, category=band, logits=round(p, 4))
+        for (d, _, _), band, p in zip(players, bands, phi, strict=True)
+    ]
+
+
 def measure_observations(
-    obs: Sequence[Observation], calibration: MfrmCalibration
+    obs: Sequence[Observation], calibration: MfrmCalibration, *, attribute: bool = True
 ) -> SessionMeasure:
-    """EAP θ for one person's observations against a fixed calibration."""
+    """EAP θ for one person's observations against a fixed calibration, with its Shapley
+    attribution across dimensions unless ``attribute`` is False."""
     if calibration.status == "insufficient_data" or calibration.sigma is None:
         return SessionMeasure(status="not_calibrated", reason=calibration.reason,
                               calibration_status=calibration.status)
     cmap = calibration.category_map
-    usable: list[tuple[float, int]] = []
+    usable: list[tuple[str, float, int]] = []
+    observed: list[int] = []
     missing: list[str] = []
     for o in obs:
         if o.category not in cmap:
@@ -584,7 +666,8 @@ def measure_observations(
             missing.extend(miss)
             continue
         missing.extend(miss)  # uncalibrated rater → mean severity (0), flagged
-        usable.append((off, cat))
+        usable.append((o.item, off, cat))
+        observed.append(o.category)
     if not usable:
         return SessionMeasure(
             status="insufficient_evidence",
@@ -592,19 +675,8 @@ def measure_observations(
             calibration_status=calibration.status,
             uncalibrated_facets=sorted(set(missing)),
         )
-    nodes, prior = _quadrature()
+    theta, psd = _eap([(off, cat) for _, off, cat in usable], calibration)
     sigma = calibration.sigma
-    logl = [math.log(w) for w in prior]
-    for q, x in enumerate(nodes):
-        for off, cat in usable:
-            logl[q] += math.log(max(category_probs(sigma * x - off, calibration.thresholds)[cat],
-                                    1e-300))
-    m = max(logl)
-    ex = [math.exp(v - m) for v in logl]
-    z = sum(ex)
-    w = [v / z for v in ex]
-    theta = sum(a * sigma * x for a, x in zip(w, nodes, strict=True))
-    psd = math.sqrt(sum(a * (sigma * x - theta) ** 2 for a, x in zip(w, nodes, strict=True)))
     return SessionMeasure(
         status="measured",
         calibration_status=calibration.status,
@@ -613,6 +685,8 @@ def measure_observations(
         percentile=round(_phi(theta / sigma), 4),
         n_obs=len(usable),
         uncalibrated_facets=sorted(set(missing)),
+        attribution_version=ATTRIBUTION_VERSION if attribute else None,
+        contributions=shapley_contributions(usable, calibration, observed) if attribute else [],
     )
 
 

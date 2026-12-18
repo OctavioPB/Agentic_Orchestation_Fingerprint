@@ -11,6 +11,7 @@ import {
   INSUFFICIENT_LABEL,
   type DimensionComparison,
   comparableAverages,
+  comparabilityIssues,
   compareDimension,
   detailOf,
   pct,
@@ -60,6 +61,7 @@ function DeltaSummary({
   const { avgA, avgB, n: nComparable } = comparableAverages(fpA.scores, fpB.scores);
   const overallWinner = avgA >= avgB ? nameA : nameB;
   const overallDelta = Math.abs(avgA - avgB);
+  const issues = comparabilityIssues(fpA, fpB);
 
   return (
     <div
@@ -73,6 +75,25 @@ function DeltaSummary({
       }}
     >
       <Eyebrow>Head-to-head delta</Eyebrow>
+      {issues.length > 0 && (
+        <div
+          role="note"
+          style={{
+            fontFamily: 'var(--fb)',
+            fontSize: 12,
+            lineHeight: 1.6,
+            color: '#7A4F00',
+            background: '#FFFBF0',
+            borderLeft: '3px solid var(--gold)',
+            borderRadius: 6,
+            padding: '10px 14px',
+            margin: '4px 0 16px',
+          }}
+        >
+          <strong>Read these differences with care:</strong> the two sessions are{' '}
+          {issues.join('; ')}.
+        </div>
+      )}
       <div
         style={{
           display: 'flex',

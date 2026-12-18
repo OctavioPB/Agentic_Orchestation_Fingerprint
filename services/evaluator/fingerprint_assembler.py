@@ -30,6 +30,7 @@ from services.evaluator.embeddings import (
     compute_benchmark_delta,
     compute_centroid,
 )
+from services.evaluator.evidence import build_evidence
 from services.evaluator.fingerprint import (
     DimensionResult,
     FaultOutcome,
@@ -43,6 +44,7 @@ from services.evaluator.fingerprint import (
 )
 from services.evaluator.process import strategy_map
 from services.evaluator.qdrant_store import QdrantStore
+from services.evaluator.report_grounding import ground_report, reviewer_enabled
 from services.evaluator.scoring import (
     SCORING_VERSION,
     chaos_resilience,
@@ -76,12 +78,25 @@ engineering leadership assessment platform.
 You will receive a structured JSON summary of a candidate's assessment session.
 Write a concise, professional 3–5 paragraph Markdown report for hiring reviewers.
 
+Evidence and citations (mandatory):
+- The input has an "evidence" list of numbered items (E1, E2, ...). End EVERY sentence
+  with the ids it relies on, before the full stop: "... caught it within a minute [E5]."
+  Use several ids when needed: [E2, E7].
+- Only state what the cited items say. Copy figures (scores, intervals, times, counts)
+  exactly from the cited items; do not compute new figures.
+- A sentence without a citation, or with a figure its evidence does not contain, is
+  deleted automatically, as is any sentence that mentions gender, age, ethnicity,
+  religion, disability or personality, recommends hiring or rejecting, or judges code
+  quality. Write "the candidate" and "they".
+- Headings need no citation. Do not add an evidence list; it is appended for you.
+
 Guidelines:
 - Focus on HOW the candidate led their AI team, not technical correctness.
-- Reference specific scores and what they signal about leadership style.
-- Name the style cluster and explain what it predicts about the candidate in a team.
+- Reference specific scores and what they signal about how the candidate works.
+- If a style classification is in the evidence, name it as a classification, not a
+  prediction about the person.
 - Note the chaos event and how the candidate responded.
-- End with 2–3 actionable observations for the hiring team.
+- End with 2–3 observations for the interviewers to explore, each tied to evidence.
 - Use clear Markdown headings. Keep it under 500 words.
 - Never use the candidate's name if it appears in the data — use "the candidate".
 - A score whose status is "insufficient_evidence" has no value: say the session did not
@@ -277,17 +292,29 @@ async def assemble_fingerprint(
     # ------------------------------------------------------------------
     # 6. Report markdown (second Claude call)
     # ------------------------------------------------------------------
-    report_md = await _generate_report(
+    # Every report sentence must cite this catalogue; unsupported ones are removed
+    # (Sprint 19, ADR-015).
+    evidence = build_evidence(
+        events,
+        score_details,
+        fault_script=fault_script,
+        strategy=strategy,
+        reasoning_trace=shadow_result.reasoning_trace,
+        style_cluster=style_cluster,
+    )
+    draft = await _generate_report(
         llm_client=llm_client,
         session_id=session_id,
         scenario_id=scenario_id,
         score_details=score_details,
-        style_cluster=style_cluster,
         style_narrative=shadow_result.style_narrative,
-        reasoning_trace=shadow_result.reasoning_trace,
-        benchmark_delta=b_delta,
         strategy=_strategy_view(strategy),
+        evidence=[{"id": it.id, "kind": it.kind, "text": it.label} for it in evidence],
     )
+    grounded = await ground_report(
+        draft, evidence, reviewer=llm_client if reviewer_enabled() else None
+    )
+    report_md = grounded.markdown
 
     fingerprint = OrchestraFingerprint(
         session_id=session_id,
@@ -304,6 +331,7 @@ async def assemble_fingerprint(
         judge_reliability=shadow_result.judge_reliability,
         strategy_map=strategy,
         fault_outcomes=fault_outcomes(events, fault_script),
+        report_grounding=grounded.grounding,
     )
 
     logger.info(
@@ -415,21 +443,19 @@ async def _generate_report(
     session_id: str,
     scenario_id: str,
     score_details: dict[str, DimensionResult],
-    style_cluster: str | None,
     style_narrative: str,
-    reasoning_trace: list[str],
-    benchmark_delta: float | None,
     strategy: dict | None = None,  # type: ignore[type-arg]
+    evidence: list[dict] | None = None,  # type: ignore[type-arg]
 ) -> str:
+    # The style classification and the Shadow Agent's reasoning trace reach the writer
+    # as citable evidence items; style_narrative is context only (uncitable).
     summary = {
         "session_id": session_id,
         "scenario_id": scenario_id,
-        "style_cluster": style_cluster,
         "scores": {name: _report_view(r) for name, r in score_details.items()},
-        "benchmark_delta": benchmark_delta,
         "style_narrative": style_narrative,
-        "reasoning_trace": reasoning_trace,
         "strategy": strategy,
+        "evidence": evidence or [],
     }
 
     messages = [
@@ -446,8 +472,7 @@ async def _generate_report(
     response = await llm_client.acomplete(
         messages=messages,
         model=_REPORT_MODEL,
-        max_tokens=1024,
-        temperature=0.4,
+        max_tokens=1400,
     )
 
     logger.info(

@@ -281,6 +281,8 @@ export default function MeasurementPage() {
           Measures are reported next to each session&apos;s scores and never replace them. They describe
           how orchestration behaviour varies across your candidates; they are not a hiring
           recommendation. Below 200 candidates per scenario, read every number here as exploratory.
+          Only sessions scored under the current major scoring version are included; re-score older
+          sessions to bring them in. Each session page shows which dimensions moved its measure.
         </p>
       </div>
 

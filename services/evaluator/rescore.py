@@ -12,8 +12,9 @@ so a scoring change is measured on the same judge outputs, with no API cost:
   (they cost money).
 * The narrative report is not scoring: its prompt contains the scores, so any scoring
   change alters it. A report the cassette cannot serve is replaced by a notice
-  (``report_regenerated=False``) instead of stopping the run; ``--live-fallback``
-  regenerates it.
+  (``report_regenerated=False``, no ``report_grounding``) instead of stopping the run;
+  ``--live-fallback`` regenerates it. The optional report reviewer (ADR-015) is treated
+  the same way: a review the cassette cannot serve is skipped, never re-run silently.
 * Embedding-based style matching needs Qdrant; without it the style comes from the
   Shadow Agent, as in ``assemble_fingerprint`` when no vectors exist.
 """
@@ -54,15 +55,23 @@ REPORT_NOT_REGENERATED = (
 
 
 class _RescoreClient(LLMClient):
-    """Strict replay, except that a report request it cannot serve gets a notice."""
+    """Strict replay, except for the narrative report and its optional review.
+
+    A report request the cassette cannot serve gets a notice; a review request gets an
+    unparseable reply, which the grounding check records as ``reviewer="failed"``.
+    """
 
     def __init__(self, replay: ReplayLLMClient) -> None:
         from services.evaluator.fingerprint_assembler import (  # noqa: PLC0415
             _REPORT_SYSTEM_PROMPT,
         )
+        from services.evaluator.report_grounding import (  # noqa: PLC0415
+            REVIEWER_SYSTEM_PROMPT,
+        )
 
         self._replay = replay
         self._report_prompt = _REPORT_SYSTEM_PROMPT
+        self._reviewer_prompt = REVIEWER_SYSTEM_PROMPT
         self.report_regenerated = True
 
     async def acomplete(
@@ -77,7 +86,11 @@ class _RescoreClient(LLMClient):
                 messages, model=model, max_tokens=max_tokens, temperature=temperature
             )
         except CassetteMissError:
-            if not messages or messages[0].get("content") != self._report_prompt:
+            system = messages[0].get("content") if messages else None
+            if system == self._reviewer_prompt:
+                return LLMResponse(content="", model=model, latency_ms=0,
+                                   prompt_tokens=0, completion_tokens=0)
+            if system != self._report_prompt:
                 raise
             self.report_regenerated = False
             return LLMResponse(content=REPORT_NOT_REGENERATED, model=model, latency_ms=0,
@@ -124,6 +137,12 @@ async def rescore_session(
         qdrant_store=qdrant_store or _NoVectors(),  # type: ignore[arg-type]
         skip_etl=True,
     )
+    if not client.report_regenerated:
+        # The grounding check would turn the notice into an evidence summary; keep the
+        # notice so it is obvious the narrative was not re-run.
+        fp = fp.model_copy(
+            update={"report_markdown": REPORT_NOT_REGENERATED, "report_grounding": None}
+        )
     return RescoreResult(
         fingerprint=fp,
         replay_hits=replay.hits,

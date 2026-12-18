@@ -179,7 +179,13 @@ export default function AdminPage() {
   }
 
   async function handleDelete(tenantId: string) {
-    if (!confirm(`Permanently delete all data for tenant "${tenantId}"?`)) return;
+    if (
+      !confirm(
+        `Permanently delete all data for tenant "${tenantId}"? This includes sessions, ` +
+          'fingerprints, recorded LLM calls, self-identification and study data.',
+      )
+    )
+      return;
     setDeletingId(tenantId);
     try {
       await deleteAdminTenant(adminKey, tenantId);

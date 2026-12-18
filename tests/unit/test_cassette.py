@@ -229,6 +229,7 @@ def test_changed_report_request_gets_a_notice_not_an_abort(tmp_path: Path) -> No
     result = asyncio.run(rescore_session(session, cassette, old=recorded))
     assert result.report_regenerated is False
     assert result.fingerprint.report_markdown == REPORT_NOT_REGENERATED
+    assert result.fingerprint.report_grounding is None
     assert result.fingerprint.scores == recorded.scores
     assert result.replay_misses == 1
 
