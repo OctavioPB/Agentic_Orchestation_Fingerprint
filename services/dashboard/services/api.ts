@@ -622,8 +622,44 @@ export const PsychometricReportSchema = z.object({
     converged: z.boolean(),
   }),
   profiles: z.record(z.string(), ProfileModelSchema),
+  // Sprint 18 (ADR-014); absent in reports stored before it.
+  forms: z.record(z.string(), z.lazy(() => FormsReportSchema)).optional(),
 });
 export type PsychometricReport = z.infer<typeof PsychometricReportSchema>;
+
+const FormsReportSchema = z.object({
+  template_id: z.string(),
+  parent_scenario_id: z.string().nullable(),
+  margin: z.number(),
+  forms: z.array(
+    z.object({
+      scenario_id: z.string(),
+      domain_pack: z.string(),
+      delta: z.number().nullable(),
+      se: z.number().nullable(),
+      diff_from_parent: z.number().nullable(),
+      se_diff: z.number().nullable(),
+      status: z.enum(['parallel', 'different', 'undetermined', 'not_calibrated']),
+    }),
+  ),
+  model: z.object({
+    status: z.enum(['fitted', 'insufficient_data']),
+    reason: z.string().nullable(),
+    n_variants: z.number(),
+    reference_pack: z.string(),
+    coefficients: z.array(
+      z.object({
+        name: z.string(),
+        estimate: z.number(),
+        se: z.number(),
+        ci_low: z.number(),
+        ci_high: z.number(),
+      }),
+    ),
+    flagged_packs: z.array(z.string()),
+  }),
+});
+export type FormsReport = z.infer<typeof FormsReportSchema>;
 
 export async function getPsychometricCalibration(
   token: string,

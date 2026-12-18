@@ -294,6 +294,9 @@ def psychometric_calibration(params: Params) -> dict:
         tenants_with_fingerprints,
     )
     from services.evaluator.psychometrics import build_report
+    from services.orchestrator.aig import load_variant_radicals
+
+    radicals = load_variant_radicals()
 
     async def _run() -> list[dict]:
         engine = create_async_engine(_db_url(), pool_pre_ping=True)
@@ -302,13 +305,15 @@ def psychometric_calibration(params: Params) -> dict:
             async with async_sessionmaker(engine, expire_on_commit=False)() as db:
                 for tenant_id in await tenants_with_fingerprints(db):
                     report = build_report(await load_sessions(db, tenant_id),
-                                          tenant_id=tenant_id)
+                                          tenant_id=tenant_id, variant_radicals=radicals)
                     await save_calibration(db, report)
                     out.append({"tenant_id": tenant_id,
                                 "n_persons": report.mfrm.n_persons,
                                 "mfrm_status": report.mfrm.status,
                                 "linking_design": report.mfrm.linking_design,
-                                "profiles": {sid: m.k for sid, m in report.profiles.items()}})
+                                "profiles": {sid: m.k for sid, m in report.profiles.items()},
+                                "forms": {tid: f.model.status
+                                          for tid, f in report.forms.items()}})
         finally:
             await engine.dispose()
         return out

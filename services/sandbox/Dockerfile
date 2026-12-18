@@ -48,6 +48,8 @@ RUN mkdir -p /opt/orchid/workspace_v1 /opt/orchid/workspace_v2 /home/coder/proje
 
 COPY workspace/    /opt/orchid/workspace_v1/
 COPY workspace_v2/ /opt/orchid/workspace_v2/
+# Sprint 18 (ADR-014): generated scenario variants (one rewritten workspace each).
+COPY variants/ /opt/orchid/variants/
 
 # Command telemetry (Sprint 14): every interactive shell command emits CODE_EXECUTED
 # (command line + exit status only) when ORCHID_SESSION_ID is set.

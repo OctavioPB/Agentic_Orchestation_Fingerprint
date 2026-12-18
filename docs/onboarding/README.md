@@ -253,6 +253,36 @@ Do orchid scores, taken before hire, go with how your hires perform later? You c
 
 See ADR-013.
 
+## Scenario variants (Sprint 18)
+
+orchid can generate variants of a scenario from a template (`data/scenarios/templates/`). There are two kinds of variable:
+
+- **Domain packs.** These rename the schema, for example to logistics, streaming or hospitality.
+- **Difficulty variables.** These change when the chaos fault lands, which scripted agent mistakes are active, and how late they fire.
+
+Generation is deterministic and makes no LLM calls:
+
+```bash
+# Preview: generate 4 variants and run QA, without writing anything
+python -m services.orchestrator.aig generate --template corrupted_warehouse --n 4
+# Publish the variants that pass QA, then rebuild the sandbox image
+python -m services.orchestrator.aig generate --template corrupted_warehouse --n 4 --write
+```
+
+**QA.** Every variant passes automatic checks before it can be published:
+- names are consistent everywhere;
+- each agent mistake is still a mistake;
+- the seed database builds;
+- the chaos fault is timed sensibly;
+- no sensitive terms are introduced.
+
+**A published variant:**
+- is a new, immutable scenario version, run with its own `scenario_id`;
+- needs its own AI-solo runs before Efficiency is scored;
+- gets a difficulty on the calibrated scale once candidates take it.
+
+The `/measurement` page shows which variants are **parallel forms** of the original, and what makes a variant harder. See ADR-014.
+
 ## GDPR / data deletion
 
 To purge a candidate's data across all orchid stores (Postgres, fingerprint cache):

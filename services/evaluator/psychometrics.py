@@ -14,6 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from services.evaluator.difficulty import FormsReport, VariantRadicals, forms_reports
 from services.evaluator.mfrm import (
     DIMENSIONS,
     MFRM_VERSION,
@@ -48,6 +49,8 @@ class PsychometricReport(BaseModel):
     generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     mfrm: MfrmCalibration
     profiles: dict[str, ProfileModel] = Field(default_factory=dict)  # scenario_id → model
+    # Sprint 18 (ADR-014): generated variants per template — parallel forms + LLTM.
+    forms: dict[str, FormsReport] = Field(default_factory=dict)  # template_id → report
 
 
 class SessionMeasurement(BaseModel):
@@ -71,7 +74,11 @@ def scored_values(fp: dict[str, Any]) -> dict[str, float | None]:
 
 
 def build_report(
-    sessions: Iterable[ScoredSession], *, tenant_id: str, **lpa_kwargs: Any
+    sessions: Iterable[ScoredSession],
+    *,
+    tenant_id: str,
+    variant_radicals: list[VariantRadicals] | None = None,
+    **lpa_kwargs: Any,
 ) -> PsychometricReport:
     sessions = list(sessions)
     obs = [
@@ -82,9 +89,11 @@ def build_report(
     by_scenario: dict[str, dict[str, dict[str, float | None]]] = {}
     for s in sessions:
         by_scenario.setdefault(s.scenario_id, {})[s.candidate_id] = scored_values(s.fingerprint)
+    mfrm = calibrate(obs, tenant_id=tenant_id)
     return PsychometricReport(
         tenant_id=tenant_id,
-        mfrm=calibrate(obs, tenant_id=tenant_id),
+        mfrm=mfrm,
+        forms=forms_reports(variant_radicals, mfrm) if variant_radicals else {},
         profiles={
             sid: fit_profiles(vecs, tenant_id=tenant_id, scenario_id=sid, **lpa_kwargs)
             for sid, vecs in sorted(by_scenario.items())

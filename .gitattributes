@@ -6,3 +6,4 @@ services/sandbox/emit_command.py text eol=lf
 services/sandbox/docker-entrypoint.sh text eol=lf
 services/sandbox/orchid_command_hook.sh text eol=lf
 Dockerfile text eol=lf
+services/sandbox/variants/** text eol=lf

@@ -19,7 +19,8 @@ class TestInMemoryTTLCache:
     def test_expired_entry_returns_none(self):
         cache = InMemoryTTLCache(ttl_seconds=0)
         cache.set("k", "v")
-        time.sleep(0.01)
+        # Windows clocks tick every ~15.6 ms: a shorter sleep can leave the time unchanged.
+        time.sleep(0.05)
         assert cache.get("k") is None
 
     def test_delete_removes_entry(self):

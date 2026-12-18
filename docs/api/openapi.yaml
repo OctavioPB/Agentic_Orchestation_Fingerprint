@@ -478,6 +478,47 @@ components:
                     label: {type: string, example: "high verification, low efficiency_ratio"}
                     share: {type: number}
                     means: {type: object, additionalProperties: {type: number}}
+        forms:
+          type: object
+          description: >-
+            template_id → generated variants (ADR-014): parallel-form status of each variant
+            against its parent, and the LLTM difficulty model over the variants' radicals.
+          additionalProperties:
+            type: object
+            properties:
+              template_id: {type: string}
+              parent_scenario_id: {type: string, nullable: true}
+              margin: {type: number, description: Equivalence margin in logits}
+              forms:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    scenario_id: {type: string}
+                    domain_pack: {type: string}
+                    delta: {type: number, nullable: true}
+                    se: {type: number, nullable: true}
+                    diff_from_parent: {type: number, nullable: true}
+                    se_diff: {type: number, nullable: true}
+                    status: {type: string, enum: [parallel, different, undetermined, not_calibrated]}
+              model:
+                type: object
+                properties:
+                  status: {type: string, enum: [fitted, insufficient_data]}
+                  reason: {type: string, nullable: true}
+                  n_variants: {type: integer}
+                  reference_pack: {type: string}
+                  coefficients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: {type: string, example: n_faults}
+                        estimate: {type: number}
+                        se: {type: number}
+                        ci_low: {type: number}
+                        ci_high: {type: number}
+                  flagged_packs: {type: array, items: {type: string}}
 
     SessionMeasurement:
       type: object

@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
 import { getPsychometricCalibration, runPsychometricCalibration } from '@/services/api';
-import type { FacetElement, ProfileModel, PsychometricReport } from '@/services/api';
+import type { FacetElement, FormsReport, ProfileModel, PsychometricReport } from '@/services/api';
 import Eyebrow from '@/components/ui/Eyebrow';
 
 const card: React.CSSProperties = {
@@ -145,6 +145,86 @@ function Profiles({ scenario, model }: { scenario: string; model: ProfileModel }
   );
 }
 
+const FORM_STATUS: Record<string, { text: string; color: string }> = {
+  parallel: { text: 'Parallel form', color: '#0D5C3A' },
+  different: { text: 'Different difficulty', color: '#7A1E1E' },
+  undetermined: { text: 'Undetermined', color: '#7A4F00' },
+  not_calibrated: { text: 'No data yet', color: 'var(--mid)' },
+};
+
+const RADICAL: Record<string, string> = {
+  intercept: 'Intercept',
+  chaos_earlier_10min: 'Chaos 10 min earlier',
+  n_faults: 'Each active agent fault',
+  fault_turn_offset: 'Each turn of fault delay',
+};
+
+function Forms({ report }: { report: FormsReport }) {
+  const m = report.model;
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <h3 style={{ ...h2, fontSize: 17 }}>{report.template_id}</h3>
+      <p style={small}>
+        Parent: {report.parent_scenario_id ?? '—'} · a variant is a parallel form when its difficulty is within
+        ±{report.margin} logits of the parent with 90% confidence.
+      </p>
+      <div style={{ overflowX: 'auto', marginBottom: 12 }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead>
+            <tr>
+              {['Variant', 'Domain', 'Difficulty', 'vs parent', ''].map((h, i) => (
+                <th key={`${h}-${i}`} style={th}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {report.forms.map((f) => {
+              const s = FORM_STATUS[f.status];
+              return (
+                <tr key={f.scenario_id}>
+                  <td style={{ ...td, fontSize: 12 }}>{f.scenario_id}</td>
+                  <td style={td}>{f.domain_pack}</td>
+                  <td style={td}>{f.delta === null ? '—' : `${f.delta.toFixed(2)} ± ${f.se?.toFixed(2)}`}</td>
+                  <td style={td}>{f.diff_from_parent === null ? '—' : f.diff_from_parent.toFixed(2)}</td>
+                  <td style={{ ...td, color: s.color, fontWeight: 600 }}>{s.text}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {m.status === 'fitted' ? (
+        <>
+          <p style={small}>
+            What makes a variant harder (logits, 95% CI; {m.n_variants} calibrated scenarios, reference domain{' '}
+            {m.reference_pack}):
+          </p>
+          <ul style={{ ...small, paddingLeft: 18 }}>
+            {m.coefficients
+              .filter((c) => c.name !== 'intercept')
+              .map((c) => (
+                <li key={c.name}>
+                  {RADICAL[c.name] ?? `Domain ${c.name.replace('pack:', '')}`}: {c.estimate >= 0 ? '+' : ''}
+                  {c.estimate.toFixed(2)} ({c.ci_low.toFixed(2)} to {c.ci_high.toFixed(2)})
+                </li>
+              ))}
+          </ul>
+          {m.flagged_packs.length > 0 && (
+            <p style={{ ...small, color: '#7A1E1E' }}>
+              Domain vocabulary changes difficulty for: {m.flagged_packs.join(', ')}. Review these packs before using
+              their variants as parallel forms.
+            </p>
+          )}
+        </>
+      ) : (
+        <p style={small}>Difficulty model not fitted yet: {m.reason}</p>
+      )}
+    </div>
+  );
+}
+
 export default function MeasurementPage() {
   const [report, setReport] = useState<PsychometricReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -249,6 +329,19 @@ export default function MeasurementPage() {
               />
             </>
           )}
+        </section>
+      )}
+
+      {report?.forms && Object.keys(report.forms).length > 0 && (
+        <section style={card}>
+          <h2 style={h2}>Generated scenario variants</h2>
+          <p style={small}>
+            Variants generated from a scenario template (new domain vocabulary, different chaos timing or agent
+            faults). Each is its own scenario on the scale above; this checks which can stand in for the parent.
+          </p>
+          {Object.values(report.forms).map((f) => (
+            <Forms key={f.template_id} report={f} />
+          ))}
         </section>
       )}
 

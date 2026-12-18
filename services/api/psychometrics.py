@@ -42,7 +42,9 @@ async def run_calibration(
     sessions = await load_sessions(db, tenant_id)
     if not sessions:
         raise HTTPException(status_code=404, detail="no fingerprints for this tenant")
-    report = build_report(sessions, tenant_id=tenant_id)
+    from services.orchestrator.aig import load_variant_radicals  # noqa: PLC0415
+
+    report = build_report(sessions, tenant_id=tenant_id, variant_radicals=load_variant_radicals())
     await save_calibration(db, report)
     logger.info("psychometric_calibration", tenant_id=tenant_id,
                 n=report.mfrm.n_persons, status=report.mfrm.status)

@@ -23,8 +23,17 @@ case "${SCENARIO_ID}" in
     cp -a /opt/orchid/workspace_v2/. "${PROJECT_DIR}/"
     ;;
   *)
-    echo "[entrypoint] ERROR: unknown SCENARIO_ID '${SCENARIO_ID}'" >&2
-    exit 1
+    # Sprint 18 (ADR-014): generated variants ship their own rewritten workspace.
+    if [[ "${SCENARIO_ID}" =~ ^[A-Za-z0-9_]+$ && -d "/opt/orchid/variants/${SCENARIO_ID}" ]]; then
+      echo "[entrypoint] activating generated variant ${SCENARIO_ID}"
+      cp -a "/opt/orchid/variants/${SCENARIO_ID}/." "${PROJECT_DIR}/"
+      if [[ -f "${PROJECT_DIR}/seed_db.py" ]]; then
+        cd "${PROJECT_DIR}" && python3 seed_db.py
+      fi
+    else
+      echo "[entrypoint] ERROR: unknown SCENARIO_ID '${SCENARIO_ID}'" >&2
+      exit 1
+    fi
     ;;
 esac
 
