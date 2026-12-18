@@ -507,6 +507,116 @@ components:
             top_profile: {type: integer, nullable: true}
             top_label: {type: string, nullable: true}
 
+    StudyConfig:
+      type: object
+      description: Design of the tenant's criterion-validity study (ADR-013).
+      properties:
+        design:
+          type: string
+          enum: [predictive, concurrent]
+          default: predictive
+          description: >-
+            predictive = applicants assessed before hire and hired regardless of orchid
+            scores (range restriction is corrected); concurrent = current employees.
+        criterion_reliability:
+          type: number
+          nullable: true
+          default: 0.52
+          description: Reliability of performance ratings; null = no correction.
+        min_months_since_hire: {type: integer, default: 6}
+        utility:
+          type: object
+          nullable: true
+          description: Brogden–Cronbach–Gleser inputs (optional).
+          properties:
+            sd_y: {type: number, description: SD of job performance per year (currency)}
+            selection_ratio: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
+            tenure_years: {type: number}
+            n_hired: {type: integer}
+            cost_per_assessment: {type: number}
+
+    CriterionRecord:
+      type: object
+      description: One post-hire measurement of one hired candidate (from the HRIS).
+      required: [candidate_id, measured_at, months_since_hire]
+      properties:
+        candidate_id: {type: string}
+        measured_at: {type: string, format: date}
+        months_since_hire: {type: integer, minimum: 0}
+        performance_rating: {type: number, nullable: true}
+        rating_scale_min: {type: number, default: 1}
+        rating_scale_max: {type: number, default: 5}
+        ramp_achieved: {type: boolean, nullable: true}
+        retained_12m: {type: boolean, nullable: true}
+
+    ValidityCoefficient:
+      type: object
+      properties:
+        predictor: {type: string, description: A dimension or "composite"}
+        criterion:
+          type: string
+          enum: [performance_rating, ramp_achieved, retained_12m, quality_of_hire]
+        n: {type: integer}
+        status:
+          type: string
+          enum: [insufficient_data, underpowered, reported]
+          description: <30 hires withheld; 30–84 underpowered for r = .30.
+        r: {type: number, nullable: true}
+        ci_low: {type: number, nullable: true}
+        ci_high: {type: number, nullable: true}
+        p_value: {type: number, nullable: true}
+        p_holm: {type: number, nullable: true, description: Holm-adjusted over every coefficient}
+        r_operational:
+          type: number
+          nullable: true
+          description: Corrected for criterion unreliability (ratings) and range restriction (predictive).
+        operational_ci_low: {type: number, nullable: true}
+        operational_ci_high: {type: number, nullable: true}
+        range_restriction_u: {type: number, nullable: true}
+        corrections: {type: array, items: {type: string}}
+
+    ValidityReport:
+      type: object
+      description: >-
+        Tenant criterion-validity study (validity-1, ADR-013). Aggregates only, no
+        candidate ids. Studies the instrument; never scores or ranks a person.
+      properties:
+        version: {type: string}
+        tenant_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        design: {type: string, enum: [predictive, concurrent]}
+        criterion_reliability: {type: number, nullable: true}
+        min_months_since_hire: {type: integer}
+        n_assessed: {type: integer}
+        n_with_criteria: {type: integer}
+        n_too_early: {type: integer}
+        n_unlinked: {type: integer}
+        composite_source: {type: string, enum: [mfrm_theta, mean_z]}
+        coefficients: {type: array, items: {$ref: '#/components/schemas/ValidityCoefficient'}}
+        dimension_correlations:
+          type: array
+          items:
+            type: object
+            properties:
+              a: {type: string}
+              b: {type: string}
+              n: {type: integer}
+              r: {type: number, nullable: true}
+        utility:
+          type: object
+          nullable: true
+          properties:
+            predictor: {type: string}
+            criterion: {type: string}
+            validity: {type: number}
+            z_selected: {type: number}
+            n_assessed: {type: integer}
+            delta_u: {type: number}
+            delta_u_low: {type: number}
+            delta_u_high: {type: number}
+            per_hire: {type: number}
+        notes: {type: array, items: {type: string}}
+
     StrategyMap:
       type: object
       description: >-
@@ -1071,3 +1181,95 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/SessionMeasurement'}
         '404': {description: No fingerprint for this session and tenant}
+
+  /validity/study:
+    get:
+      summary: The tenant's validity-study design (defaults when never set)
+      operationId: getValidityStudy
+      tags: [validity]
+      responses:
+        '200':
+          description: The study design
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyConfig'}
+    put:
+      summary: Set the validity-study design
+      operationId: putValidityStudy
+      tags: [validity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudyConfig'}
+      responses:
+        '200':
+          description: The stored design
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyConfig'}
+
+  /validity/criteria:
+    post:
+      summary: Upload post-hire criterion records (upsert by candidate and date)
+      description: >-
+        Write-only by design: no endpoint returns criterion records. Records for candidates
+        this tenant never assessed are rejected. Never read by scoring.
+      operationId: postCriterionRecords
+      tags: [validity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items: {$ref: '#/components/schemas/CriterionRecord'}
+      responses:
+        '200':
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted: {type: integer}
+                  rejected_unknown_candidates: {type: array, items: {type: string}}
+        '422': {description: Invalid record}
+    delete:
+      summary: Withdraw every criterion record of the tenant
+      operationId: deleteCriterionRecords
+      tags: [validity]
+      responses:
+        '204': {description: Deleted}
+
+  /validity/analyze:
+    post:
+      summary: Run and store the criterion-validity study
+      operationId: runValidityStudy
+      tags: [validity]
+      responses:
+        '200':
+          description: The stored report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidityReport'}
+        '404': {description: No fingerprints for this tenant}
+
+  /validity/report:
+    get:
+      summary: Latest criterion-validity report for the tenant
+      operationId: getValidityReport
+      tags: [validity]
+      responses:
+        '200':
+          description: The latest report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidityReport'}
+        '404': {description: No report yet}

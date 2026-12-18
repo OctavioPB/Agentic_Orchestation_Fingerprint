@@ -234,20 +234,34 @@ async def seed_synthetic_data(
     )
 
 
+_TENANT_TABLES = (
+    "fingerprints",
+    "webhooks",
+    "sessions",
+    "candidates",
+    "calibration_ratings",
+    "candidate_self_id",
+    "fairness_reports",
+    "psychometric_calibrations",
+    "criterion_outcomes",
+    "validity_studies",
+    "validity_reports",
+)
+
+
 @router.delete("/tenants/{tenant_id}", status_code=204)
 async def delete_tenant_data(
     tenant_id: str,
     _: None = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """Purge all data for a tenant: fingerprints, webhooks, sessions, candidates, SME ratings."""
+    """Purge all data for a tenant: fingerprints, webhooks, sessions, candidates, SME ratings,
+    self-identification, criterion records and the tenant's aggregate reports."""
     from services.api.cache import fingerprint_cache
 
     fingerprint_cache.clear_tenant(tenant_id)
 
-    for table in (
-        "fingerprints", "webhooks", "sessions", "candidates", "calibration_ratings"
-    ):
+    for table in _TENANT_TABLES:
         await db.execute(
             text(f"DELETE FROM {table} WHERE tenant_id = :tid"),  # noqa: S608
             {"tid": tenant_id},

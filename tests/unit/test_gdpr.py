@@ -136,3 +136,12 @@ class TestSprint15PersonalData:
         assert TestClient(app).delete("/candidates/cand-001").status_code == 204
         assert not (tmp_path / "sess-aaa").exists()
         assert any("DELETE FROM candidate_self_id" in sql for sql in call_order)
+
+
+class TestSprint17CriterionData:
+    """Post-hire criterion records are personal HR data (ADR-013)."""
+
+    def test_delete_purges_criterion_records(self):
+        app, call_order = _make_app(candidate_row=("cand-001",), session_rows=[])
+        assert TestClient(app).delete("/candidates/cand-001").status_code == 204
+        assert any("DELETE FROM criterion_outcomes" in sql for sql in call_order)

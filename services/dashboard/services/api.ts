@@ -640,3 +640,95 @@ export async function runPsychometricCalibration(
     method: 'POST',
   });
 }
+
+// ─── Criterion validity (Sprint 17, ADR-013) ─────────────────────────────────
+
+const UtilityInputsSchema = z.object({
+  sd_y: z.number(),
+  selection_ratio: z.number(),
+  tenure_years: z.number(),
+  n_hired: z.number(),
+  cost_per_assessment: z.number(),
+});
+
+export const StudyConfigSchema = z.object({
+  design: z.enum(['predictive', 'concurrent']),
+  criterion_reliability: z.number().nullable(),
+  min_months_since_hire: z.number(),
+  utility: UtilityInputsSchema.nullable(),
+});
+export type StudyConfig = z.infer<typeof StudyConfigSchema>;
+
+const ValidityCoefficientSchema = z.object({
+  predictor: z.string(),
+  criterion: z.string(),
+  n: z.number(),
+  status: z.enum(['insufficient_data', 'underpowered', 'reported']),
+  r: z.number().nullable(),
+  ci_low: z.number().nullable(),
+  ci_high: z.number().nullable(),
+  p_value: z.number().nullable(),
+  p_holm: z.number().nullable(),
+  r_operational: z.number().nullable(),
+  operational_ci_low: z.number().nullable(),
+  operational_ci_high: z.number().nullable(),
+  range_restriction_u: z.number().nullable(),
+  corrections: z.array(z.string()),
+});
+export type ValidityCoefficient = z.infer<typeof ValidityCoefficientSchema>;
+
+export const ValidityReportSchema = z.object({
+  version: z.string(),
+  tenant_id: z.string(),
+  generated_at: z.string(),
+  design: z.enum(['predictive', 'concurrent']),
+  criterion_reliability: z.number().nullable(),
+  min_months_since_hire: z.number(),
+  n_assessed: z.number(),
+  n_with_criteria: z.number(),
+  n_too_early: z.number(),
+  n_unlinked: z.number(),
+  composite_source: z.enum(['mfrm_theta', 'mean_z']),
+  coefficients: z.array(ValidityCoefficientSchema),
+  dimension_correlations: z.array(
+    z.object({ a: z.string(), b: z.string(), n: z.number(), r: z.number().nullable() }),
+  ),
+  utility: z
+    .object({
+      predictor: z.string(),
+      criterion: z.string(),
+      validity: z.number(),
+      z_selected: z.number(),
+      n_assessed: z.number(),
+      delta_u: z.number(),
+      delta_u_low: z.number(),
+      delta_u_high: z.number(),
+      per_hire: z.number(),
+    })
+    .nullable(),
+  notes: z.array(z.string()),
+});
+export type ValidityReport = z.infer<typeof ValidityReportSchema>;
+
+export async function getValidityStudy(token: string, tenantId: string): Promise<StudyConfig> {
+  return apiFetch('/validity/study', StudyConfigSchema, token, tenantId);
+}
+
+export async function putValidityStudy(
+  token: string,
+  tenantId: string,
+  config: StudyConfig,
+): Promise<StudyConfig> {
+  return apiFetch('/validity/study', StudyConfigSchema, token, tenantId, {
+    method: 'PUT',
+    body: JSON.stringify(config),
+  });
+}
+
+export async function getValidityReport(token: string, tenantId: string): Promise<ValidityReport> {
+  return apiFetch('/validity/report', ValidityReportSchema, token, tenantId);
+}
+
+export async function runValidityStudy(token: string, tenantId: string): Promise<ValidityReport> {
+  return apiFetch('/validity/analyze', ValidityReportSchema, token, tenantId, { method: 'POST' });
+}

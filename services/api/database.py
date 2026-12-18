@@ -118,6 +118,42 @@ CREATE TABLE IF NOT EXISTS psychometric_calibrations (
 );
 """
 
+# Sprint 17 (ADR-013). Post-hire criterion data supplied by the client, read only by the
+# validity study (never by scoring); purged with the candidate and the tenant.
+_DDL_CRITERION_OUTCOMES = """
+CREATE TABLE IF NOT EXISTS criterion_outcomes (
+    tenant_id          TEXT             NOT NULL,
+    candidate_id       TEXT             NOT NULL,
+    measured_at        DATE             NOT NULL,
+    months_since_hire  INTEGER          NOT NULL,
+    performance_rating DOUBLE PRECISION,
+    rating_scale_min   DOUBLE PRECISION NOT NULL,
+    rating_scale_max   DOUBLE PRECISION NOT NULL,
+    ramp_achieved      BOOLEAN,
+    retained_12m       BOOLEAN,
+    uploaded_at        TIMESTAMPTZ      NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, candidate_id, measured_at)
+);
+"""
+
+_DDL_VALIDITY_STUDIES = """
+CREATE TABLE IF NOT EXISTS validity_studies (
+    tenant_id  TEXT        PRIMARY KEY,
+    config     TEXT        NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL
+);
+"""
+
+_DDL_VALIDITY_REPORTS = """
+CREATE TABLE IF NOT EXISTS validity_reports (
+    report_id    TEXT        PRIMARY KEY,
+    tenant_id    TEXT        NOT NULL,
+    version      TEXT        NOT NULL,
+    generated_at TIMESTAMPTZ NOT NULL,
+    report       TEXT        NOT NULL
+);
+"""
+
 _ALL_DDL = [
     _DDL_SESSIONS,
     _DDL_CANDIDATES,
@@ -128,6 +164,9 @@ _ALL_DDL = [
     _DDL_CANDIDATE_SELF_ID,
     _DDL_FAIRNESS_REPORTS,
     _DDL_PSYCHOMETRIC_CALIBRATIONS,
+    _DDL_CRITERION_OUTCOMES,
+    _DDL_VALIDITY_STUDIES,
+    _DDL_VALIDITY_REPORTS,
 ]
 
 

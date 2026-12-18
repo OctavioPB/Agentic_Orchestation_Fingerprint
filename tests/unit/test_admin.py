@@ -213,3 +213,44 @@ class TestSessionCost:
         assert "estimated_cost_usd" in data
         assert len(data["breakdown"]) == 3
         assert data["estimated_cost_usd"] < 1.0
+
+
+class TestDeleteTenantCoversEveryTenantTable:
+    def test_every_tenant_scoped_table_is_purged(self):
+        import re
+
+        from fastapi import FastAPI
+
+        from services.api import database
+        from services.api.admin import router
+        from services.api.dependencies import get_db
+
+        deleted: list[str] = []
+
+        async def _db():
+            db = AsyncMock()
+
+            async def _execute(stmt, params=None):
+                m = re.match(r"DELETE FROM (\w+)", str(stmt))
+                if m:
+                    deleted.append(m.group(1))
+                return MagicMock()
+
+            db.execute = _execute
+            db.commit = AsyncMock()
+            yield db
+
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_db] = _db
+        TestClient(app).delete("/admin/tenants/t-abc", headers={"X-Admin-Key": _ADMIN_KEY})
+
+        tenant_tables = {
+            m.group(1)
+            for ddl in database._ALL_DDL
+            if "tenant_id" in ddl
+            for m in [re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", ddl)]
+            if m
+        }
+        # api_keys belong to the admin plane (revoked separately), not tenant data.
+        assert tenant_tables - {"api_keys"} <= set(deleted)

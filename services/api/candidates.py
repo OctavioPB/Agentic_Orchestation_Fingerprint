@@ -104,6 +104,11 @@ async def delete_candidate(
         text("DELETE FROM candidate_self_id WHERE candidate_id = :cid AND tenant_id = :tid"),
         {"cid": candidate_id, "tid": tenant_id},
     )
+    # Sprint 17: post-hire criterion records (ADR-013).
+    await db.execute(
+        text("DELETE FROM criterion_outcomes WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
 
     await db.execute(
         text("DELETE FROM sessions WHERE candidate_id = :cid AND tenant_id = :tid"),

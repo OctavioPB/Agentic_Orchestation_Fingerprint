@@ -230,6 +230,29 @@ Once you have candidates, orchid can calibrate your cohort. The calibration runs
 
 See ADR-012 and the `/measurement` page in the dashboard.
 
+## Criterion validity study (Sprint 17)
+
+Do orchid scores, taken before hire, go with how your hires perform later? You can answer that with your own data.
+
+1. **Set the design** with `PUT /validity/study`, or on the `/validity` page.
+   - `predictive`: candidates were assessed before hire and hired regardless of their orchid scores. This is the gold standard.
+   - `concurrent`: current employees took the assessment.
+2. **Upload post-hire outcomes** from your HRIS with `POST /validity/criteria`. Each record holds:
+   - `candidate_id`, `measured_at` and `months_since_hire`;
+   - any of `performance_rating` (on your own scale), `ramp_achieved` and `retained_12m`.
+   Records for candidates you never assessed are rejected.
+3. **Run the study** with `POST /validity/analyze`. For each dimension and the composite you get:
+   - the correlation with each criterion, with a 95% CI and a Holm-adjusted p-value;
+   - the operational validity, corrected for rating unreliability and, in a predictive design, for range restriction.
+   An optional selection-utility estimate is included if you supplied its inputs.
+
+**What to expect**
+- **Sample size.** Fewer than 30 hires: no coefficient is shown. Fewer than 85: results are marked underpowered.
+- **What the study is.** It studies the instrument in your organisation and never scores a person. Criterion data is never used in scoring and cannot be read back through the API.
+- **Deletion.** `DELETE /validity/criteria` withdraws all of it, and deleting a candidate removes theirs.
+
+See ADR-013.
+
 ## GDPR / data deletion
 
 To purge a candidate's data across all orchid stores (Postgres, fingerprint cache):
@@ -240,7 +263,7 @@ curl -X DELETE https://api.orchid.example.com/candidates/$CANDIDATE_ID \
   -H "X-Tenant-ID: $TENANT_ID"
 ```
 
-Returns 204 on success. All sessions, fingerprints, recorded LLM calls and self-identification for that candidate are removed. Calibration Studio ratings are not candidate data: they are stored under the rater pseudonym and are removed only when the whole tenant is purged.
+Returns 204 on success. All sessions, fingerprints, recorded LLM calls, self-identification and post-hire criterion records for that candidate are removed. Calibration Studio ratings are not candidate data: they are stored under the rater pseudonym and are removed only when the whole tenant is purged.
 
 ---
 

@@ -59,7 +59,8 @@ class SessionMeasurement(BaseModel):
     profile: Membership
 
 
-def _scored_values(fp: dict[str, Any]) -> dict[str, float | None]:
+def scored_values(fp: dict[str, Any]) -> dict[str, float | None]:
+    """Scores usable for measurement: ``insufficient_evidence`` dimensions become ``None``."""
     scores = fp.get("scores") or {}
     details = fp.get("score_details") or {}
     return {
@@ -80,7 +81,7 @@ def build_report(
     ]
     by_scenario: dict[str, dict[str, dict[str, float | None]]] = {}
     for s in sessions:
-        by_scenario.setdefault(s.scenario_id, {})[s.candidate_id] = _scored_values(s.fingerprint)
+        by_scenario.setdefault(s.scenario_id, {})[s.candidate_id] = scored_values(s.fingerprint)
     return PsychometricReport(
         tenant_id=tenant_id,
         mfrm=calibrate(obs, tenant_id=tenant_id),
@@ -107,7 +108,7 @@ def measure_session(
         )
     model = report.profiles.get(scenario_id)
     profile = (
-        membership(_scored_values(fingerprint), model)
+        membership(scored_values(fingerprint), model)
         if model is not None
         else Membership(status="not_calibrated",
                         reason=f"no profile model for {scenario_id}")

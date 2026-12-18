@@ -324,6 +324,7 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-010](docs/adr/ADR-010-compliance-fairness-and-replay.md) | Fairness monitor, Compliance Pack, candidate report, LLM record/replay |
 | [ADR-011](docs/adr/ADR-011-airflow-runtime-and-docker-access.md) | Airflow runs orchid in its own venv; Docker only through a restricted socket proxy |
 | [ADR-012](docs/adr/ADR-012-psychometric-calibration.md) | Many-facet Rasch scale (scenario/rater equating) and latent profiles, gated by sample size |
+| [ADR-013](docs/adr/ADR-013-criterion-validity-study.md) | Criterion-validity study: post-hire outcomes, corrected validity coefficients, selection utility |
 
 ---
 

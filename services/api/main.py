@@ -25,6 +25,7 @@ from services.api.psychometrics import router as psychometrics_router
 from services.api.scenarios import router as scenarios_router
 from services.api.session_manager import SessionState
 from services.api.sessions import router as sessions_router
+from services.api.validity import router as validity_router
 from services.api.webhooks import router as webhooks_router
 from services.evaluator.agents.cassette import FileCassetteStore, RecordingLLMClient
 from services.evaluator.agents.faults import FaultInjector, load_scenario_runtime
@@ -104,6 +105,7 @@ app.include_router(admin_router)
 app.include_router(calibration_router)
 app.include_router(compliance_router)
 app.include_router(psychometrics_router)
+app.include_router(validity_router)
 
 
 # ── WebSocket endpoint ─────────────────────────────────────────────────────────
