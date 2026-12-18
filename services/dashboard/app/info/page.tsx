@@ -335,11 +335,12 @@ function BusinessView() {
   ];
 
   const dimensions = [
-    { key: 'Efficiency Ratio', desc: 'Whether the human-in-the-loop improved outcomes compared to an unguided AI-only run of the same scenario. A ratio below 1.0 means the candidate added negative value; above 1.0 means net positive contribution.' },
+    { key: 'Efficiency Ratio', desc: 'Whether the human+AI team beat the AI working alone on the same scenario version. The AI-solo run is repeated (20+ runs) and each run is compared with the candidate: more incident checks resolved wins, then the faster side. 50 % means on par with the AI alone. Scenario v1 sessions keep the older single-run duration ratio, marked legacy.' },
     { key: 'Trust Calibration', desc: 'How well the candidate audits vs. blindly accepts agent output. A high score indicates the candidate challenged agent responses at appropriate points without over-correcting on correct outputs.' },
     { key: 'Correction Velocity', desc: 'How quickly the candidate recognized and corrected agent hallucinations once they appeared. Measured from the AGENT_RESPONSE event to the subsequent CORRECTION_ISSUED event.' },
     { key: 'Decomposition Score', desc: 'The quality of task decomposition before delegation. Scored by the Shadow Agent on clarity, specificity, and completeness of instructions sent to sub-agents.' },
-    { key: 'Chaos Resilience', desc: 'Recovery quality and speed after a Chaos-injected fault. Measures whether the candidate correctly diagnosed the fault source, adapted their approach, and avoided compounding errors.' },
+    { key: 'Chaos Resilience', desc: 'How methodically the candidate worked the incident after the chaos fault. Their actions are decoded into phases (orient, diagnose, repair, verify) and checked against the path diagnose → repair → verify: how fast they started diagnosing from evidence, whether they repaired after diagnosing, and whether they verified the recovery. Volume earns nothing — a stream of panicked prompts scores zero.' },
+    { key: 'Verification', desc: 'Diligence: how often the candidate checked before moving on — inspecting, testing or re-running after an agent answered, or correcting the agent, before acting on it; and observing the result after each change they made themselves. Measures the habit of checking, never whether the code is right.' },
   ];
 
   return (
@@ -409,10 +410,10 @@ function BusinessView() {
 
       {/* What is measured */}
       <section style={{ marginBottom: 56 }}>
-        <Eyebrow>The five dimensions</Eyebrow>
+        <Eyebrow>The six dimensions</Eyebrow>
         <SectionHeading>What orchid actually measures</SectionHeading>
         <Body style={{ marginBottom: 24 }}>
-          Each session produces five independent scores. They are computed from behavioral signals — prompt text, correction events, chaos recovery timing — not from code output or final deliverable quality.
+          Each session produces six independent scores. They are computed from behavioral signals — prompts, corrections, terminal commands, chaos recovery — never from the quality of the code. The only outcome evidence is whether the incident itself was resolved (events flowing again, the consumer back up), and it is always weighed against the same scenario run by the AI alone.
         </Body>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {dimensions.map(({ key, desc }) => (
@@ -502,7 +503,11 @@ function EngineeringView() {
     { field: 'session_id', type: 'str', desc: 'UUID v4. Primary key across all stores.' },
     { field: 'candidate_id', type: 'str', desc: 'UUID v4. Ties to candidates table.' },
     { field: 'scenario_id', type: 'str', desc: 'Scenario slug, e.g. corrupted-warehouse-v1.' },
-    { field: 'scores', type: 'dict[str, float]', desc: 'Five 0–1 scores: efficiency_ratio, trust_calibration, correction_velocity, decomposition_score, chaos_resilience.' },
+    { field: 'scores', type: 'dict[str, float | null]', desc: 'Six 0–1 scores: efficiency_ratio, trust_calibration, correction_velocity, decomposition_score, chaos_resilience, verification. null = insufficient evidence in this session (never an average).' },
+    { field: 'score_details', type: 'dict[str, DimensionResult]', desc: 'Per dimension: value, 90% bootstrap interval (ci_low, ci_high), status, method, evidence count and diagnostics. On scenario v2+ trust_calibration uses signal detection (hits vs false alarms on scripted agent errors) and correction_velocity uses survival analysis.' },
+    { field: 'provenance', type: 'dict', desc: 'Scoring version, Shadow Agent model, prompt hash, rubric version and sample count, scenario and fault-script versions, delivered fault IDs. Two fingerprints are comparable only when these match.' },
+    { field: 'judge_reliability', type: 'dict | null', desc: "Shadow Agent self-consistency on this session: it rates the session k times (default 5) and reports Krippendorff's alpha between those ratings, with a band (high ≥ 0.80, adequate ≥ 0.667, low, unknown). Agreement with your own experts is measured on the Calibration page." },
+    { field: 'strategy_map', type: 'dict | null', desc: 'Incident-phase map (scoring 3.0.0): candidate actions decoded into orient, diagnose, repair and verify by a versioned hidden Markov model, as time segments, transition counts and phase shares. The reference path diagnose → repair → verify is an incident methodology, not a profile of real engineers.' },
     { field: 'style_cluster', type: 'str', desc: 'One of: architect | executor | debugger | delegator.' },
     { field: 'reasoning_trace', type: 'list[str]', desc: 'Ordered list of key decision moments reconstructed by the Shadow Agent.' },
     { field: 'interaction_graph', type: 'dict', desc: 'nodes (human + 3 agents) and edges (message_count, correction_count, avg_latency_ms).' },

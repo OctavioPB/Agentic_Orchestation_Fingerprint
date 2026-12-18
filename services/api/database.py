@@ -70,12 +70,53 @@ CREATE TABLE IF NOT EXISTS fingerprints (
 );
 """
 
+_DDL_CALIBRATION_RATINGS = """
+CREATE TABLE IF NOT EXISTS calibration_ratings (
+    tenant_id        TEXT        NOT NULL,
+    set_version      TEXT        NOT NULL,
+    rater_id         TEXT        NOT NULL,
+    item_id          TEXT        NOT NULL,
+    clarity          SMALLINT    NOT NULL CHECK (clarity BETWEEN 0 AND 10),
+    specificity      SMALLINT    NOT NULL CHECK (specificity BETWEEN 0 AND 10),
+    context_richness SMALLINT    NOT NULL CHECK (context_richness BETWEEN 0 AND 10),
+    rated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, set_version, rater_id, item_id)
+);
+"""
+
+# Sprint 15 (ADR-010). Voluntary self-identification, kept apart from candidates and never
+# read by scoring — only by the fairness monitor (services/api/compliance_repository.py).
+_DDL_CANDIDATE_SELF_ID = """
+CREATE TABLE IF NOT EXISTS candidate_self_id (
+    tenant_id      TEXT        NOT NULL,
+    candidate_id   TEXT        NOT NULL,
+    sex            TEXT,
+    race_ethnicity TEXT,
+    collected_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, candidate_id)
+);
+"""
+
+_DDL_FAIRNESS_REPORTS = """
+CREATE TABLE IF NOT EXISTS fairness_reports (
+    report_id    TEXT        PRIMARY KEY,
+    tenant_id    TEXT        NOT NULL,
+    scenario_id  TEXT        NOT NULL,
+    version      TEXT        NOT NULL,
+    generated_at TIMESTAMPTZ NOT NULL,
+    report       TEXT        NOT NULL
+);
+"""
+
 _ALL_DDL = [
     _DDL_SESSIONS,
     _DDL_CANDIDATES,
     _DDL_API_KEYS,
     _DDL_WEBHOOKS,
     _DDL_FINGERPRINTS,
+    _DDL_CALIBRATION_RATINGS,
+    _DDL_CANDIDATE_SELF_ID,
+    _DDL_FAIRNESS_REPORTS,
 ]
 
 

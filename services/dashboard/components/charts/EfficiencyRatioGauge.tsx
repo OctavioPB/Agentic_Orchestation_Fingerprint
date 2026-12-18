@@ -2,8 +2,11 @@
 // Client component: SVG arc geometry computed in browser
 
 interface Props {
-  score: number; // 0–1
+  /** 0–1, or null when there is insufficient evidence (e.g. no AI-solo baseline yet). */
+  score: number | null;
   label?: string;
+  /** Shown under the empty gauge when score is null. */
+  reason?: string | null;
 }
 
 const CX = 100;
@@ -20,7 +23,40 @@ function gaugePoint(score: number, radius: number): [number, number] {
   return [CX + radius * Math.cos(angle), CY - radius * Math.sin(angle)];
 }
 
-export default function EfficiencyRatioGauge({ score, label = 'Efficiency Ratio' }: Props) {
+export default function EfficiencyRatioGauge({ score, label = 'Efficiency Ratio', reason }: Props) {
+  if (score == null) {
+    // Empty track, no needle: a missing baseline must not look like a score of 0.
+    return (
+      <svg
+        viewBox="0 0 200 130"
+        width="100%"
+        style={{ display: 'block', width: '100%', maxWidth: 380, margin: '0 auto' }}
+        role="img"
+        aria-label={`${label}: insufficient evidence`}
+      >
+        <title>{`${label}: insufficient evidence`}</title>
+        <path
+          d={`M ${CX - R},${CY} A ${R},${R} 0 0,1 ${CX + R},${CY}`}
+          fill="none"
+          stroke="#E0EAF4"
+          strokeWidth={14}
+          strokeLinecap="round"
+          strokeDasharray="4 6"
+        />
+        <text x={CX} y={CY - 18} textAnchor="middle" fontSize={22} fontFamily="Fraunces, Georgia, serif" fill="#99BBDD">
+          —
+        </text>
+        <text x={CX} y={CY + 2} textAnchor="middle" fontSize={8} fontFamily="Plus Jakarta Sans" fill="#6B7280" letterSpacing="1.5">
+          INSUFFICIENT EVIDENCE
+        </text>
+        {reason && (
+          <text x={CX} y={CY + 18} textAnchor="middle" fontSize={7.5} fontFamily="Plus Jakarta Sans" fill="#6B7280">
+            {reason.length > 60 ? `${reason.slice(0, 57)}…` : reason}
+          </text>
+        )}
+      </svg>
+    );
+  }
   const clamped = Math.max(0, Math.min(1, score));
   const [ex, ey] = gaugePoint(clamped, R);
   const [nx, ny] = gaugePoint(clamped, NEEDLE_R);

@@ -44,17 +44,18 @@ class _FakeLLMClient(LLMClient):
         )
 
 
-def _make_default_response(n_prompts: int = 2) -> dict:
+def _make_default_response(n_prompts: int = 2, ids: list[str] | None = None) -> dict:
+    ids = ids or [f"evt_{i:03d}" for i in range(n_prompts)]
     return {
         "prompt_scores": [
             {
-                "event_id": f"evt_{i:03d}",
+                "event_id": event_id,
                 "clarity": 8,
                 "specificity": 7,
                 "context_richness": 6,
                 "rationale": "clear and scoped",
             }
-            for i in range(n_prompts)
+            for event_id in ids
         ],
         "reasoning_trace": ["Candidate diagnosed the issue.", "Candidate delegated precisely."],
         "style_cluster": "architect",
@@ -219,12 +220,53 @@ class TestPromptScore:
 
 
 class TestEvaluate:
-    def test_calls_llm_once(self) -> None:
+    def test_calls_llm_once_per_sample(self) -> None:
         client = _FakeLLMClient(_make_default_response())
-        agent = ShadowAgent(llm_client=client)
+        agent = ShadowAgent(llm_client=client, samples=1)
         events = [_evt("PROMPT_SENT", "e1"), _evt("CORRECTION_ISSUED", "e2")]
         asyncio.run(agent.evaluate(events))
         assert len(client.calls) == 1
+
+    def test_k_samples_make_k_identical_calls(self) -> None:
+        client = _FakeLLMClient(_make_default_response(ids=["e1"]))
+        agent = ShadowAgent(llm_client=client, samples=4)
+        asyncio.run(agent.evaluate([_evt("PROMPT_SENT", "e1")]))
+        assert len(client.calls) == 4
+        assert all(c == client.calls[0] for c in client.calls)
+
+    def test_default_samples_from_env(self, monkeypatch) -> None:
+        monkeypatch.setenv("ORCHID_SHADOW_SAMPLES", "7")
+        assert ShadowAgent(llm_client=_FakeLLMClient()).samples == 7
+        monkeypatch.setenv("ORCHID_SHADOW_SAMPLES", "not-a-number")
+        assert ShadowAgent(llm_client=_FakeLLMClient()).samples == 5
+
+    def test_zero_samples_rejected(self) -> None:
+        with pytest.raises(ValueError):
+            ShadowAgent(llm_client=_FakeLLMClient(), samples=0)
+
+    def test_scores_for_unknown_event_ids_are_discarded(self) -> None:
+        client = _FakeLLMClient(_make_default_response(ids=["e1", "ghost", "e2"]))
+        agent = ShadowAgent(llm_client=client, samples=1)
+        events = [_evt("PROMPT_SENT", "e1"), _evt("CORRECTION_ISSUED", "e2")]
+        result = asyncio.run(agent.evaluate(events))
+        # "ghost" does not exist and e2 is a correction, not a prompt.
+        assert [ps.event_id for ps in result.prompt_scores] == ["e1"]
+
+    def test_all_samples_failing_reports_zero_used(self) -> None:
+        agent = ShadowAgent(llm_client=_FakeLLMClient(fail=True), samples=3)
+        result = asyncio.run(agent.evaluate([_evt("PROMPT_SENT", "e1")]))
+        assert result.prompt_scores == []
+        assert result.judge_reliability is not None
+        assert result.judge_reliability.samples_used == 0
+        assert result.judge_reliability.band == "unknown"
+
+    def test_system_prompt_contains_anchored_rubric(self) -> None:
+        client = _FakeLLMClient(_make_default_response())
+        agent = ShadowAgent(llm_client=client, samples=1)
+        asyncio.run(agent.evaluate([_evt("PROMPT_SENT", "e1")]))
+        system = client.calls[0][0]["content"]
+        assert "rubric bars-v1" in system
+        assert "{rubric}" not in system
 
     def test_system_prompt_is_first_message(self) -> None:
         client = _FakeLLMClient(_make_default_response())
@@ -282,9 +324,9 @@ class TestEvaluate:
         session = json.loads(fixture.read_text(encoding="utf-8"))
         events = session["events"]
 
-        client = _FakeLLMClient(_make_default_response(n_prompts=5))
-        agent = ShadowAgent(llm_client=client)
+        prompt_ids = [e["event_id"] for e in events if e["event_type"] == "PROMPT_SENT"]
+        client = _FakeLLMClient(_make_default_response(ids=prompt_ids))
+        agent = ShadowAgent(llm_client=client, samples=2)
         result = asyncio.run(agent.evaluate(events))
-        # session_001 has 5 PROMPT_SENT + 2 CORRECTION_ISSUED events
-        assert len(result.prompt_scores) == 5
+        assert len(result.prompt_scores) == len(prompt_ids) == 6
         assert result.style_cluster == "architect"

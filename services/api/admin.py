@@ -77,6 +77,7 @@ def _synthetic_fingerprint(session_id: str, candidate_id: str, scenario_id: str)
             "correction_velocity": round(random.uniform(0.55, 0.98), 3),
             "decomposition_score": round(random.uniform(0.38, 0.88), 3),
             "chaos_resilience": round(random.uniform(0.30, 0.85), 3),
+            "verification": round(random.uniform(0.35, 0.92), 3),
         },
         "style_cluster": style,
         "reasoning_trace": [_fake.sentence() for _ in range(random.randint(4, 7))],
@@ -239,12 +240,14 @@ async def delete_tenant_data(
     _: None = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """Purge all data for a tenant across fingerprints, sessions, candidates, and webhooks."""
+    """Purge all data for a tenant: fingerprints, webhooks, sessions, candidates, SME ratings."""
     from services.api.cache import fingerprint_cache
 
     fingerprint_cache.clear_tenant(tenant_id)
 
-    for table in ("fingerprints", "webhooks", "sessions", "candidates"):
+    for table in (
+        "fingerprints", "webhooks", "sessions", "candidates", "calibration_ratings"
+    ):
         await db.execute(
             text(f"DELETE FROM {table} WHERE tenant_id = :tid"),  # noqa: S608
             {"tid": tenant_id},
@@ -272,8 +275,12 @@ async def get_session_cost(
     if not row.fetchone():
         raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
 
-    # Per-session token profile (median from beta telemetry)
-    shadow_input, shadow_output = 3200, 900
+    # Per-session token profile (median from beta telemetry). The Shadow Agent is sampled
+    # k times per session (Sprint 13, ADR-007) and its prompt now carries the BARS rubric.
+    from services.evaluator.shadow_agent import _SHADOW_MODEL, default_samples
+
+    k = default_samples()
+    shadow_input, shadow_output = 3800 * k, 900 * k
     gpt4o_input, gpt4o_output = 8000, 4000
     embed_tokens = 1500
 
@@ -289,7 +296,7 @@ async def get_session_cost(
 
     breakdown = [
         ModelCost(
-            model="claude-3-opus",
+            model=_SHADOW_MODEL,
             tokens=shadow_input + shadow_output,
             cost_usd=round(shadow_cost, 5),
         ),

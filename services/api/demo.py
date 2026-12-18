@@ -54,6 +54,11 @@ def _make_fingerprint(session_id: str, candidate_id: str, scenario_id: str) -> d
             "correction_velocity": round(rng.uniform(0.60, 0.97), 3),
             "decomposition_score": round(rng.uniform(0.50, 0.88), 3),
             "chaos_resilience": round(rng.uniform(0.42, 0.85), 3),
+            # Separate RNG so adding the sixth dimension (scoring 3.0.0) leaves every
+            # other demo value unchanged.
+            "verification": round(
+                random.Random(f"{session_id}:verification").uniform(0.45, 0.9), 3
+            ),
         },
         "style_cluster": style,
         "reasoning_trace": [

@@ -11,12 +11,14 @@ PROJECT_DIR="${WORKSPACE_ROOT}/project"
 echo "[entrypoint] SCENARIO_ID=${SCENARIO_ID}"
 
 case "${SCENARIO_ID}" in
-  scenario_corrupted_warehouse_v1)
+  # v2 scenarios (ADR-005/009) reuse the same workspaces; only the agent channel and the
+  # outcome checks differ.
+  scenario_corrupted_warehouse_v1|scenario_corrupted_warehouse_v2)
     echo "[entrypoint] activating workspace_v1 (The Corrupted Warehouse)"
     cp -a /opt/orchid/workspace_v1/. "${PROJECT_DIR}/"
     cd "${PROJECT_DIR}" && python3 seed_db.py
     ;;
-  scenario_silent_pipeline_v1)
+  scenario_silent_pipeline_v1|scenario_silent_pipeline_v2)
     echo "[entrypoint] activating workspace_v2 (The Silent Pipeline)"
     cp -a /opt/orchid/workspace_v2/. "${PROJECT_DIR}/"
     ;;

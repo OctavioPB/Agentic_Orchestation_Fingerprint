@@ -2,3 +2,6 @@
 # These are the packages available for the candidate to use; NOT service dependencies.
 kafka-python>=2.0.0
 pandas>=2.0.0
+# orchid's TelemetryProducer compresses with snappy; without the codec a repaired consumer
+# crashes on the first message (UnsupportedCodecError).
+python-snappy>=0.7.0

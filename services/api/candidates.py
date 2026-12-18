@@ -58,7 +58,8 @@ async def delete_candidate(
     tenant_id: str = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """GDPR purge: remove candidate and all associated data (sessions, fingerprints).
+    """GDPR purge: remove candidate and all associated data (sessions, fingerprints,
+    self-identification, recorded LLM calls).
 
     Cascades to all stores. Cache entries are evicted immediately.
     Kafka tombstone events are not emitted here — that requires a separate
@@ -88,6 +89,21 @@ async def delete_candidate(
             text("DELETE FROM fingerprints WHERE session_id = :sid AND tenant_id = :tid"),
             {"sid": sid, "tid": tenant_id},
         )
+
+    # Sprint 15: recorded LLM calls (cassettes hold the candidate's prompts) and the
+    # voluntary self-identification are personal data too.
+    from services.evaluator.agents.cassette import FileCassetteStore
+
+    store = FileCassetteStore()
+    for sid in session_ids:
+        try:
+            store.delete(sid)
+        except (OSError, ValueError) as exc:
+            logger.warning("cassette_purge_failed", session_id=sid, error=str(exc))
+    await db.execute(
+        text("DELETE FROM candidate_self_id WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
 
     await db.execute(
         text("DELETE FROM sessions WHERE candidate_id = :cid AND tenant_id = :tid"),

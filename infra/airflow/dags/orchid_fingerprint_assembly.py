@@ -49,8 +49,18 @@ def orchid_fingerprint_assembly() -> None:
         session_data: dict = p["session_data"]
         skip_etl: bool = p.get("skip_etl", False)
 
-        llm_client = AnthropicLLMClient(
-            api_key=os.environ["ANTHROPIC_API_KEY"]
+        from services.evaluator.agents.cassette import (  # noqa: PLC0415
+            FileCassetteStore,
+            RecordingLLMClient,
+        )
+
+        # Record the Shadow Agent + report calls (Sprint 15, ADR-010) so the session can be
+        # re-scored later without new judge calls (services/evaluator/rescore.py).
+        llm_client = RecordingLLMClient(
+            AnthropicLLMClient(api_key=os.environ["ANTHROPIC_API_KEY"]),
+            FileCassetteStore(),
+            session_id=session_data["session_id"],
+            channel="scoring",
         )
         embedding_client = OpenAIEmbeddingClient(
             api_key=os.environ.get("OPENAI_API_KEY")

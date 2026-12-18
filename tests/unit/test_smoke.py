@@ -25,6 +25,7 @@ REQUIRED_FINGERPRINT_SCORES = {
     "correction_velocity",
     "decomposition_score",
     "chaos_resilience",
+    "verification",
 }
 
 
@@ -131,6 +132,7 @@ def test_orchestration_fingerprint_score_contract() -> None:
         "correction_velocity",
         "decomposition_score",
         "chaos_resilience",
+        "verification",
     }
 
 

@@ -109,3 +109,31 @@ class TestDeleteCandidate:
             client.delete("/candidates/cand-x")
 
         assert any("sess-cache-001" in k for k in evicted)
+
+
+class TestSprint15PersonalData:
+    """Cassettes hold the candidate's prompts; self-identification is sensitive data."""
+
+    def test_delete_purges_cassettes_and_self_identification(self, tmp_path, monkeypatch):
+        import asyncio
+
+        from services.evaluator.agents import cassette
+        from services.evaluator.agents.llm_client import LLMClient, LLMResponse
+
+        monkeypatch.setattr(cassette, "DEFAULT_CASSETTE_DIR", tmp_path)
+
+        class _Echo(LLMClient):
+            async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):
+                return LLMResponse(content="x", model=model, latency_ms=1,
+                                   prompt_tokens=1, completion_tokens=1)
+
+        rec = cassette.RecordingLLMClient(
+            _Echo(), cassette.FileCassetteStore(), session_id="sess-aaa", channel="DELTA"
+        )
+        asyncio.run(rec.acomplete([{"role": "user", "content": "my prompt"}], model="m"))
+        assert (tmp_path / "sess-aaa" / "DELTA.jsonl").exists()
+
+        app, call_order = _make_app(candidate_row=("cand-001",), session_rows=[("sess-aaa",)])
+        assert TestClient(app).delete("/candidates/cand-001").status_code == 204
+        assert not (tmp_path / "sess-aaa").exists()
+        assert any("DELETE FROM candidate_self_id" in sql for sql in call_order)

@@ -15,11 +15,14 @@ import httpx
 import structlog
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.faults import FaultScript
+from services.evaluator.outcome import OutcomeChecks
+
 logger = structlog.get_logger(__name__)
 
-_DEFAULT_SCENARIOS_DIR = (
-    Path(__file__).resolve().parents[2] / "data" / "scenarios" / "v1" / "configs"
-)
+_SCENARIOS_ROOT = Path(__file__).resolve().parents[2] / "data" / "scenarios"
+# Kept for backward compatibility; the engine now searches every version's configs/.
+_DEFAULT_SCENARIOS_DIR = _SCENARIOS_ROOT / "v1" / "configs"
 _DEFAULT_API_BASE_URL = os.getenv("ORCHID_API_BASE_URL", "http://localhost:8000")
 
 
@@ -48,6 +51,12 @@ class ScenarioConfig(BaseModel):
     max_duration_sec: int
     workspace_dir: str
     violations_count: int
+    # Sprint 11 / ADR-005 — absent in v1 configs, which keep v1 behaviour.
+    agent_persona_version: str = "v1"
+    sub_agent_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    agent_fault_script: FaultScript | None = None
+    # Sprint 14 / ADR-009 — incident-resolution checks run at session end (v2+ only).
+    outcome_checks: OutcomeChecks | None = None
 
 
 class ProvisionResult(BaseModel):
@@ -85,7 +94,8 @@ class ScenarioEngine:
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
         self._api_base_url = api_base_url.rstrip("/")
-        self._scenarios_dir = scenarios_dir or _DEFAULT_SCENARIOS_DIR
+        # None → search data/scenarios/*/configs/ (all scenario versions).
+        self._scenarios_dir = scenarios_dir
         self._http_client = http_client
 
     # ------------------------------------------------------------------
@@ -94,7 +104,11 @@ class ScenarioEngine:
 
     def load_config(self, scenario_id: str) -> ScenarioConfig:
         """Load and validate the scenario config JSON for *scenario_id*."""
-        path = self._scenarios_dir / f"{scenario_id}.json"
+        if self._scenarios_dir is not None:
+            path = self._scenarios_dir / f"{scenario_id}.json"
+        else:
+            found = sorted(_SCENARIOS_ROOT.glob(f"*/configs/{scenario_id}.json"))
+            path = found[0] if found else _SCENARIOS_ROOT / f"*/configs/{scenario_id}.json"
         if not path.exists():
             raise FileNotFoundError(f"No config found for scenario '{scenario_id}' at {path}")
         raw = json.loads(path.read_text(encoding="utf-8"))

@@ -9,6 +9,8 @@ const NAV_LINKS = [
   { href: '/sessions', label: 'Sessions' },
   { href: '/sessions/compare', label: 'Compare' },
   { href: '/scenarios', label: 'Scenarios' },
+  { href: '/calibration', label: 'Calibration' },
+  { href: '/compliance', label: 'Compliance' },
   { href: '/info', label: 'Info' },
   { href: '/admin', label: 'Admin' },
 ];

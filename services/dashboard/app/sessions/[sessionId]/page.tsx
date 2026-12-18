@@ -2,10 +2,25 @@
 // Fingerprint detail requires client-side token access
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
-import type { Fingerprint } from '@/services/api';
+import type { DimensionResult, Fingerprint } from '@/services/api';
 import { getFingerprint } from '@/services/api';
+import {
+  INSUFFICIENT_LABEL,
+  SCORE_KEYS,
+  detailOf,
+  intervalLabel,
+  isLegacy,
+  judgeNote,
+  efficiencyNote,
+  chaosChecklist,
+  pct,
+  trustProfile,
+} from '@/lib/scores';
+import TrustQuadrant from '@/components/charts/TrustQuadrant';
+import StrategyMap from '@/components/charts/StrategyMap';
 import Eyebrow from '@/components/ui/Eyebrow';
 import StyleClusterBadge from '@/components/ui/StyleClusterBadge';
 import EfficiencyRatioGauge from '@/components/charts/EfficiencyRatioGauge';
@@ -19,9 +34,22 @@ const SCORE_LABELS: Record<string, string> = {
   correction_velocity: 'Correction Velocity',
   decomposition_score: 'Decomposition',
   chaos_resilience: 'Chaos Resilience',
+  verification: 'Verification',
 };
 
-function ScoreKpi({ label, value }: { label: string; value: number }) {
+function ScoreKpi({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: number | null;
+  detail?: DimensionResult;
+}) {
+  const missing = value == null;
+  const ci = intervalLabel(detail);
+  const legacy = isLegacy(detail);
+  const judge = judgeNote(detail);
   return (
     <div
       style={{
@@ -41,12 +69,21 @@ function ScoreKpi({ label, value }: { label: string; value: number }) {
             fontFamily: "'Fraunces', Georgia, serif",
             fontSize: 28,
             fontWeight: 300,
-            color: 'var(--dark)',
+            color: missing ? 'var(--primary-30)' : 'var(--dark)',
             lineHeight: 1,
           }}
+          title={missing ? (detail?.reason ?? INSUFFICIENT_LABEL) : undefined}
         >
-          {Math.round(value * 100)}%
+          {pct(value)}
         </div>
+        {(missing || ci) && (
+          <div
+            style={{ fontFamily: 'var(--fb)', fontSize: 10, color: 'var(--mid)', marginTop: 6 }}
+            title={missing ? (detail?.reason ?? undefined) : 'Bootstrap 90% interval'}
+          >
+            {missing ? INSUFFICIENT_LABEL : ci}
+          </div>
+        )}
         <div
           style={{
             fontFamily: 'var(--fb)',
@@ -59,6 +96,28 @@ function ScoreKpi({ label, value }: { label: string; value: number }) {
         >
           {label}
         </div>
+        {legacy && (
+          <div
+            style={{ fontFamily: 'var(--fb)', fontSize: 9, color: 'var(--gold)', marginTop: 4, letterSpacing: '1px' }}
+            title={String(detail?.details.caveat ?? 'Scored without fault labels (scenario v1).')}
+          >
+            LEGACY METHOD
+          </div>
+        )}
+        {judge && (
+          <div
+            style={{
+              fontFamily: 'var(--fb)',
+              fontSize: 9,
+              color: judge.warn ? '#E03448' : 'var(--mid)',
+              marginTop: 4,
+              letterSpacing: '0.5px',
+            }}
+            title={judge.tooltip}
+          >
+            {judge.text}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -129,6 +188,7 @@ export default function FingerprintPage() {
 
   const benchmarkLevel =
     fp.benchmark_delta != null ? Math.max(0, 1 - fp.benchmark_delta) : undefined;
+  const profile = trustProfile(fp);
 
   return (
     <>
@@ -167,6 +227,28 @@ export default function FingerprintPage() {
               <StyleClusterBadge cluster={fp.style_cluster ?? null} />
             </div>
           </div>
+
+          {/* Candidate development report (F7, Sprint 15) — hidden when printing */}
+          <Link
+            data-no-print
+            href={`/sessions/${fp.session_id}/candidate-report`}
+            style={{
+              flexShrink: 0,
+              alignSelf: 'center',
+              padding: '10px 20px',
+              border: '1.5px solid rgba(255,255,255,0.4)',
+              borderRadius: 8,
+              color: '#fff',
+              fontFamily: 'var(--fb)',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: '2px',
+              textTransform: 'uppercase',
+              textDecoration: 'none',
+            }}
+          >
+            Candidate report
+          </Link>
 
           {/* Export button — hidden when printing */}
           <button
@@ -218,8 +300,13 @@ export default function FingerprintPage() {
             gap: 16,
           }}
         >
-          {Object.entries(fp.scores).map(([key, val]) => (
-            <ScoreKpi key={key} label={SCORE_LABELS[key] ?? key} value={val} />
+          {SCORE_KEYS.map((key) => (
+            <ScoreKpi
+              key={key}
+              label={SCORE_LABELS[key] ?? key}
+              value={fp.scores[key]}
+              detail={detailOf(fp, key)}
+            />
           ))}
         </div>
       </section>
@@ -247,11 +334,11 @@ export default function FingerprintPage() {
                 marginBottom: 20,
               }}
             >
-              5-Dimension Profile
+              {SCORE_KEYS.length}-Dimension Profile
             </h3>
             <ScoreRadar scores={fp.scores} benchmarkLevel={benchmarkLevel} />
             <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', lineHeight: 1.6, marginTop: 16 }}>
-              Five orchestration dimensions scored 0–100. The dashed polygon marks the senior-engineer benchmark; a larger candidate shape signals stronger leadership.
+              Six orchestration dimensions scored 0–100. The dashed polygon marks the senior-engineer benchmark; a larger candidate shape signals stronger leadership. Axes marked n/a had insufficient evidence in this session and are not scored.
             </p>
           </div>
 
@@ -278,12 +365,89 @@ export default function FingerprintPage() {
             >
               vs AI-solo Baseline
             </h3>
-            <EfficiencyRatioGauge score={fp.scores.efficiency_ratio} />
+            <EfficiencyRatioGauge
+              score={fp.scores.efficiency_ratio}
+              reason={detailOf(fp, 'efficiency_ratio')?.reason}
+            />
             <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', lineHeight: 1.6, marginTop: 16, textAlign: 'center' }}>
-              Value-add over an unguided AI run of the same scenario. Scores above 50 % indicate the candidate meaningfully improved on the AI-solo baseline.
+              {efficiencyNote(fp)}
             </p>
           </div>
         </div>
+
+        {/* Trust profile — only for sessions scored with fault labels (scenario v2+) */}
+        {profile && (
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: '28px',
+              boxShadow: '0 1px 6px rgba(0,51,102,0.09)',
+              marginBottom: 24,
+              display: 'grid',
+              gridTemplateColumns: '1.2fr 1fr',
+              gap: 32,
+              alignItems: 'center',
+            }}
+          >
+            <TrustQuadrant profile={profile} />
+            <div>
+              <Eyebrow>Trust profile</Eyebrow>
+              <h3
+                style={{
+                  fontFamily: 'var(--fb)',
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: '#0a1628',
+                  marginBottom: 12,
+                }}
+              >
+                Does the candidate catch real agent errors?
+              </h3>
+              <p style={{ fontFamily: 'var(--fb)', fontSize: 13, color: '#374151', lineHeight: 1.7 }}>
+                During the session the sub-agents delivered scripted, known errors. Discernment
+                measures how well the candidate separated those errors from correct output.
+                The horizontal position shows the tendency: correcting too little (over-trusting)
+                or questioning correct output (over-skeptical).
+              </p>
+              <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', lineHeight: 1.6, marginTop: 12 }}>
+                Discernment {pct(profile.auc)}
+                {intervalLabel(detailOf(fp, 'trust_calibration'))
+                  ? ` (${intervalLabel(detailOf(fp, 'trust_calibration'))})`
+                  : ''}
+                . With few injected errors per session, read the position as indicative, and use
+                it to guide follow-up interview questions rather than as a verdict.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Strategy map (F8) — scoring 3.0.0+ sessions with candidate actions */}
+        {fp.strategy_map && (
+          <div
+            style={{
+              background: '#fff',
+              borderRadius: 12,
+              padding: '28px',
+              boxShadow: '0 1px 6px rgba(0,51,102,0.09)',
+              marginBottom: 24,
+            }}
+          >
+            <Eyebrow>Strategy map</Eyebrow>
+            <h3
+              style={{
+                fontFamily: 'var(--fb)',
+                fontSize: 16,
+                fontWeight: 600,
+                color: '#0a1628',
+                marginBottom: 16,
+              }}
+            >
+              How the candidate worked the incident
+            </h3>
+            <StrategyMap map={fp.strategy_map} checklist={chaosChecklist(fp)} />
+          </div>
+        )}
 
         {/* Row 2: InteractionGraph (left) + ReasoningTrace / Assessment stacked (right) */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>

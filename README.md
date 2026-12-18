@@ -311,6 +311,12 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-002](docs/adr/ADR-002-claude-for-shadow-agent.md) | Claude for Shadow Agent over GPT-4o |
 | [ADR-003](docs/adr/ADR-003-code-server-sandbox.md) | code-server over custom sandbox implementation |
 | [ADR-004](docs/adr/ADR-004-telemetry-schema-versioning.md) | Telemetry event schema versioning strategy |
+| [ADR-005](docs/adr/ADR-005-scripted-agent-fault-injection.md) | Scripted, labelled agent fault injection (scenario v2+) |
+| [ADR-006](docs/adr/ADR-006-scoring-v2-evidence-and-uncertainty.md) | Scoring v2.0.0: signal detection, survival analysis, explicit uncertainty |
+| [ADR-007](docs/adr/ADR-007-shadow-agent-reliability-protocol.md) | Shadow Agent reliability: k-sample self-consistency, BARS rubric, judge audit, Calibration Studio |
+| [ADR-008](docs/adr/ADR-008-evidence-centered-design.md) | Evidence-Centered Design: competency, evidence and task models |
+| [ADR-009](docs/adr/ADR-009-outcome-and-process-scoring.md) | Scoring 3.0.0: outcome checks, AI-solo distribution, Verification, incident HMM |
+| [ADR-010](docs/adr/ADR-010-compliance-fairness-and-replay.md) | Fairness monitor, Compliance Pack, candidate report, LLM record/replay |
 
 ---
 

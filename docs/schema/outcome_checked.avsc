@@ -1,0 +1,18 @@
+{
+  "namespace": "io.orchid.telemetry",
+  "type": "record",
+  "name": "OutcomeCheckedEvent",
+  "doc": "Sprint 14 (ADR-009). Emitted by the orchestrator at session end, one per scenario outcome check. Reports incident-resolution state of the sandbox (e.g. events flowing, consumer running), never code quality.",
+  "fields": [
+    {"name": "event_id",       "type": "string", "doc": "UUID v4"},
+    {"name": "session_id",     "type": "string"},
+    {"name": "timestamp",      "type": "string", "doc": "ISO 8601 UTC"},
+    {"name": "event_type",     "type": "string", "default": "OUTCOME_CHECKED"},
+    {"name": "check_id",       "type": "string", "doc": "Stable id from the scenario config's outcome_checks"},
+    {"name": "checks_version", "type": "string", "doc": "Version of the scenario's outcome check set"},
+    {"name": "passed",         "type": "boolean"},
+    {"name": "chaos_related",  "type": "boolean", "default": false, "doc": "True when the check observes recovery from the chaos fault"},
+    {"name": "exit_code",      "type": ["null", "int"], "default": null},
+    {"name": "detail",         "type": "string", "default": ""}
+  ]
+}

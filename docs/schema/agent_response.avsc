@@ -12,6 +12,24 @@
     {"name": "text",        "type": "string", "doc": "Full agent reply text"},
     {"name": "model",       "type": "string", "doc": "LLM model identifier (e.g. gpt-4o)"},
     {"name": "latency_ms",  "type": "int",    "doc": "End-to-end latency in milliseconds"},
-    {"name": "token_count", "type": "int",    "doc": "Output token count for cost tracking"}
+    {"name": "token_count", "type": "int",    "doc": "Output token count for cost tracking"},
+    {
+      "name": "injected_fault_id",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "ADR-005: fault_id from the scenario fault script when a scripted fault was injected into this response; null otherwise. Never shown to the candidate."
+    },
+    {
+      "name": "fault_type",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "ADR-005: error category of the injected fault, same vocabulary as CORRECTION_ISSUED.error_type."
+    },
+    {
+      "name": "fault_script_version",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "ADR-005: version of the scenario fault script that produced the fault."
+    }
   ]
 }

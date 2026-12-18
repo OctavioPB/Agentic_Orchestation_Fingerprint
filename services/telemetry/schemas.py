@@ -23,6 +23,7 @@ _SUBJECT_MAP: dict[str, str] = {
     "orchid.sandbox.chaos_injected": "orchid.sandbox.chaos_injected-value",
     "orchid.sandbox.scenario_started": "orchid.sandbox.scenario_started-value",
     "orchid.sandbox.scenario_ended": "orchid.sandbox.scenario_ended-value",
+    "orchid.sandbox.outcome_checked": "orchid.sandbox.outcome_checked-value",
 }
 
 

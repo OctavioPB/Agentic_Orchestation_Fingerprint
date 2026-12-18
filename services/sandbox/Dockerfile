@@ -34,8 +34,19 @@ RUN mkdir -p /opt/orchid/workspace_v1 /opt/orchid/workspace_v2 /home/coder/proje
 COPY workspace/    /opt/orchid/workspace_v1/
 COPY workspace_v2/ /opt/orchid/workspace_v2/
 
+# Command telemetry (Sprint 14): every interactive shell command emits CODE_EXECUTED
+# (command line + exit status only) when ORCHID_SESSION_ID is set.
+COPY emit_command.py /opt/orchid/emit_command.py
+COPY orchid_command_hook.sh /etc/profile.d/orchid_command_hook.sh
+RUN echo '[ -f /etc/profile.d/orchid_command_hook.sh ] && . /etc/profile.d/orchid_command_hook.sh' \
+    >> /etc/bash.bashrc
+
 COPY docker-entrypoint.sh /usr/local/bin/orchid-entrypoint.sh
-RUN chmod +x /usr/local/bin/orchid-entrypoint.sh
+# Strip CRLF: a Windows checkout (core.autocrlf=true) breaks the shebang
+# ("exec ... no such file or directory") and the sourced hook.
+RUN sed -i 's/\r$//' /usr/local/bin/orchid-entrypoint.sh /etc/profile.d/orchid_command_hook.sh \
+    /opt/orchid/emit_command.py \
+    && chmod +x /usr/local/bin/orchid-entrypoint.sh
 
 # Default scenario — overridden at `docker run` time via -e SCENARIO_ID=...
 ENV SCENARIO_ID=scenario_corrupted_warehouse_v1

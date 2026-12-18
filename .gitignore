@@ -81,3 +81,6 @@ Thumbs.db
 *.so
 *.dylib
 *.dll
+
+# Recorded LLM calls per session (Sprint 15) — candidate personal data, never commit
+data/cassettes/

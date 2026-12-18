@@ -32,6 +32,7 @@ from airflow.decorators import dag, task
 from airflow.utils.dates import days_ago
 
 _API_BASE_URL = os.getenv("ORCHID_API_BASE_URL", "http://api:8000")
+_KAFKA_BROKERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 
 
 @dag(
@@ -65,17 +66,26 @@ def orchid_chaos_inject() -> None:
         if started_at.tzinfo is None:
             started_at = started_at.replace(tzinfo=UTC)
 
-        config = ScenarioEngine(api_base_url=_API_BASE_URL).load_config(scenario_id)
-        engine = ChaosEngine()
+        from services.telemetry.producer import TelemetryProducer  # noqa: PLC0415
 
-        result = asyncio.run(
-            engine.execute(
-                session_id=session_id,
-                chaos_config=config.chaos_config,
-                started_at=started_at,
-                container_id=container_id,
+        config = ScenarioEngine(api_base_url=_API_BASE_URL).load_config(scenario_id)
+        # Without a producer CHAOS_INJECTED never reaches Kafka and chaos_resilience has no
+        # anchor (fixed in Sprint 14; previously ChaosEngine() was built without one).
+        producer = TelemetryProducer(_KAFKA_BROKERS)
+        engine = ChaosEngine(telemetry_producer=producer)
+
+        try:
+            result = asyncio.run(
+                engine.execute(
+                    session_id=session_id,
+                    chaos_config=config.chaos_config,
+                    started_at=started_at,
+                    container_id=container_id,
+                )
             )
-        )
+        finally:
+            producer.flush()
+            producer.close()
 
         return {
             "session_id": result.session_id,

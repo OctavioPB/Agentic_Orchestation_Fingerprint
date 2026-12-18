@@ -92,6 +92,7 @@ class Neo4jStore:
                 f.correction_velocity = $vel,
                 f.decomposition_score = $decomp,
                 f.chaos_resilience = $chaos,
+                f.verification = $verif,
                 f.benchmark_delta = $delta
             """,
             sid=fingerprint.session_id,
@@ -101,6 +102,7 @@ class Neo4jStore:
             vel=fingerprint.scores.correction_velocity,
             decomp=fingerprint.scores.decomposition_score,
             chaos=fingerprint.scores.chaos_resilience,
+            verif=fingerprint.scores.verification,
             delta=fingerprint.benchmark_delta,
         )
         # (Session)-[:PRODUCED]->(Fingerprint)
