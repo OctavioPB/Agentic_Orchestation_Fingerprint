@@ -1,11 +1,8 @@
 """Unit tests for services/api/admin.py."""
 from __future__ import annotations
 
-import json
-from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
 from fastapi.testclient import TestClient
 
 _ADMIN_KEY = "dev-admin-secret"

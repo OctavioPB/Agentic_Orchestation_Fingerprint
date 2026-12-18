@@ -1,0 +1,13 @@
+# Build contexts rooted at the repository (infra/airflow/Dockerfile) only need a few
+# requirement files; keep the context small and secrets out of it.
+.env
+.env.*
+.git
+**/node_modules
+**/.next
+**/__pycache__
+**/*.pyc
+data/
+planning/
+docs/
+tests/

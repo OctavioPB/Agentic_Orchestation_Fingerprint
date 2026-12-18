@@ -162,6 +162,10 @@ The runs in §2 are produced by `services/orchestrator/ai_solo.py`, triggered by
   - A redirect now makes a command a change only when the command itself only reads or does nothing (`cat a > b`, `echo x > f`, `… | tee f`).
   - A run or test that writes its own log stays a run or test.
   - This changes Chaos Resilience and Verification for any session containing such commands, which is why the rule-table version changed.
+- **Background traffic.** In a candidate session, the sandbox pipeline consumes the candidate's own prompts from Kafka. An AI-solo run has no candidate prompts, so without traffic `events_persisted` fails whatever the AI does.
+  - `TrafficFeeder` emits one synthetic `PROMPT_SENT` every `traffic_interval_sec` (default 10 s) for the whole run.
+  - It uses session ids `traffic-<hex>`, so the events never mix with a scored session.
+  - `traffic_interval_sec` and `traffic_events` are recorded with each run. Runs recorded before the feeder have `None` for both.
 
 ### Versioning
 

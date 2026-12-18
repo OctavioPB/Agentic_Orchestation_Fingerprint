@@ -18,6 +18,7 @@ from services.orchestrator.ai_solo import (
     AiSoloConfig,
     AiSoloRunner,
     SandboxLauncher,
+    TrafficFeeder,
     parse_action,
     record_result,
     truncate_middle,
@@ -391,3 +392,63 @@ def test_launcher_reports_docker_run_failure() -> None:
     launcher = SandboxLauncher(docker_cli=cli, docker_exec=None)
     with pytest.raises(RuntimeError, match="docker run failed"):
         asyncio.run(launcher.start(_scenario(), "run-y"))
+
+
+# ---------------------------------------------------------------------------
+# Background traffic (TrafficFeeder)
+# ---------------------------------------------------------------------------
+
+
+class _ListProducer:
+    def __init__(self, fail: bool = False) -> None:
+        self.events: list = []
+        self._fail = fail
+
+    async def emit(self, event) -> None:  # noqa: ANN001
+        if self._fail:
+            raise RuntimeError("kafka down")
+        self.events.append(event)
+
+
+def test_traffic_feeder_emits_isolated_prompts_until_stopped() -> None:
+    async def go() -> tuple[int, _ListProducer]:
+        producer = _ListProducer()
+        feeder = TrafficFeeder(producer, interval_sec=0.01)
+        feeder.start()
+        await asyncio.sleep(0.08)
+        return await feeder.stop(), producer
+
+    sent, producer = asyncio.run(go())
+    assert sent >= 2 and sent == len(producer.events)
+    assert all(e.event_type == "PROMPT_SENT" for e in producer.events)
+    # Never a scored session id.
+    assert all(e.session_id.startswith("traffic-") for e in producer.events)
+
+
+def test_traffic_feeder_survives_emit_failures() -> None:
+    async def go() -> int:
+        feeder = TrafficFeeder(_ListProducer(fail=True), interval_sec=0.01)
+        feeder.start()
+        await asyncio.sleep(0.04)
+        return await feeder.stop()
+
+    assert asyncio.run(go()) == 0
+
+
+def test_traffic_feeder_rejects_bad_interval() -> None:
+    with pytest.raises(ValueError, match="interval_sec"):
+        TrafficFeeder(_ListProducer(), interval_sec=0)
+
+
+def test_traffic_meta_is_recorded_with_the_run(tmp_path: Path) -> None:
+    result = _go(_ScriptedLLM([_finish()]), _Sandbox(), _scenario())
+    result = result.model_copy(update={"events": _shift(result.events, 1800)})
+    feeder = TrafficFeeder(_ListProducer(), interval_sec=10)
+    feeder.sent = 180
+    dist = record_result(
+        result, baselines_dir=tmp_path, archive_dir=tmp_path / "runs", traffic=feeder.meta()
+    )
+    run = dist.runs[0]
+    assert run.traffic_interval_sec == 10 and run.traffic_events == 180
+    archived = json.loads((tmp_path / "runs" / _SID / "run-1.json").read_text())
+    assert archived["traffic_events"] == 180

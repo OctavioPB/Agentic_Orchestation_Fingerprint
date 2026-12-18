@@ -184,4 +184,6 @@ async def get_demo_token(db: AsyncSession = Depends(get_db)) -> DemoTokenRespons
     seeded = await _seed_demo(db)
     token = create_access_token(_DEMO_TENANT)
     logger.info("demo_token_issued", tenant_id=_DEMO_TENANT, seeded=seeded)
-    return DemoTokenResponse(token=token, tenant_id=_DEMO_TENANT, seeded=seeded, admin_key=_DEMO_ADMIN_KEY)
+    return DemoTokenResponse(
+        token=token, tenant_id=_DEMO_TENANT, seeded=seeded, admin_key=_DEMO_ADMIN_KEY
+    )

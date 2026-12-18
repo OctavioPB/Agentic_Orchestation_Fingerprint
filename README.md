@@ -163,7 +163,12 @@ TENANT_DB_URL=postgresql+asyncpg://orchid:orchid@localhost:5432/orchid
 ### 2. Start infrastructure
 
 ```bash
-# Start all services: Kafka, Qdrant, Neo4j, Postgres, Airflow, schema registry
+# Build the sandbox and Airflow images (Airflow gets orchid's own venv, see ADR-011)
+docker build -t orchid-sandbox:latest services/sandbox
+docker compose build
+
+# Start all services: Kafka, Qdrant, Neo4j, Postgres, Airflow, schema registry, and the
+# docker-socket-proxy that gives Airflow container + exec access only
 docker compose up -d
 
 # Verify all services are healthy (allow ~60s on first run)
@@ -317,6 +322,7 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-008](docs/adr/ADR-008-evidence-centered-design.md) | Evidence-Centered Design: competency, evidence and task models |
 | [ADR-009](docs/adr/ADR-009-outcome-and-process-scoring.md) | Scoring 3.0.0: outcome checks, AI-solo distribution, Verification, incident HMM |
 | [ADR-010](docs/adr/ADR-010-compliance-fairness-and-replay.md) | Fairness monitor, Compliance Pack, candidate report, LLM record/replay |
+| [ADR-011](docs/adr/ADR-011-airflow-runtime-and-docker-access.md) | Airflow runs orchid in its own venv; Docker only through a restricted socket proxy |
 
 ---
 

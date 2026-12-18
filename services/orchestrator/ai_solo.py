@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -51,13 +52,15 @@ from services.orchestrator.chaos_engine import ChaosEngine, DockerExecFn, _defau
 from services.orchestrator.outcome_verifier import OutcomeVerifier
 from services.orchestrator.scenario_engine import ScenarioConfig
 from services.telemetry.models import (
-    ChaosConfig as TelemetryChaosConfig,
-)
-from services.telemetry.models import (
+    AgentName,
     CodeExecutedPayload,
+    PromptSentPayload,
     ScenarioEndedPayload,
     ScenarioStartedPayload,
     TelemetryEvent,
+)
+from services.telemetry.models import (
+    ChaosConfig as TelemetryChaosConfig,
 )
 
 logger = structlog.get_logger(__name__)
@@ -414,6 +417,7 @@ def record_result(
     *,
     baselines_dir: Path = BASELINES_DIR,
     archive_dir: Path | None = RUNS_ARCHIVE_DIR,
+    traffic: dict[str, Any] | None = None,
 ) -> AiSoloDistribution:
     """Archive the run's events and append it to the scenario's AI-solo distribution."""
     if not result.recordable:
@@ -429,6 +433,7 @@ def record_result(
                     "run_type": "ai_solo",
                     "prompt_version": AI_SOLO_PROMPT_VERSION,
                     **result.model_dump(exclude={"events"}),
+                    **(traffic or {}),
                     "events": result.events,
                 },
                 indent=2,
@@ -447,8 +452,69 @@ def record_result(
             "steps": result.steps,
             "llm_calls": result.llm_calls,
             "total_tokens": result.total_tokens,
+            **(traffic or {}),
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Background traffic
+# ---------------------------------------------------------------------------
+
+DEFAULT_TRAFFIC_INTERVAL_SEC = 10.0
+
+
+class TrafficFeeder:
+    """Synthetic PROMPT_SENT traffic for the sandbox pipeline during an AI-solo run.
+
+    In a candidate session the pipeline in the sandbox consumes the candidate's own prompts
+    from Kafka, so ``events_persisted`` can pass. An AI-solo run has no candidate prompts:
+    without this feeder the repaired pipeline has nothing to persist and the check fails no
+    matter what the AI does. Events use session ids ``traffic-<hex>`` so they never mix with
+    a scored session; they go to the shared telemetry topic, so concurrent runs share them.
+    """
+
+    def __init__(
+        self, producer: Any, interval_sec: float = DEFAULT_TRAFFIC_INTERVAL_SEC
+    ) -> None:
+        if interval_sec <= 0:
+            raise ValueError("interval_sec must be > 0")
+        self._producer = producer
+        self.interval_sec = interval_sec
+        self.sent = 0
+        self._stop = asyncio.Event()
+        self._task: asyncio.Task[None] | None = None
+
+    async def _loop(self) -> None:
+        agents = list(AgentName)
+        while not self._stop.is_set():
+            event = TelemetryEvent.prompt_sent(
+                f"traffic-{uuid.uuid4().hex[:12]}",
+                PromptSentPayload(agent=random.choice(agents), text="synthetic traffic"),
+            )
+            try:
+                await self._producer.emit(event)
+                self.sent += 1
+            except Exception as exc:  # noqa: BLE001 — traffic is best-effort
+                logger.warning("ai_solo.traffic_emit_failed", error=str(exc))
+            try:
+                await asyncio.wait_for(self._stop.wait(), self.interval_sec)
+            except TimeoutError:
+                pass
+
+    def start(self) -> None:
+        if self._task is None:
+            self._task = asyncio.create_task(self._loop())
+
+    async def stop(self) -> int:
+        self._stop.set()
+        if self._task is not None:
+            await self._task
+        return self.sent
+
+    def meta(self) -> dict[str, Any]:
+        """Run-meta fields recorded with the run (``AiSoloRun``)."""
+        return {"traffic_interval_sec": self.interval_sec, "traffic_events": self.sent}
 
 
 # ---------------------------------------------------------------------------

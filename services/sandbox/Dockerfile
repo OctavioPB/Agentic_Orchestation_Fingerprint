@@ -24,6 +24,21 @@ RUN python3 -m venv /opt/orchid/venv \
     && /opt/orchid/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/orchid/venv/bin/pip install --no-cache-dir -r /tmp/workspace-requirements.txt
 
+# Silent Pipeline (workspace_v2) needs Airflow and qdrant-client: the candidate tests the
+# DAG and the dag_loads outcome check uses airflow.models.DagBag. Airflow is installed with
+# its official constraints file so the resolution is reproducible.
+ARG AIRFLOW_VERSION=2.10.4
+COPY workspace_v2/requirements.txt /tmp/workspace-v2-requirements.txt
+RUN /opt/orchid/venv/bin/pip install --no-cache-dir \
+    "apache-airflow==${AIRFLOW_VERSION}" \
+    --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-3.11.txt" \
+    && /opt/orchid/venv/bin/pip install --no-cache-dir -r /tmp/workspace-v2-requirements.txt
+
+# Airflow runs without a scheduler here: DagBag parsing only, SQLite metadata, no examples.
+ENV AIRFLOW_HOME=/home/coder/.airflow \
+    AIRFLOW__CORE__LOAD_EXAMPLES=False \
+    AIRFLOW__CORE__DAGS_FOLDER=/home/coder/project
+
 # Make venv python the default for all subsequent RUN steps and at runtime
 ENV PATH="/opt/orchid/venv/bin:$PATH"
 

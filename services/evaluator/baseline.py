@@ -50,6 +50,10 @@ class AiSoloRun(BaseModel):
     steps: int | None = None
     llm_calls: int | None = None
     total_tokens: int | None = None
+    # Synthetic background traffic fed to the sandbox pipeline during the run (ADR-009 §8):
+    # one PROMPT_SENT every traffic_interval_sec; None = no feeder (pre-feeder runs).
+    traffic_interval_sec: float | None = None
+    traffic_events: int | None = None
 
 
 class AiSoloDistribution(BaseModel):

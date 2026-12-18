@@ -63,7 +63,6 @@ class TestDeleteCandidate:
 
         deleted_sessions: list[str] = []
 
-        from services.api.auth import get_current_tenant
         from services.api.dependencies import get_db
 
         async def _tracking_db():

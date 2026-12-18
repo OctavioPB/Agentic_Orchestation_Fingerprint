@@ -1,0 +1,8 @@
+# Shell scripts and files executed inside Linux containers must keep LF endings: a CRLF
+# checkout on Windows breaks shebangs ("no such file or directory") and sourced hooks.
+* text=auto
+*.sh text eol=lf
+services/sandbox/emit_command.py text eol=lf
+services/sandbox/docker-entrypoint.sh text eol=lf
+services/sandbox/orchid_command_hook.sh text eol=lf
+Dockerfile text eol=lf
