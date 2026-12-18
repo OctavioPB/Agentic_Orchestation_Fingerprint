@@ -118,3 +118,54 @@ async def get_current_tenant(
             detail="X-Tenant-ID does not match token subject",
         )
     return x_tenant_id
+
+
+# ---------------------------------------------------------------------------
+# Internal service credential (session lifecycle only)
+# ---------------------------------------------------------------------------
+
+SERVICE_KEY_ENV = "ORCHID_SERVICE_KEY"
+_MIN_SERVICE_KEY_LEN = 32
+
+
+def _service_key() -> str:
+    """The configured orchestrator key, or "" when service access is disabled.
+
+    Read at call time so rotation needs no code change. A key shorter than 32 characters
+    is treated as unset: a guessable key would open every tenant's sessions.
+    """
+    key = os.getenv(SERVICE_KEY_ENV, "")
+    if key and len(key) < _MIN_SERVICE_KEY_LEN:
+        logger.error("service_key_too_short", min_length=_MIN_SERVICE_KEY_LEN)
+        return ""
+    return key
+
+
+async def get_tenant_or_service(
+    authorization: str | None = Header(None),
+    x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
+    x_service_key: str | None = Header(None, alias="X-Service-Key"),
+) -> str | None:
+    """Authenticate a session-lifecycle call from a tenant or from the orchestrator.
+
+    Returns the tenant id for a tenant caller (JWT + X-Tenant-ID, as get_current_tenant),
+    or None for the orchestrator (Airflow), which presents ``X-Service-Key``. The
+    orchestrator only knows session ids at teardown, so it cannot hold a tenant token; a
+    separate key keeps it from needing the JWT secret or the admin key. Callers must
+    scope what they return to ``None`` deliberately: it means "any tenant".
+    """
+    if x_service_key is not None:
+        expected = _service_key()
+        if expected and hmac.compare_digest(x_service_key.encode(), expected.encode()):
+            return None
+        logger.warning("service_key_rejected")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid service key"
+        )
+    if authorization is None or x_tenant_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization and X-Tenant-ID headers are required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return await get_current_tenant(x_tenant_id=x_tenant_id, authorization=authorization)

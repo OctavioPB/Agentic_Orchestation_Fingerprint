@@ -18,7 +18,13 @@ import pytest
 @pytest.mark.asyncio
 async def test_50_concurrent_sessions_p99_under_2s() -> None:
     """POST /sessions 50 times concurrently; assert p99 latency < 2 seconds."""
+    from services.api.auth import create_access_token
     from services.api.main import app
+
+    headers = {
+        "Authorization": f"Bearer {create_access_token('load-test-tenant')}",
+        "X-Tenant-ID": "load-test-tenant",
+    }
 
     latencies: list[float] = []
 
@@ -31,6 +37,7 @@ async def test_50_concurrent_sessions_p99_under_2s() -> None:
                 "scenario_id": "corrupted_warehouse_v1",
                 "tenant_id": "load-test-tenant",
             },
+            headers=headers,
         )
         elapsed = time.perf_counter() - start
         latencies.append(elapsed)

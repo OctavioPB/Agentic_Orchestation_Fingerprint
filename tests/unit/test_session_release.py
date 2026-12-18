@@ -47,12 +47,14 @@ def test_release_drops_every_runtime_entry_and_cancels_the_watchdog() -> None:
     state.release_session("x")  # idempotent
 
 
-def test_ending_a_session_releases_it() -> None:
+def test_ending_a_session_releases_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ORCHID_SERVICE_KEY", "k" * 40)
     sid = _active_session()
     app = FastAPI()
     app.include_router(sessions.router)
     app.dependency_overrides[get_db] = lambda: AsyncMock()
-    assert TestClient(app).delete(f"/sessions/{sid}").status_code == 200
+    resp = TestClient(app).delete(f"/sessions/{sid}", headers={"X-Service-Key": "k" * 40})
+    assert resp.status_code == 200
     assert sid not in state.agent_sessions
     assert sid not in state.fault_injectors
 

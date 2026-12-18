@@ -92,8 +92,14 @@ class ScenarioEngine:
         api_base_url: str = _DEFAULT_API_BASE_URL,
         scenarios_dir: Path | None = None,
         http_client: httpx.AsyncClient | None = None,
+        service_key: str | None = None,
     ) -> None:
         self._api_base_url = api_base_url.rstrip("/")
+        # Orchestrator credential for the session lifecycle (X-Service-Key). Defaults to
+        # ORCHID_SERVICE_KEY; without it the API rejects teardown with 401.
+        self._service_key = (
+            service_key if service_key is not None else os.getenv("ORCHID_SERVICE_KEY", "")
+        )
         # None → search data/scenarios/*/configs/ (all scenario versions).
         self._scenarios_dir = scenarios_dir
         self._http_client = http_client
@@ -117,6 +123,12 @@ class ScenarioEngine:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _auth_headers(self) -> dict[str, str]:
+        if not self._service_key:
+            logger.warning("orchid_service_key_missing", env="ORCHID_SERVICE_KEY")
+            return {}
+        return {"X-Service-Key": self._service_key}
 
     def _compute_duration(self, started_at: datetime, ended_at: datetime) -> float:
         """Return elapsed seconds between two UTC-aware datetimes."""
@@ -152,6 +164,7 @@ class ScenarioEngine:
             response = await client.post(
                 f"{self._api_base_url}/sessions",
                 json=payload,
+                headers=self._auth_headers(),
                 timeout=30.0,
             )
             latency_ms = int((time.monotonic() - t0) * 1000)
@@ -194,6 +207,7 @@ class ScenarioEngine:
             t0 = time.monotonic()
             response = await client.delete(
                 f"{self._api_base_url}/sessions/{session_id}",
+                headers=self._auth_headers(),
                 timeout=30.0,
             )
             latency_ms = int((time.monotonic() - t0) * 1000)

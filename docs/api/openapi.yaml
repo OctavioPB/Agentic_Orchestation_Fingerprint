@@ -28,6 +28,13 @@ components:
       type: apiKey
       in: header
       name: X-Tenant-ID
+    ServiceKey:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: |
+        Internal orchestrator (Airflow) credential, accepted only by the session
+        lifecycle. Configured with ORCHID_SERVICE_KEY (at least 32 characters).
 
   schemas:
     CandidateRequest:
@@ -893,8 +900,15 @@ paths:
           description: Rate limit exceeded
     post:
       summary: Create a session
+      description: |
+        A tenant may create sessions only for itself (403 if tenant_id differs). The
+        orchestrator authenticates with X-Service-Key and may create for any tenant.
       operationId: createSession
       tags: [sessions]
+      security:
+        - BearerAuth: []
+          TenantHeader: []
+        - ServiceKey: []
       requestBody:
         required: true
         content:
@@ -931,7 +945,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionResponse'
         '404':
-          description: Session not found
+          description: Session not found (or owned by another tenant)
+    delete:
+      summary: End a session
+      description: |
+        A tenant may end only its own sessions; another tenant's session answers 404,
+        like a missing one. The orchestrator authenticates with X-Service-Key instead.
+      operationId: endSession
+      tags: [sessions]
+      security:
+        - BearerAuth: []
+          TenantHeader: []
+        - ServiceKey: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          description: Missing or invalid credentials
+        '403':
+          description: X-Tenant-ID does not match the token subject
+        '404':
+          description: Session not found (or owned by another tenant)
+        '409':
+          description: Session cannot be ended from its current state
 
   /sessions/{session_id}/fingerprint:
     get:
@@ -952,7 +998,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FingerprintResponse'
         '404':
-          description: Session not found or fingerprint not yet assembled
+          description: Session not found or fingerprint not yet assembled (or owned by another tenant)
 
   /webhooks:
     post:

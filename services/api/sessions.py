@@ -1,4 +1,11 @@
-"""REST endpoints for session lifecycle management."""
+"""REST endpoints for session lifecycle management.
+
+Authentication:
+- Reads (session status, events, fingerprint) require the tenant's JWT and return 404 for
+  another tenant's session, exactly as for a missing one, so ids cannot be probed.
+- Lifecycle calls (create, end) also accept the orchestrator's ``X-Service-Key``
+  (``get_tenant_or_service``). A tenant may only create sessions for itself.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -10,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from services.api import state
-from services.api.auth import get_current_tenant
+from services.api.auth import get_current_tenant, get_tenant_or_service
 from services.api.dependencies import get_db
 from services.api.models import CreateSessionRequest, EventsResponse, SessionResponse
 from services.api.session_manager import InvalidTransitionError, SessionState
@@ -65,6 +72,18 @@ def _to_response(record) -> SessionResponse:  # type: ignore[no-untyped-def]
     )
 
 
+def _owned_record(session_id: str, tenant_id: str):  # type: ignore[no-untyped-def]
+    """The in-memory session if it belongs to *tenant_id*, else 404."""
+    record = state.session_manager.get(session_id)
+    if record is not None and record.tenant_id != tenant_id:
+        logger.warning("cross_tenant_session_access_denied", session_id=session_id,
+                       caller_tenant=tenant_id)
+        record = None
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
+    return record
+
+
 async def _persist(db: AsyncSession, record) -> None:  # type: ignore[no-untyped-def]
     try:
         await upsert_session(db, record)
@@ -113,8 +132,14 @@ async def list_sessions(
 @router.post("", response_model=SessionResponse, status_code=201)
 async def create_session(
     body: CreateSessionRequest,
+    caller_tenant: str | None = Depends(get_tenant_or_service),
     db: AsyncSession = Depends(get_db),
 ) -> SessionResponse:
+    if caller_tenant is not None and body.tenant_id != caller_tenant:
+        logger.warning("cross_tenant_session_create_denied", caller_tenant=caller_tenant)
+        raise HTTPException(
+            status_code=403, detail="tenant_id does not match the authenticated tenant"
+        )
     record = state.session_manager.create(
         candidate_id=body.candidate_id,
         scenario_id=body.scenario_id,
@@ -149,11 +174,18 @@ async def create_session(
 @router.delete("/{session_id}", response_model=SessionResponse)
 async def end_session(
     session_id: str,
+    caller_tenant: str | None = Depends(get_tenant_or_service),
     db: AsyncSession = Depends(get_db),
 ) -> SessionResponse:
-    record = state.session_manager.get(session_id)
-    if record is None:
-        raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
+    """End a session. A tenant may end only its own sessions; the orchestrator
+    (``X-Service-Key``, caller_tenant None) may end any. Another tenant's session answers
+    404, like a missing one, so session ids cannot be probed."""
+    if caller_tenant is None:
+        record = state.session_manager.get(session_id)
+        if record is None:
+            raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
+    else:
+        record = _owned_record(session_id, caller_tenant)
 
     try:
         state.session_manager.transition(session_id, SessionState.COMPLETED)
@@ -181,11 +213,11 @@ async def end_session(
 
 
 @router.get("/{session_id}", response_model=SessionResponse)
-async def get_session(session_id: str) -> SessionResponse:
-    record = state.session_manager.get(session_id)
-    if record is None:
-        raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
-    return _to_response(record)
+async def get_session(
+    session_id: str,
+    tenant_id: str = Depends(get_current_tenant),
+) -> SessionResponse:
+    return _to_response(_owned_record(session_id, tenant_id))
 
 
 @router.get("/{session_id}/events", response_model=EventsResponse)
@@ -193,14 +225,14 @@ async def get_session_events(
     session_id: str,
     offset: int = 0,
     limit: int = 50,
+    tenant_id: str = Depends(get_current_tenant),
 ) -> EventsResponse:
     """Return paginated session events.
 
     Event storage (Qdrant + Kafka replay) is implemented in Sprint 6.
     Until then, returns an empty list so the endpoint contract is established.
     """
-    if state.session_manager.get(session_id) is None:
-        raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
+    _owned_record(session_id, tenant_id)
     return EventsResponse(
         session_id=session_id,
         events=[],
@@ -213,12 +245,14 @@ async def get_session_events(
 @router.get("/{session_id}/fingerprint")
 async def get_session_fingerprint(
     session_id: str,
+    caller_tenant: str = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> dict:  # type: ignore[type-arg]
     """Return the assembled OrchestraFingerprint for a session.
 
     Returns 404 if the fingerprint has not yet been assembled by the Airflow DAG.
-    Tenant isolation is enforced via the session record's tenant_id.
+    Only the owning tenant may read it; any other caller gets the same 404 as for a
+    missing session.
     Responses are cached in-process for 1 hour.
     """
     from services.api.cache import fingerprint_cache
@@ -236,6 +270,10 @@ async def get_session_fingerprint(
         tenant_id: str = db_record[0]
     else:
         tenant_id = record.tenant_id
+    if tenant_id != caller_tenant:
+        logger.warning("cross_tenant_session_access_denied", session_id=session_id,
+                       caller_tenant=caller_tenant)
+        raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
 
     cache_key = f"fp:{tenant_id}:{session_id}"
     cached = fingerprint_cache.get(cache_key)
