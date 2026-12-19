@@ -314,6 +314,13 @@ class OrchestraFingerprint(BaseModel):
     # fingerprints assembled before Sprint 19.
     report_grounding: ReportGrounding | None = None
 
+    # The full evidence catalogue (Sprint 20, ADR-016). ``report_grounding.evidence`` holds
+    # only the items the report cites; the interview guide needs all of them. Rebuilt from
+    # the events on every assembly, so it survives an offline rescore. Empty before
+    # Sprint 20.
+    evidence_version: str | None = None
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+
     # ------------------------------------------------------------------
     # Convenience helpers
     # ------------------------------------------------------------------

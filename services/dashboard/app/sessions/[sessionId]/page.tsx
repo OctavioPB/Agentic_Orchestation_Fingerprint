@@ -271,6 +271,28 @@ export default function FingerprintPage() {
             Candidate report
           </Link>
 
+          {/* Interview Companion guide (F11, Sprint 20) — hidden when printing */}
+          <Link
+            data-no-print
+            href={`/sessions/${fp.session_id}/interview-guide`}
+            style={{
+              flexShrink: 0,
+              alignSelf: 'center',
+              padding: '10px 20px',
+              border: '1.5px solid rgba(255,255,255,0.4)',
+              borderRadius: 8,
+              color: '#fff',
+              fontFamily: 'var(--fb)',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: '2px',
+              textTransform: 'uppercase',
+              textDecoration: 'none',
+            }}
+          >
+            Interview guide
+          </Link>
+
           {/* Export button — hidden when printing */}
           <button
             data-no-print

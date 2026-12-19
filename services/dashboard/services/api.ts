@@ -153,6 +153,9 @@ export const FingerprintSchema = z.object({
   strategy_map: StrategyMapSchema.nullable().optional(),
   // Absent before Sprint 19 and on offline re-scores whose report was not regenerated.
   report_grounding: ReportGroundingSchema.nullable().optional(),
+  // Full evidence catalogue (Sprint 20). Absent before Sprint 20.
+  evidence_version: z.string().nullable().optional(),
+  evidence: z.array(EvidenceItemSchema).optional(),
 });
 export type Fingerprint = z.infer<typeof FingerprintSchema>;
 
@@ -829,4 +832,47 @@ export async function getValidityReport(token: string, tenantId: string): Promis
 
 export async function runValidityStudy(token: string, tenantId: string): Promise<ValidityReport> {
   return apiFetch('/validity/analyze', ValidityReportSchema, token, tenantId, { method: 'POST' });
+}
+
+// ---------------------------------------------------------------------------
+// Interview Companion guide (Sprint 20, F11, ADR-016)
+// ---------------------------------------------------------------------------
+
+export const GuideQuestionSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['core', 'follow_up']),
+  dimension: z.string(),
+  ask: z.string(),
+  follow_ups: z.array(z.string()).default([]),
+  listen_for: z.array(z.string()).default([]),
+  rationale: z.string().nullable().optional(),
+  evidence_ids: z.array(z.string()).default([]),
+  at_sec: z.number().nullable().optional(),
+});
+export type GuideQuestion = z.infer<typeof GuideQuestionSchema>;
+
+export const InterviewGuideSchema = z.object({
+  version: z.string(),
+  session_id: z.string(),
+  scenario_id: z.string(),
+  generated_at: z.string(),
+  evidence_version: z.string().nullable().optional(),
+  core: z.array(GuideQuestionSchema),
+  follow_ups: z.array(GuideQuestionSchema).default([]),
+  notes: z.array(z.string()).default([]),
+  markdown: z.string().default(''),
+});
+export type InterviewGuide = z.infer<typeof InterviewGuideSchema>;
+
+export async function getInterviewGuide(
+  sessionId: string,
+  token: string,
+  tenantId: string,
+): Promise<InterviewGuide> {
+  return apiFetch(
+    `/sessions/${encodeURIComponent(sessionId)}/interview-guide`,
+    InterviewGuideSchema,
+    token,
+    tenantId,
+  );
 }

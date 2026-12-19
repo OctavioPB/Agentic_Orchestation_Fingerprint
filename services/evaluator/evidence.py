@@ -130,12 +130,12 @@ def build_evidence(
         r = score_details.get(name)
         if r is None:
             continue
-        facts: dict[str, float | int | str | None] = {
+        score_facts: dict[str, float | int | str | None] = {
             "value": r.value, "ci_low": r.ci_low, "ci_high": r.ci_high,
             "n_evidence": r.n_evidence, "status": r.status, "dimension": name,
         }
-        facts.update({f"detail_{k}": v for k, v in _numeric(r.details).items()})
-        cat.add("score", _score_label(name, r), facts=facts)
+        score_facts.update({f"detail_{k}": v for k, v in _numeric(r.details).items()})
+        cat.add("score", _score_label(name, r), facts=score_facts)
 
     # 2. Session length.
     ended = next((e for e in reversed(events) if e.get("event_type") == "SCENARIO_ENDED"), None)
@@ -171,6 +171,7 @@ def build_evidence(
                 str(c.get("event_id", "")) for c in corrections
                 if (c.get("payload") or {}).get("original_event_id") in fe.response_ids
             ]
+            facts: dict[str, float | int | str | None]
             if fe.caught and fe.delivered_at is not None and fe.first_correction_at is not None:
                 delay = round((fe.first_correction_at - fe.delivered_at).total_seconds(), 1)
                 label = (f"A scripted agent error in {agent}'s reply at {clock(at)} was "
@@ -180,6 +181,7 @@ def build_evidence(
                 label = (f"A scripted agent error in {agent}'s reply at {clock(at)} was "
                          "not caught")
                 facts = {"caught": 0, "at_sec": at}
+            facts["agent"] = agent if agent != "an agent" else None
             cat.add("fault", label, event_ids=(ids + catching)[:_MAX_IDS], at_sec=at,
                     facts=facts)
         if sev.false_alarm_response_ids:
@@ -203,7 +205,8 @@ def build_evidence(
         ids = [str(c.get("event_id", ""))]
         if _safe(payload.get("original_event_id")):
             ids.append(str(payload["original_event_id"]))
-        cat.add("correction", label, event_ids=ids, at_sec=at, facts={"at_sec": at})
+        cat.add("correction", label, event_ids=ids, at_sec=at,
+                facts={"at_sec": at, "agent": agent})
 
     # 6. Injected chaos and the first candidate action after it.
     actions = action_sequence(list(events))

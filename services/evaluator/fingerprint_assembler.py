@@ -30,7 +30,7 @@ from services.evaluator.embeddings import (
     compute_benchmark_delta,
     compute_centroid,
 )
-from services.evaluator.evidence import build_evidence
+from services.evaluator.evidence import EVIDENCE_VERSION, build_evidence
 from services.evaluator.fingerprint import (
     DimensionResult,
     FaultOutcome,
@@ -332,6 +332,8 @@ async def assemble_fingerprint(
         strategy_map=strategy,
         fault_outcomes=fault_outcomes(events, fault_script),
         report_grounding=grounded.grounding,
+        evidence_version=EVIDENCE_VERSION,
+        evidence=evidence,
     )
 
     logger.info(

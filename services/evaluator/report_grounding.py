@@ -214,14 +214,21 @@ def _number_problem(sentence: str, items: Sequence[EvidenceItem]) -> bool:
     return False
 
 
+def loaded_term_rule(text: str) -> str | None:
+    """The ``loaded-terms-1`` rule that ``text`` breaks, or None. Shared with other
+    interviewer-facing text (the interview guide, ADR-016)."""
+    plain = _plain(text)
+    for rule, pattern in _FORBIDDEN:
+        if pattern.search(plain):
+            return rule
+    return None
+
+
 def _apply_rules(claims: list[_Claim], catalogue: dict[str, EvidenceItem]) -> None:
     for c in claims:
-        plain = _plain(c.text)
-        for rule, pattern in _FORBIDDEN:
-            if pattern.search(plain):
-                c.keep, c.rule = False, rule
-                break
-        if not c.keep:
+        rule = loaded_term_rule(c.text)
+        if rule is not None:
+            c.keep, c.rule = False, rule
             continue
         if not c.cited:
             c.keep, c.rule = False, "uncited"

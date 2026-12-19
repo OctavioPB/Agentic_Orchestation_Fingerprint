@@ -21,6 +21,7 @@ from services.api.calibration import router as calibration_router
 from services.api.candidates import router as candidates_router
 from services.api.compliance import router as compliance_router
 from services.api.demo import router as demo_router
+from services.api.interview import router as interview_router
 from services.api.psychometrics import router as psychometrics_router
 from services.api.scenarios import router as scenarios_router
 from services.api.session_manager import SessionState
@@ -104,6 +105,7 @@ app.include_router(scenarios_router)
 app.include_router(admin_router)
 app.include_router(calibration_router)
 app.include_router(compliance_router)
+app.include_router(interview_router)
 app.include_router(psychometrics_router)
 app.include_router(validity_router)
 

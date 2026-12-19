@@ -293,6 +293,17 @@ components:
                   event_ids: {type: array, items: {type: string}}
                   at_sec: {type: number, nullable: true}
                   facts: {type: object}
+        evidence_version:
+          type: string
+          nullable: true
+          example: evidence-1
+        evidence:
+          type: array
+          description: >-
+            The full evidence catalogue (Sprint 20, ADR-016), built from structured event
+            fields only. Rebuilt on every assembly, so it survives an offline re-score.
+            Absent before Sprint 20. Same item shape as report_grounding.evidence.
+          items: {type: object}
         assembled_at:
           type: string
           format: date-time
@@ -464,6 +475,42 @@ components:
               suggestion: {type: string}
         approach: {type: string, nullable: true}
         about: {type: array, items: {type: string}}
+        markdown: {type: string}
+
+    GuideQuestion:
+      type: object
+      required: [id, kind, dimension, ask]
+      properties:
+        id: {type: string, example: F2, description: "C1–C6 core, F1–F4 session follow-ups"}
+        kind: {type: string, enum: [core, follow_up]}
+        dimension: {type: string}
+        ask: {type: string, description: Spoken question. Never reveals the test design or scores.}
+        follow_ups: {type: array, items: {type: string}}
+        listen_for: {type: array, items: {type: string}, description: What to take notes on; not a pass mark.}
+        rationale:
+          type: string
+          nullable: true
+          description: Interviewer only, never read aloud. May name planted errors.
+        evidence_ids: {type: array, items: {type: string}}
+        at_sec: {type: number, nullable: true}
+
+    InterviewGuide:
+      type: object
+      description: >-
+        Interview Companion guide (interview-guide-1, F11, ADR-016). Built after the
+        session, deterministically and without an LLM: six core questions identical for
+        every candidate, plus at most four follow-ups chosen by fixed rules from the
+        evidence catalogue. No hiring recommendation.
+      required: [version, session_id, scenario_id, core, follow_ups, notes, markdown]
+      properties:
+        version: {type: string, example: interview-guide-1}
+        session_id: {type: string}
+        scenario_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        evidence_version: {type: string, nullable: true}
+        core: {type: array, items: {$ref: '#/components/schemas/GuideQuestion'}}
+        follow_ups: {type: array, items: {$ref: '#/components/schemas/GuideQuestion'}}
+        notes: {type: array, items: {type: string}}
         markdown: {type: string}
 
     FacetElement:
@@ -1281,6 +1328,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CandidateReport'
+            text/markdown:
+              schema: {type: string}
+        '404': {description: No fingerprint for this session and tenant}
+
+  /sessions/{session_id}/interview-guide:
+    get:
+      summary: Interview Companion guide (F11) for the human interview round
+      operationId: getInterviewGuide
+      tags: [interview]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+        - name: format
+          in: query
+          required: false
+          schema: {type: string, enum: [json, markdown], default: json}
+      responses:
+        '200':
+          description: The guide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewGuide'
             text/markdown:
               schema: {type: string}
         '404': {description: No fingerprint for this session and tenant}
