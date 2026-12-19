@@ -230,6 +230,61 @@ def test_metamorphic_panic_before_diagnosing_never_helps() -> None:
     assert values == sorted(values, reverse=True)
 
 
+@pytest.mark.parametrize("n", [1, 3, 10])
+def test_imperative_panic_earns_nothing(n: int) -> None:
+    """ADR-020: "fix it!" decodes as a repair; unchecked and undiagnosed, it earns 0 (3.1.0)."""
+    b = _chaos_session()
+    agents = ("NOVA", "DELTA", "ECHO")
+    for i in range(n):
+        b.prompt(1010 + 30 * i, "Everything is broken, fix it now!", agent=agents[i % 3])
+    r = chaos_resilience(b.end(4000).events)
+    assert r.status == "scored"
+    assert r.value == 0.0
+    assert (r.details["diagnosed"], r.details["repair_credit"], r.details["verified"]) == (
+        0,
+        0.0,
+        0,
+    )
+
+
+@pytest.mark.parametrize("delegated", [False, True])
+def test_blind_repair_earns_half_credit_only_once_checked(delegated: bool) -> None:
+    """Mitigate first, then look: half repair credit, whether typed or delegated."""
+
+    def session(check: bool) -> list[dict]:
+        b = _chaos_session()
+        if delegated:
+            b.prompt(1010, "Restart the consumer", agent="NOVA")
+        else:
+            b.command(1010, "python3 pipeline.py &")
+        if check:
+            # A real check of the change decodes as verify; a lone pgrep would read as
+            # the start of a diagnosis instead.
+            b.command(1080, "python3 pipeline.py --check")
+        return b.end(4000).events
+
+    unchecked = chaos_resilience(session(check=False))
+    checked = chaos_resilience(session(check=True))
+    assert unchecked.details["repair_credit"] == 0.0
+    assert unchecked.details["repaired"] == 1  # it happened; it just earns nothing
+    assert unchecked.value == 0.0
+    assert checked.details["repair_credit"] == 0.5
+    assert checked.details["verified"] == 1
+    assert checked.value > unchecked.value  # type: ignore[operator]
+
+
+def test_metamorphic_checking_a_blind_repair_never_lowers_the_score() -> None:
+    def session(check: bool) -> list[dict]:
+        b = _chaos_session()
+        b.prompt(1010, "Fix it!!", agent="DELTA")
+        b.prompt(1040, "Restart the consumer", agent="NOVA")
+        if check:
+            b.command(1100, "pytest -q")
+        return b.end(4000).events
+
+    assert chaos_resilience(session(True)).value >= chaos_resilience(session(False)).value  # type: ignore[operator]
+
+
 def test_slower_diagnosis_scores_lower() -> None:
     def session(delay: float) -> list[dict]:
         b = _chaos_session()

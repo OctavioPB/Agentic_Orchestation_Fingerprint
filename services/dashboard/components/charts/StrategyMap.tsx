@@ -155,8 +155,10 @@ function Checklist({ checklist: c }: { checklist: ChaosChecklist }) {
     c.repairCredit >= 1
       ? 'Repaired after diagnosing'
       : c.repairCredit > 0
-        ? 'Repaired without diagnosing first (half credit)'
-        : 'No repair observed';
+        ? 'Repaired without diagnosing first, then checked it (half credit)'
+        : c.repaired
+          ? 'Repaired without diagnosing or checking it (no credit)'
+          : 'No repair observed';
   const rows: { ok: boolean | 'partial'; text: string }[] = [
     {
       ok: c.diagnosed,

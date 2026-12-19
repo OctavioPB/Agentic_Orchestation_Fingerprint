@@ -1,6 +1,6 @@
 {
  "versions": {
-  "scoring": "3.0.0",
+  "scoring": "3.1.0",
   "action_classifier": "action-rules-2",
   "incident_hmm": "incident-hmm-1",
   "scripted_judge": "scripted-judge-1",
@@ -122,7 +122,7 @@
     "chaos_resilience": {
      "status": "scored",
      "method": "hmm_incident_conformance",
-     "value": 0.1667,
+     "value": 0.0,
      "ci_low": null,
      "ci_high": null,
      "n_evidence": 2
@@ -434,7 +434,7 @@
     "chaos_resilience": {
      "status": "scored",
      "method": "hmm_incident_conformance",
-     "value": 0.1667,
+     "value": 0.0,
      "ci_low": null,
      "ci_high": null,
      "n_evidence": 3

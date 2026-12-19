@@ -260,10 +260,17 @@ class TestDecompositionScore:
 
 
 class TestChaosResilience:
-    @pytest.mark.parametrize("session", [_S1, _S2])
-    def test_score_in_range_and_positive(self, session: dict) -> None:
-        r = chaos_resilience(session["events"])
+    def test_diagnosing_session_scores_positive(self) -> None:
+        r = chaos_resilience(_S2["events"])
         assert 0.0 < r.value <= 1.0  # type: ignore[operator]
+
+    def test_unchecked_blind_restart_scores_zero(self) -> None:
+        # Session 1 asks an agent, restarts the consumer and never checks it: no
+        # diagnosis, and an unverified blind repair earns nothing since 3.1.0 (ADR-020).
+        r = chaos_resilience(_S1["events"])
+        assert r.status == "scored"
+        assert r.value == 0.0
+        assert r.details["repair_credit"] == 0.0
 
     def test_no_chaos_is_insufficient(self) -> None:
         events = [{"event_type": "PROMPT_SENT", "timestamp": "2026-01-01T00:00:00Z", "payload": {}}]

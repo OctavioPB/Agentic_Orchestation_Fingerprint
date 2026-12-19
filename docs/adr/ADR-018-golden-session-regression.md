@@ -73,3 +73,4 @@ The unit and metamorphic tests (ADR-006) check each scorer's arithmetic and the 
 - **Observation, not changed here:**
   - The scorer's docstring says urgent, unspecific requests after the chaos fault earn nothing. In practice, "fix it now!" prompts decode as delegated repair and earn half the repair credit: chaos resilience is 0.167 in `cw06_panics_after_chaos`.
   - The case's expectation (≤ 0.2) allows this. Whether a repair delegated with no diagnosis should earn any credit is a scoring decision. Changing it means a new scoring version.
+  - *Resolved in scoring 3.1.0 ([ADR-020](ADR-020-verified-blind-repair.md)): a repair without diagnosis now earns credit only once verified, and `cw06` expects 0.*

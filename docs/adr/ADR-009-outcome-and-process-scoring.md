@@ -1,6 +1,6 @@
 # ADR-009: Outcome and Process Scoring (scoring 3.0.0)
 
-**Status**: Accepted
+**Status**: Accepted (repair credit amended by [ADR-020](ADR-020-verified-blind-repair.md), scoring 3.1.0)
 **Date**: 2026-12-15
 
 ## Context
@@ -92,7 +92,7 @@ The actions after `CHAOS_INJECTED` are decoded on their own, because the fault r
 | Credit | Value |
 |---|---|
 | Diagnosis | `1 − min(1, t / 600 s)`, where *t* is the time to the first action decoded as `diagnose` that **engages with evidence** (inspect, test, run, or a correction). A question to an agent alone never establishes a diagnosis. |
-| Repair | 1 for a repair after diagnosing; 0.5 for a repair with no prior diagnosis; 0 for none. |
+| Repair | 1 for a repair after diagnosing; 0.5 for a repair with no prior diagnosis; 0 for none. *Since 3.1.0 (ADR-020), the 0.5 requires a `verify` action after the repair.* |
 | Verification | 1 if a `verify` action follows that repair. |
 
 - `value` is the mean of the three credits.

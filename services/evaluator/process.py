@@ -624,8 +624,12 @@ class IncidentConformance:
     phases: list[str]
     diagnosed: bool
     diagnose_latency_sec: float | None
-    repair_credit: float  # 1 after diagnosis, 0.5 without prior diagnosis, 0 none
+    # 1 after diagnosis; 0.5 without prior diagnosis but verified afterwards; else 0
+    repair_credit: float
     verified: bool
+    # A repair was observed, whatever its credit (an unchecked blind repair earns 0 but
+    # still happened; reports must not say otherwise).
+    repaired: bool = False
 
 
 def incident_conformance(
@@ -656,10 +660,14 @@ def incident_conformance(
         if repair_idx is not None:
             repair_credit = 1.0
     if repair_idx is None:
-        any_repair = next((i for i, p in enumerate(phases) if p == "repair"), None)
-        if any_repair is not None:
-            repair_idx, repair_credit = any_repair, 0.5
+        repair_idx = next((i for i, p in enumerate(phases) if p == "repair"), None)
     verified = repair_idx is not None and any(p == "verify" for p in phases[repair_idx + 1 :])
+    # A repair without a diagnosis earns half credit only once its effect is checked
+    # (mitigate first, then look). Unchecked, it cannot be told apart from panic: "fix it!"
+    # to every agent decodes as repair too (scoring 3.1.0, ADR-020). Delegated and direct
+    # repairs are treated alike.
+    if repair_idx is not None and repair_credit == 0.0 and verified:
+        repair_credit = 0.5
     return IncidentConformance(
         n_actions=len(actions),
         phases=phases,
@@ -671,6 +679,7 @@ def incident_conformance(
         ),
         repair_credit=repair_credit,
         verified=verified,
+        repaired=repair_idx is not None,
     )
 
 

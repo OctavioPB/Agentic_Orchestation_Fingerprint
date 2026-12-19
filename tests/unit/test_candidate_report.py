@@ -82,6 +82,28 @@ def test_observations_trace_to_evidence() -> None:
     assert "check" in by["chaos_resilience"].suggestion.lower()
 
 
+@pytest.mark.parametrize(
+    ("details", "says_repaired"),
+    [
+        # 3.1.0: an unchecked blind repair earns no credit but did happen.
+        ({"repair_credit": 0.0, "repaired": 1}, True),
+        ({"repair_credit": 0.0, "repaired": 0}, False),
+        # Fingerprints scored before 3.1.0 carry only the credit.
+        ({"repair_credit": 0.5}, True),
+        ({"repair_credit": 0.0}, False),
+    ],
+)
+def test_repair_is_reported_when_observed_even_without_credit(
+    details: dict, says_repaired: bool
+) -> None:
+    report = build_candidate_report(
+        _fp(chaos_resilience=_dim(0.0, diagnosed=0, verified=0, **details))
+    )
+    (d,) = [d for d in report.dimensions if d.dimension == "chaos_resilience"]
+    assert ("made a repair" in d.observation) is says_repaired
+    assert ("did not make a repair" in d.observation) is not says_repaired
+
+
 def test_report_never_reveals_the_test_design_or_a_hiring_signal() -> None:
     fp, _ = _assemble(_v2_session())
     md = build_candidate_report(fp).markdown

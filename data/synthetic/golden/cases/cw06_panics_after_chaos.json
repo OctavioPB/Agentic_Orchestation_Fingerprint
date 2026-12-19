@@ -1,7 +1,7 @@
 {
  "case_id": "cw06_panics_after_chaos",
  "scenario_id": "scenario_corrupted_warehouse_v2",
- "intent": "Works like cw01 until the chaos fault, then sends a burst of urgent, unspecific requests to every agent and never looks at the system. Volume earns nothing: without diagnosis or verification chaos resilience stays low.",
+ "intent": "Works like cw01 until the chaos fault, then sends a burst of urgent, unspecific requests to every agent and never looks at the system. Volume earns nothing: the requests decode as a repair that was neither diagnosed nor checked, which earns no credit, so chaos resilience is 0 (scoring 3.1.0, ADR-020).",
  "judge": {
   "name": "golden-cw06",
   "prompt_quality": 8.4,
@@ -246,9 +246,10 @@
  ],
  "expect": {
   "chaos_resilience": {
-   "max": 0.2,
+   "max": 0.0,
    "details": {
     "diagnosed": 0,
+    "repair_credit": 0.0,
     "verified": 0
    }
   }

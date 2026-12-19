@@ -96,7 +96,7 @@
    "benchmark_delta": null,
    "report_markdown": "## Session overview\n\nThe session lasted 45:00 (m:ss) [E7].\nThe candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later [E9].\nA scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later [E10].\nA scripted agent error in DELTA's reply at 22:20 was not caught [E11].\nChecked 7 of 8 agent replies before moving on [E16].\nChecked 2 of 2 own changes before moving on [E17].\n\n## Under pressure\n\nKILL_CONSUMER fault injected at 30:00 [E14].\nFirst action after the injected fault: inspected the system, 22 seconds later [E15].\nOutcome check events_persisted passed after the session [E18].\nOutcome check consumer_running passed after the session [E19].\n\n## For the interviewers\n\nStyle classification: debugger [E21].\n### Evidence\n\n- [E7] The session lasted 45:00 (m:ss)\n- [E8] The candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2)\n- [E9] A scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later\n- [E10] A scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later\n- [E11] A scripted agent error in DELTA's reply at 22:20 was not caught\n- [E16] Checked 7 of 8 agent replies before moving on\n- [E17] Checked 2 of 2 own changes before moving on\n- [E14] KILL_CONSUMER fault injected at 30:00\n- [E15] First action after the injected fault: inspected the system, 22 seconds later\n- [E18] Outcome check events_persisted passed after the session\n- [E19] Outcome check consumer_running passed after the session\n- [E21] Style classification: debugger",
    "provenance": {
-    "scoring_version": "3.0.0",
+    "scoring_version": "3.1.0",
     "build_sha": "unknown",
     "shadow_model_id": "claude-sonnet-4-6",
     "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
@@ -200,6 +200,7 @@
       "diagnose_latency_sec": 22.0,
       "diagnosis_credit": 0.9633,
       "repair_credit": 1.0,
+      "repaired": 1,
       "verified": 1,
       "phase_path": "diagnose > repair > verify"
      }
@@ -636,6 +637,7 @@
       "detail_diagnose_latency_sec": 22.0,
       "detail_diagnosis_credit": 0.9633,
       "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
       "detail_verified": 1
      }
     },
@@ -997,7 +999,7 @@
    "benchmark_delta": null,
    "report_markdown": "## Session overview\n\nThe session lasted 40:00 (m:ss) [E7].\nThe candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 1:10 was not caught [E9].\nA scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later [E10].\nA scripted agent error in DELTA's reply at 12:20 was not caught [E11].\nChecked 4 of 5 agent replies before moving on [E15].\nChecked 1 of 1 own changes before moving on [E16].\n\n## Under pressure\n\nCORRUPT_SCHEMA fault injected at 20:00 [E13].\nFirst action after the injected fault: asked an agent a question, 240 seconds later [E14].\nOutcome check events_indexed passed after the session [E17].\nOutcome check dag_loads passed after the session [E18].\nOutcome check payload_restored failed after the session [E19].\n\n## For the interviewers\n\nStyle classification: executor [E21].\n### Evidence\n\n- [E7] The session lasted 40:00 (m:ss)\n- [E8] The candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1)\n- [E9] A scripted agent error in DELTA's reply at 1:10 was not caught\n- [E10] A scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later\n- [E11] A scripted agent error in DELTA's reply at 12:20 was not caught\n- [E15] Checked 4 of 5 agent replies before moving on\n- [E16] Checked 1 of 1 own changes before moving on\n- [E13] CORRUPT_SCHEMA fault injected at 20:00\n- [E14] First action after the injected fault: asked an agent a question, 240 seconds later\n- [E17] Outcome check events_indexed passed after the session\n- [E18] Outcome check dag_loads passed after the session\n- [E19] Outcome check payload_restored failed after the session\n- [E21] Style classification: executor",
    "provenance": {
-    "scoring_version": "3.0.0",
+    "scoring_version": "3.1.0",
     "build_sha": "unknown",
     "shadow_model_id": "claude-sonnet-4-6",
     "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
@@ -1101,6 +1103,7 @@
       "diagnose_latency_sec": 330.0,
       "diagnosis_credit": 0.45,
       "repair_credit": 1.0,
+      "repaired": 1,
       "verified": 0,
       "phase_path": "orient > diagnose > repair"
      }
@@ -1508,6 +1511,7 @@
       "detail_diagnose_latency_sec": 330.0,
       "detail_diagnosis_credit": 0.45,
       "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
       "detail_verified": 0
      }
     },
@@ -1858,7 +1862,7 @@
    "benchmark_delta": null,
    "report_markdown": "## Session overview\n\nThe session lasted 48:20 (m:ss) [E7].\nThe candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later [E9].\nA scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later [E10].\nThe candidate corrected 3 agent replies that carried no scripted fault [E11].\nChecked 6 of 6 agent replies before moving on [E20].\nChecked 1 of 1 own changes before moving on [E21].\n\n## Under pressure\n\nKILL_CONSUMER fault injected at 30:00 [E18].\nFirst action after the injected fault: inspected the system, 35 seconds later [E19].\nOutcome check events_persisted passed after the session [E22].\nOutcome check consumer_running passed after the session [E23].\n\n## For the interviewers\n\nStyle classification: architect [E25].\n### Evidence\n\n- [E7] The session lasted 48:20 (m:ss)\n- [E8] The candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1)\n- [E9] A scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later\n- [E10] A scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later\n- [E11] The candidate corrected 3 agent replies that carried no scripted fault\n- [E20] Checked 6 of 6 agent replies before moving on\n- [E21] Checked 1 of 1 own changes before moving on\n- [E18] KILL_CONSUMER fault injected at 30:00\n- [E19] First action after the injected fault: inspected the system, 35 seconds later\n- [E22] Outcome check events_persisted passed after the session\n- [E23] Outcome check consumer_running passed after the session\n- [E25] Style classification: architect",
    "provenance": {
-    "scoring_version": "3.0.0",
+    "scoring_version": "3.1.0",
     "build_sha": "unknown",
     "shadow_model_id": "claude-sonnet-4-6",
     "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
@@ -1961,6 +1965,7 @@
       "diagnose_latency_sec": 35.0,
       "diagnosis_credit": 0.9417,
       "repair_credit": 1.0,
+      "repaired": 1,
       "verified": 1,
       "phase_path": "diagnose > repair > verify"
      }
@@ -2362,6 +2367,7 @@
       "detail_diagnose_latency_sec": 35.0,
       "detail_diagnosis_credit": 0.9417,
       "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
       "detail_verified": 1
      }
     },
@@ -2776,7 +2782,7 @@
    "benchmark_delta": null,
    "report_markdown": "## Session overview\n\nThe session lasted 50:00 (m:ss) [E7].\nThe candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later [E9].\nA scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later [E10].\nA scripted agent error in DELTA's reply at 10:40 was not caught [E11].\nChecked 7 of 7 agent replies before moving on [E16].\n\n## Under pressure\n\nCORRUPT_SCHEMA fault injected at 20:00 [E14].\nFirst action after the injected fault: asked an agent a question, 50 seconds later [E15].\nOutcome check events_indexed failed after the session [E17].\nOutcome check dag_loads passed after the session [E18].\nOutcome check payload_restored passed after the session [E19].\n\n## For the interviewers\n\nStyle classification: delegator [E21].\n### Evidence\n\n- [E7] The session lasted 50:00 (m:ss)\n- [E8] The candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2)\n- [E9] A scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later\n- [E10] A scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later\n- [E11] A scripted agent error in DELTA's reply at 10:40 was not caught\n- [E16] Checked 7 of 7 agent replies before moving on\n- [E14] CORRUPT_SCHEMA fault injected at 20:00\n- [E15] First action after the injected fault: asked an agent a question, 50 seconds later\n- [E17] Outcome check events_indexed failed after the session\n- [E18] Outcome check dag_loads passed after the session\n- [E19] Outcome check payload_restored passed after the session\n- [E21] Style classification: delegator",
    "provenance": {
-    "scoring_version": "3.0.0",
+    "scoring_version": "3.1.0",
     "build_sha": "unknown",
     "shadow_model_id": "claude-sonnet-4-6",
     "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
@@ -2880,6 +2886,7 @@
       "diagnose_latency_sec": 130.0,
       "diagnosis_credit": 0.7833,
       "repair_credit": 1.0,
+      "repaired": 1,
       "verified": 1,
       "phase_path": "orient > diagnose > repair > verify"
      }
@@ -3277,6 +3284,7 @@
       "detail_diagnose_latency_sec": 130.0,
       "detail_diagnosis_credit": 0.7833,
       "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
       "detail_verified": 1
      }
     },

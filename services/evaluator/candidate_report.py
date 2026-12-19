@@ -154,7 +154,8 @@ def _decomposition(r: DimensionResult) -> tuple[str, str]:
 def _chaos(r: DimensionResult) -> tuple[str, str]:
     d = r.details
     diagnosed, verified = bool(_num(d, "diagnosed")), bool(_num(d, "verified"))
-    repaired = _num(d, "repair_credit") > 0
+    # "repaired" since scoring 3.1.0; older fingerprints only carry the credit.
+    repaired = _num(d, "repaired" if "repaired" in d else "repair_credit") > 0
     when = _minutes(d.get("diagnose_latency_sec"))
     parts = []
     parts.append(

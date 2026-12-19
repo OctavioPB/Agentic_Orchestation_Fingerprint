@@ -1,9 +1,11 @@
-"""The six orchestration scoring functions — scoring v3.0.0.
+"""The six orchestration scoring functions — scoring v3.1.0.
 
 History: v2.0.0 evidence and uncertainty (Sprint 12, ADR-006); v2.1.0 judge protocol
 (Sprint 13, ADR-007); v3.0.0 outcome and process (Sprint 14, ADR-009): efficiency against an
 AI-solo *distribution* with incident-resolution checks, the new Verification dimension (F1),
-and Chaos Resilience from an incident-phase HMM instead of an action count.
+and Chaos Resilience from an incident-phase HMM instead of an action count; v3.1.0
+(ADR-020): a repair without diagnosis earns chaos-resilience credit only once verified, so
+imperative panic scores 0 as ADR-009 promised.
 
 Every function returns a ``DimensionResult``: a value in [0, 1] with a 90% bootstrap
 interval where the evidence allows one, or ``status="insufficient_evidence"`` with a
@@ -60,7 +62,7 @@ logger = structlog.get_logger(__name__)
 # Version of the scoring formulas in this module. Bump on ANY change to how a score is
 # computed, so fingerprints scored under different formulas are never silently compared.
 # Recorded in every fingerprint's provenance (ADR-005).
-SCORING_VERSION = "3.0.0"
+SCORING_VERSION = "3.1.0"
 
 _BASELINES_DIR = Path(__file__).parent.parent.parent / "data" / "scenarios" / "agents" / "baseline"
 
@@ -773,12 +775,14 @@ def chaos_resilience(
 
     * diagnosis credit = 1 − min(1, time to first diagnosis / ``median_recovery_sec``),
       0 if they never diagnosed;
-    * repair credit = 1 for a repair after diagnosing, 0.5 for a repair without one;
+    * repair credit = 1 for a repair after diagnosing; 0.5 for a repair without one only
+      if its effect is then checked (3.1.0); 0 otherwise;
     * verification credit = 1 if they verified after that repair.
 
-    value = mean of the three. Volume earns nothing: three panic prompts decode as
-    orientation and score 0 (fixes RESEARCH.md B6). One sequence per session, so no
-    interval. Inaction after the fault is real evidence and scores 0.
+    value = mean of the three. Volume earns nothing: panicked questions decode as
+    orientation and imperative panic ("fix it!") as an unchecked repair, and both score 0
+    (fixes RESEARCH.md B6; ADR-020 closed the imperative case). One sequence per session,
+    so no interval. Inaction after the fault is real evidence and scores 0.
     """
     method = "hmm_incident_conformance"
     chaos_ts = _chaos_injection_ts(events)
@@ -820,6 +824,7 @@ def chaos_resilience(
             "diagnose_latency_sec": conf.diagnose_latency_sec,
             "diagnosis_credit": round(diagnosis, 4),
             "repair_credit": conf.repair_credit,
+            "repaired": int(conf.repaired),
             "verified": int(conf.verified),
             "phase_path": " > ".join(_collapse(conf.phases))[:200],
         },

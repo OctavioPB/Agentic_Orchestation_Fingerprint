@@ -178,6 +178,7 @@ export interface ChaosChecklist {
   diagnosed: boolean;
   diagnoseLatencySec: number | null;
   repairCredit: number;
+  repaired: boolean;
   verified: boolean;
   phasePath: string;
   recovery: { passed: number; total: number } | null;
@@ -193,6 +194,9 @@ export function chaosChecklist(fp: Fingerprint): ChaosChecklist | null {
     diagnosed: num('diagnosed') === 1,
     diagnoseLatencySec: num('diagnose_latency_sec'),
     repairCredit: num('repair_credit') ?? 0,
+    // Since scoring 3.1.0 a repair can be observed yet earn no credit; older fingerprints
+    // only carry the credit.
+    repaired: 'repaired' in d ? num('repaired') === 1 : (num('repair_credit') ?? 0) > 0,
     verified: num('verified') === 1,
     phasePath: String(d.phase_path ?? ''),
     recovery: total ? { passed: num('recovery_checks_passed') ?? 0, total } : null,

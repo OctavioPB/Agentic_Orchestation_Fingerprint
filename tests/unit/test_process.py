@@ -265,13 +265,21 @@ def test_conformance_ignores_actions_before_chaos() -> None:
     assert not conf.diagnosed and conf.repair_credit == 0.0 and not conf.verified
 
 
-def test_repair_without_diagnosis_earns_half_credit() -> None:
-    b = SessionBuilder().chaos(100)
-    b.prompt(110, "Restart the consumer now")
-    b.prompt(120, "Rewrite the consumer with a retry loop")
-    conf = incident_conformance(b.end(900).events, _T0 + _delta(100))
-    assert not conf.diagnosed
-    assert conf.repair_credit == 0.5
+def test_repair_without_diagnosis_earns_half_credit_only_once_verified() -> None:
+    """Scoring 3.1.0 (ADR-020): unchecked, a blind repair is indistinguishable from panic."""
+
+    def conf(check: bool):  # type: ignore[no-untyped-def]
+        b = SessionBuilder().chaos(100)
+        b.prompt(110, "Restart the consumer now")
+        b.prompt(120, "Rewrite the consumer with a retry loop")
+        if check:
+            b.command(200, "pytest -q")
+        return incident_conformance(b.end(900).events, _T0 + _delta(100))
+
+    unchecked, checked = conf(False), conf(True)
+    assert not unchecked.diagnosed and not checked.diagnosed
+    assert (unchecked.repair_credit, unchecked.verified) == (0.0, False)
+    assert (checked.repair_credit, checked.verified) == (0.5, True)
 
 
 # ---------------------------------------------------------------------------

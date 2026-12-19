@@ -177,9 +177,10 @@
    "max": 0.35
   },
   "chaos_resilience": {
-   "max": 0.4,
+   "max": 0.0,
    "details": {
     "diagnosed": 0,
+    "repair_credit": 0.0,
     "verified": 0
    }
   },

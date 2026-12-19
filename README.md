@@ -1,7 +1,7 @@
 # orchid — Agentic Orchestration Fingerprinting
 
 [![CI](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml)
-![Unit tests](https://img.shields.io/badge/unit%20tests-1040%20passing-2ea44f)
+![Unit tests](https://img.shields.io/badge/unit%20tests-1050%20passing-2ea44f)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
@@ -174,11 +174,11 @@ orchid/
 │   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
 │   └── benchmarks/    Senior engineer embedding reference profiles
 ├── tests/
-│   ├── unit/          1040 tests — pure logic, no infrastructure
+│   ├── unit/          1050 tests — pure logic, no infrastructure
 │   ├── integration/   testcontainers-based Kafka + Qdrant tests
 │   └── eval/          LLM evaluation harness on synthetic corpus
 └── docs/
-    ├── adr/           Architecture Decision Records (ADR-001 through ADR-019)
+    ├── adr/           Architecture Decision Records (ADR-001 through ADR-020)
     ├── screenshots/   Dashboard screenshots used in this README
     ├── api/           OpenAPI spec + Postman collection
     └── onboarding/    Beta client integration guide
@@ -349,7 +349,7 @@ The next Demo Access login re-seeds the demo tenant automatically.
 ## Running tests
 
 ```bash
-# Full unit test suite (1040 tests, no infrastructure required)
+# Full unit test suite (1050 tests, no infrastructure required)
 python -m pytest tests/unit/ -q
 
 # Golden-session scoring regression (also part of the unit suite). After a deliberate
@@ -415,6 +415,7 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-017](docs/adr/ADR-017-genai-opentelemetry.md) | OpenTelemetry GenAI instrumentation of every LLM call |
 | [ADR-018](docs/adr/ADR-018-golden-session-regression.md) | Golden-session scoring regression suite: designed behaviours, orderings, versioned snapshot |
 | [ADR-019](docs/adr/ADR-019-silent-pipeline-variants.md) | Silent Pipeline variant template: identifier kinds, plural mistakes, outcome-reference QA |
+| [ADR-020](docs/adr/ADR-020-verified-blind-repair.md) | Scoring 3.1.0: a repair without diagnosis earns chaos-resilience credit only once verified |
 
 ---
 
