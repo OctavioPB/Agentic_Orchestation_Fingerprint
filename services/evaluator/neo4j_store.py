@@ -45,9 +45,7 @@ class Neo4jStore:
             return self._driver
         from neo4j import GraphDatabase  # lazy import
 
-        self._driver = GraphDatabase.driver(
-            self._uri, auth=(self._user, self._password)
-        )
+        self._driver = GraphDatabase.driver(self._uri, auth=(self._user, self._password))
         return self._driver
 
     def close(self) -> None:
@@ -77,8 +75,7 @@ class Neo4jStore:
         )
         # Session node
         tx.run(
-            "MERGE (s:Session {session_id: $sid}) "
-            "SET s.scenario_id = $scenario_id",
+            "MERGE (s:Session {session_id: $sid}) SET s.scenario_id = $scenario_id",
             sid=fingerprint.session_id,
             scenario_id=fingerprint.scenario_id,
         )
@@ -92,6 +89,7 @@ class Neo4jStore:
                 f.correction_velocity = $vel,
                 f.decomposition_score = $decomp,
                 f.chaos_resilience = $chaos,
+                f.verification = $verif,
                 f.benchmark_delta = $delta
             """,
             sid=fingerprint.session_id,
@@ -101,6 +99,7 @@ class Neo4jStore:
             vel=fingerprint.scores.correction_velocity,
             decomp=fingerprint.scores.decomposition_score,
             chaos=fingerprint.scores.chaos_resilience,
+            verif=fingerprint.scores.verification,
             delta=fingerprint.benchmark_delta,
         )
         # (Session)-[:PRODUCED]->(Fingerprint)
@@ -163,16 +162,12 @@ class Neo4jStore:
     # Benchmark relationships
     # ------------------------------------------------------------------
 
-    def link_benchmark_profiles(
-        self, candidate_id: str, profile_ids: list[str]
-    ) -> None:
+    def link_benchmark_profiles(self, candidate_id: str, profile_ids: list[str]) -> None:
         """Create (Candidate)-[:BENCHMARKS_AGAINST]->(SeniorProfile) edges."""
         driver = self._get_driver()
         with driver.session() as session:
             for profile_id in profile_ids:
-                session.execute_write(
-                    self._write_benchmark_link, candidate_id, profile_id
-                )
+                session.execute_write(self._write_benchmark_link, candidate_id, profile_id)
 
     @staticmethod
     def _write_benchmark_link(tx: Any, candidate_id: str, profile_id: str) -> None:

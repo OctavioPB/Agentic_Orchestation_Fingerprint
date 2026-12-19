@@ -1,4 +1,5 @@
 """Unit tests for the session state machine — no I/O, no mocks required."""
+
 from __future__ import annotations
 
 import pytest
@@ -28,9 +29,7 @@ class TestSessionCreation:
         assert record.session_id.startswith("sess_")
 
     def test_custom_session_id_is_used(self, manager: SessionManager) -> None:
-        record = manager.create(
-            candidate_id="c1", scenario_id="s1", session_id="sess_custom"
-        )
+        record = manager.create(candidate_id="c1", scenario_id="s1", session_id="sess_custom")
         assert record.session_id == "sess_custom"
 
     def test_get_returns_same_record(self, manager: SessionManager) -> None:

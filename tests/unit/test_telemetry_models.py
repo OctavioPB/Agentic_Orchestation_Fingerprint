@@ -1,4 +1,5 @@
 """Unit tests for services/telemetry/models.py — no Kafka, no Docker."""
+
 from __future__ import annotations
 
 import json
@@ -31,7 +32,7 @@ def test_event_type_values_are_strings() -> None:
         assert isinstance(et, str)
 
 
-def test_event_type_has_all_8_types() -> None:
+def test_event_type_has_all_9_types() -> None:
     names = {et.value for et in EventType}
     expected = {
         "PROMPT_SENT",
@@ -42,6 +43,7 @@ def test_event_type_has_all_8_types() -> None:
         "CHAOS_INJECTED",
         "SCENARIO_STARTED",
         "SCENARIO_ENDED",
+        "OUTCOME_CHECKED",  # Sprint 14, ADR-009
     }
     assert names == expected
 

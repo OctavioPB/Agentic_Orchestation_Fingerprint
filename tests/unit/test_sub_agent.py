@@ -1,4 +1,5 @@
 """Unit tests for SubAgent — no LLM calls, no network I/O."""
+
 from __future__ import annotations
 
 import asyncio
@@ -50,9 +51,7 @@ class TestSystemPromptFiles:
 
     def test_each_agent_has_distinct_prompt(self) -> None:
         prompts = {
-            name: (
-                Path(_SYSTEM_PROMPT_DIR) / f"{name.value.lower()}_system.md"
-            ).read_text()
+            name: (Path(_SYSTEM_PROMPT_DIR) / f"{name.value.lower()}_system.md").read_text()
             for name in AgentName
         }
         assert len(set(prompts.values())) == len(AgentName), (
@@ -119,9 +118,7 @@ class TestSend:
 
     def test_send_returns_fake_content(self) -> None:
         agent = SubAgent(name=AgentName.DELTA, client=_FAKE_CLIENT)
-        response = asyncio.run(
-            agent.send(session_id="sess_test", user_message="query")
-        )
+        response = asyncio.run(agent.send(session_id="sess_test", user_message="query"))
         assert response.content == "fake response"
         assert response.latency_ms == 10
         assert response.total_tokens == 25  # prompt(20) + completion(5)

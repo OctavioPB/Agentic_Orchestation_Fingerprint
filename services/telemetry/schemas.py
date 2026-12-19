@@ -1,4 +1,5 @@
 """Schema Registry client helpers for Avro schema registration and serialization."""
+
 from __future__ import annotations
 
 import json
@@ -23,6 +24,7 @@ _SUBJECT_MAP: dict[str, str] = {
     "orchid.sandbox.chaos_injected": "orchid.sandbox.chaos_injected-value",
     "orchid.sandbox.scenario_started": "orchid.sandbox.scenario_started-value",
     "orchid.sandbox.scenario_ended": "orchid.sandbox.scenario_ended-value",
+    "orchid.sandbox.outcome_checked": "orchid.sandbox.outcome_checked-value",
 }
 
 

@@ -50,9 +50,19 @@ class OpenAIEmbeddingClient(EmbeddingClient):
     async def embed_batch(self, texts: list[str]) -> EmbeddingBatch:
         import openai  # lazy import — SDK not required in test suite
 
+        from services.evaluator.agents.genai_telemetry import (  # noqa: PLC0415
+            instrument_embeddings,
+        )
+
         client = openai.AsyncOpenAI(api_key=self._api_key)
         t0 = time.monotonic()
-        response = await client.embeddings.create(model=_MODEL, input=texts)
+        response = await instrument_embeddings(
+            provider="openai",
+            model=_MODEL,
+            batch_size=len(texts),
+            call=lambda: client.embeddings.create(model=_MODEL, input=texts),
+            input_tokens=lambda r: r.usage.total_tokens,
+        )
         latency_ms = (time.monotonic() - t0) * 1000.0
 
         embeddings = [item.embedding for item in response.data]

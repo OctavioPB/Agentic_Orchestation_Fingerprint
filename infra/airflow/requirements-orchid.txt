@@ -1,0 +1,11 @@
+# orchid's own virtualenv inside the Airflow image (/opt/orchid-venv).
+# Airflow 2.x pins SQLAlchemy < 2.0; orchid needs >= 2.0, so the two never share an
+# interpreter. DAG tasks run orchid code here through services/airflow_runner.py.
+-r api.txt
+-r evaluator.txt
+-r telemetry.txt
+-r orchestrator.txt
+# Imported by evaluator stores (qdrant_store.py, neo4j_store.py) but not pinned in the
+# service requirement files.
+qdrant-client>=1.9.0
+neo4j>=5.18.0

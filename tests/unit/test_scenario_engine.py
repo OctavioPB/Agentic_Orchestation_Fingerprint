@@ -311,9 +311,7 @@ class TestBaselineFiles:
 
 
 class TestWorkspaceV2:
-    _WORKSPACE = (
-        Path(__file__).parent.parent.parent / "services" / "sandbox" / "workspace_v2"
-    )
+    _WORKSPACE = Path(__file__).parent.parent.parent / "services" / "sandbox" / "workspace_v2"
 
     def test_producer_exists(self) -> None:
         assert (self._WORKSPACE / "producer.py").exists()

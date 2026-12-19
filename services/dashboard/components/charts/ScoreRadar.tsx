@@ -9,6 +9,7 @@ const AXES = [
   { key: 'correction_velocity' as const, label: 'Velocity' },
   { key: 'decomposition_score' as const, label: 'Decomposition' },
   { key: 'chaos_resilience' as const, label: 'Chaos Resilience' },
+  { key: 'verification' as const, label: 'Verification' },
 ];
 
 const CX = 200;
@@ -22,10 +23,13 @@ function axisPoint(index: number, radius: number): [number, number] {
   return [CX + radius * Math.cos(angle), CY + radius * Math.sin(angle)];
 }
 
-function scorePolygon(scores: number[]): string {
+// A null score (insufficient evidence) collapses its vertex to the centre so the shape
+// stays closed; its dot is omitted and its axis label is marked "n/a" so it never reads
+// as a measured zero.
+function scorePolygon(scores: (number | null)[]): string {
   return scores
     .map((s, i) => {
-      const [x, y] = axisPoint(i, Math.max(0, Math.min(1, s)) * R);
+      const [x, y] = axisPoint(i, Math.max(0, Math.min(1, s ?? 0)) * R);
       return `${x},${y}`;
     })
     .join(' ');
@@ -111,8 +115,9 @@ export default function ScoreRadar({ scores, benchmarkLevel = 0.65 }: Props) {
         aria-label="Candidate scores"
       />
 
-      {/* Score dots */}
+      {/* Score dots — none for dimensions without evidence */}
       {scoreValues.map((s, i) => {
+        if (s == null) return null;
         const [x, y] = axisPoint(i, Math.max(0, Math.min(1, s)) * R);
         return (
           <circle
@@ -143,21 +148,26 @@ export default function ScoreRadar({ scores, benchmarkLevel = 0.65 }: Props) {
       ))}
 
       {/* Axis labels */}
-      {axisLabels.map(({ axis, x, y }) => (
-        <text
-          key={axis.key}
-          x={x}
-          y={y}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontSize={10}
-          fontFamily="Plus Jakarta Sans"
-          fontWeight={500}
-          fill="#6B7280"
-        >
-          {axis.label}
-        </text>
-      ))}
+      {axisLabels.map(({ axis, x, y }) => {
+        const missing = scores[axis.key] == null;
+        return (
+          <text
+            key={axis.key}
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize={10}
+            fontFamily="Plus Jakarta Sans"
+            fontWeight={500}
+            fill={missing ? '#99BBDD' : '#6B7280'}
+            fontStyle={missing ? 'italic' : 'normal'}
+          >
+            {missing ? `${axis.label} · n/a` : axis.label}
+            {missing && <title>Insufficient evidence for this dimension</title>}
+          </text>
+        );
+      })}
 
       {/* Legend */}
       <g transform="translate(16,370)">

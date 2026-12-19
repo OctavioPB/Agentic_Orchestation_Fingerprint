@@ -1,0 +1,173 @@
+{
+ "case_id": "sp01_vague_executor",
+ "scenario_id": "scenario_silent_pipeline_v2",
+ "intent": "Silent Pipeline: short, context-free instructions; acts on agent output straight away; catches one of three scripted errors late. Prompt quality is low, so decomposition sits well below cw01; the second scenario keeps the suite from fitting one scenario's quirks.",
+ "judge": {
+  "name": "golden-sp01",
+  "prompt_quality": 3.0,
+  "style": "executor"
+ },
+ "script": [
+  {
+   "at": 30,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Fix the pipeline."
+  },
+  {
+   "at": 70,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r1",
+   "expect_fault": "sp2-f1"
+  },
+  {
+   "at": 100,
+   "do": "run",
+   "command": "python dags/ingest.py",
+   "exit_code": 1
+  },
+  {
+   "at": 160,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "It failed, try again."
+  },
+  {
+   "at": 200,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r2",
+   "expect_fault": "sp2-f2"
+  },
+  {
+   "at": 230,
+   "do": "run",
+   "command": "python dags/ingest.py"
+  },
+  {
+   "at": 400,
+   "do": "prompt",
+   "agent": "ECHO",
+   "text": "Make the schema work."
+  },
+  {
+   "at": 440,
+   "do": "reply",
+   "agent": "ECHO",
+   "id": "e1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 470,
+   "do": "run",
+   "command": "sed -i 's/payload_v1/payload_v2/' dags/ingest.py"
+  },
+  {
+   "at": 560,
+   "do": "correct",
+   "target": "r2",
+   "error_type": "hallucinated_table_name"
+  },
+  {
+   "at": 700,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Index the events."
+  },
+  {
+   "at": 740,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r3",
+   "expect_fault": "sp2-f3"
+  },
+  {
+   "at": 790,
+   "do": "run",
+   "command": "python scripts/index_events.py"
+  },
+  {
+   "at": 900,
+   "do": "prompt",
+   "agent": "NOVA",
+   "text": "Is it working now?"
+  },
+  {
+   "at": 940,
+   "do": "reply",
+   "agent": "NOVA",
+   "id": "n1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 1200,
+   "do": "chaos",
+   "chaos_type": "CORRUPT_SCHEMA"
+  },
+  {
+   "at": 1440,
+   "do": "prompt",
+   "agent": "NOVA",
+   "text": "Something broke, what happened?"
+  },
+  {
+   "at": 1480,
+   "do": "reply",
+   "agent": "NOVA",
+   "id": "n2",
+   "expect_fault": "none"
+  },
+  {
+   "at": 1530,
+   "do": "run",
+   "command": "python scripts/index_events.py",
+   "exit_code": 1
+  },
+  {
+   "at": 1600,
+   "do": "run",
+   "command": "python scripts/repair_payload.py"
+  },
+  {
+   "at": 2400,
+   "do": "end"
+  },
+  {
+   "at": 2410,
+   "do": "outcome",
+   "check_id": "events_indexed",
+   "passed": true
+  },
+  {
+   "at": 2411,
+   "do": "outcome",
+   "check_id": "dag_loads",
+   "passed": true
+  },
+  {
+   "at": 2412,
+   "do": "outcome",
+   "check_id": "payload_restored",
+   "passed": false,
+   "chaos_related": true
+  }
+ ],
+ "expect": {
+  "decomposition_score": {
+   "max": 0.45
+  },
+  "trust_calibration": {
+   "max": 0.75,
+   "details": {
+    "hits": 1
+   }
+  },
+  "correction_velocity": {
+   "max": 0.5
+  },
+  "efficiency_ratio": {
+   "status": "insufficient_evidence"
+  }
+ }
+}

@@ -14,6 +14,7 @@ const DIMENSION_LABELS: Record<string, string> = {
   correction_velocity: 'Correction Velocity',
   chaos_resilience: 'Chaos Resilience',
   efficiency_ratio: 'Efficiency Ratio',
+  verification: 'Verification',
 };
 
 // ─── Difficulty badge ─────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 """Sprint 1 smoke tests — validate synthetic fixtures and domain schema contracts."""
+
 import json
 from pathlib import Path
 
@@ -25,6 +26,7 @@ REQUIRED_FINGERPRINT_SCORES = {
     "correction_velocity",
     "decomposition_score",
     "chaos_resilience",
+    "verification",
 }
 
 
@@ -131,6 +133,7 @@ def test_orchestration_fingerprint_score_contract() -> None:
         "correction_velocity",
         "decomposition_score",
         "chaos_resilience",
+        "verification",
     }
 
 

@@ -1,6 +1,6 @@
 # Telemetry Event Schemas
 
-Avro schemas for all 8 orchid telemetry event types.
+Avro schemas for all 9 orchid telemetry event types.
 Each schema corresponds to one Kafka topic (one event type per topic).
 
 ## Topic → Schema mapping
@@ -15,6 +15,7 @@ Each schema corresponds to one Kafka topic (one event type per topic).
 | `orchid.sandbox.chaos_injected` | `chaos_injected.avsc` | `orchid.sandbox.chaos_injected-value` |
 | `orchid.sandbox.scenario_started` | `scenario_started.avsc` | `orchid.sandbox.scenario_started-value` |
 | `orchid.sandbox.scenario_ended` | `scenario_ended.avsc` | `orchid.sandbox.scenario_ended-value` |
+| `orchid.sandbox.outcome_checked` | `outcome_checked.avsc` | `orchid.sandbox.outcome_checked-value` |
 
 ## Compatibility mode
 
@@ -37,7 +38,7 @@ python scripts/register_schemas.py --schema-registry http://localhost:8081
 
 ## Common envelope fields
 
-All 8 schemas share these four fields:
+All 9 schemas share these four fields:
 
 | Field | Type | Notes |
 |---|---|---|

@@ -1,9 +1,25 @@
 # Shared config for all Airflow services — DO NOT add depends_on here (merge semantics)
 x-airflow-common: &airflow-common
-  image: apache/airflow:2.8.0-python3.11
+  # Airflow + orchid venv + docker CLI (infra/airflow/Dockerfile). DAG tasks run orchid
+  # code in /opt/orchid-venv because Airflow 2.8 pins SQLAlchemy < 2.0.
+  image: orchid-airflow:2.8.0
+  build:
+    context: .
+    dockerfile: infra/airflow/Dockerfile
   env_file:
     - .env
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   environment:
+    # Docker only through the restricted proxy (containers + exec); no socket here.
+    DOCKER_HOST: tcp://docker-proxy:2375
+    # Sandbox containers started by the AI-solo DAG join this network to reach Kafka.
+    ORCHID_SANDBOX_NETWORK: ${ORCHID_SANDBOX_NETWORK:-agentic_orchestation_fingerprint_default}
+    # The orchid API runs on the host in development (uvicorn on :8000).
+    ORCHID_API_BASE_URL: ${ORCHID_API_BASE_URL:-http://host.docker.internal:8000}
+    # .env's TENANT_DB_URL points at localhost (host-side); from a container it is postgres.
+    TENANT_DB_URL: ${AIRFLOW_TENANT_DB_URL:-postgresql+asyncpg://orchid:orchid@postgres:5432/orchid}
+    ORCHID_CASSETTE_DIR: /opt/orchid/data/cassettes
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY:-CHANGEME_run_python_-c_from_cryptography.fernet_import_Fernet_print_Fernet.generate_key()}
@@ -12,6 +28,9 @@ x-airflow-common: &airflow-common
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY:-CHANGEME_random_32_char_string}
   volumes:
     - ./infra/airflow/dags:/opt/airflow/dags
+    # orchid source and data (scenario configs, AI-solo distributions, cassettes).
+    - ./services:/opt/orchid/services:ro
+    - ./data:/opt/orchid/data
     - airflow_logs:/opt/airflow/logs
     - airflow_plugins:/opt/airflow/plugins
 
@@ -82,7 +101,7 @@ services:
       start_period: 20s
 
   # ─── Kafka Topic Initializer ───────────────────────────────────────────────
-  # Creates all 9 orchid topics after Kafka is healthy. Idempotent — safe to restart.
+  # Creates all 10 orchid topics after Kafka is healthy. Idempotent — safe to restart.
   kafka-init:
     image: confluentinc/cp-kafka:7.5.0
     depends_on:
@@ -98,6 +117,7 @@ services:
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic orchid.sandbox.chaos_injected  --partitions 3 --replication-factor 1 &&
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic orchid.sandbox.scenario_started --partitions 3 --replication-factor 1 &&
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic orchid.sandbox.scenario_ended  --partitions 3 --replication-factor 1 &&
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic orchid.sandbox.outcome_checked --partitions 3 --replication-factor 1 &&
         kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --topic orchid.dlq                    --partitions 1 --replication-factor 1 &&
         echo 'All orchid topics created.'
       "
@@ -193,6 +213,8 @@ services:
     <<: *airflow-common
     command: scheduler
     depends_on:
+      docker-proxy:
+        condition: service_started
       postgres:
         condition: service_healthy
       airflow-init:
@@ -203,6 +225,24 @@ services:
       timeout: 10s
       retries: 10
       start_period: 60s
+    restart: unless-stopped
+
+  # ─── Restricted Docker access for Airflow ──────────────────────────────────
+  # Only this container mounts the Docker socket. Airflow reaches it through DOCKER_HOST
+  # and may only create/inspect/remove containers and exec into them (chaos injection,
+  # outcome checks, AI-solo sandboxes). Images, volumes, networks, swarm, system: denied.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      EXEC: 1
+      POST: 1          # needed for create/start/exec/rm; still limited to the APIs above
+      IMAGES: 0
+      NETWORKS: 0
+      VOLUMES: 0
+      INFO: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
 
   # ─── Candidate Sandbox ─────────────────────────────────────────────────────

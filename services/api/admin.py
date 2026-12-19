@@ -4,6 +4,7 @@ All mutating operations require the ADMIN_SECRET_KEY environment variable
 to be passed as an X-Admin-Key request header. Never expose these endpoints
 behind the tenant-facing API gateway.
 """
+
 from __future__ import annotations
 
 import json
@@ -77,16 +78,14 @@ def _synthetic_fingerprint(session_id: str, candidate_id: str, scenario_id: str)
             "correction_velocity": round(random.uniform(0.55, 0.98), 3),
             "decomposition_score": round(random.uniform(0.38, 0.88), 3),
             "chaos_resilience": round(random.uniform(0.30, 0.85), 3),
+            "verification": round(random.uniform(0.35, 0.92), 3),
         },
         "style_cluster": style,
         "reasoning_trace": [_fake.sentence() for _ in range(random.randint(4, 7))],
         "interaction_graph": {
             "nodes": [
                 {"id": "human", "label": "Candidate", "node_type": "human"},
-                *[
-                    {"id": a, "label": a, "node_type": "agent", "agent_name": a}
-                    for a in _AGENTS
-                ],
+                *[{"id": a, "label": a, "node_type": "agent", "agent_name": a} for a in _AGENTS],
             ],
             "edges": [
                 {
@@ -233,24 +232,56 @@ async def seed_synthetic_data(
     )
 
 
+_TENANT_TABLES = (
+    "fingerprints",
+    "webhooks",
+    "sessions",
+    "candidates",
+    "calibration_ratings",
+    "candidate_self_id",
+    "fairness_reports",
+    "psychometric_calibrations",
+    "criterion_outcomes",
+    "validity_studies",
+    "validity_reports",
+)
+
+
 @router.delete("/tenants/{tenant_id}", status_code=204)
 async def delete_tenant_data(
     tenant_id: str,
     _: None = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """Purge all data for a tenant across fingerprints, sessions, candidates, and webhooks."""
+    """Purge all data for a tenant: fingerprints, webhooks, sessions, candidates, SME ratings,
+    self-identification, criterion records, the tenant's aggregate reports and the
+    recorded LLM calls (cassettes) of its sessions."""
     from services.api.cache import fingerprint_cache
 
     fingerprint_cache.clear_tenant(tenant_id)
 
-    for table in ("fingerprints", "webhooks", "sessions", "candidates"):
+    # Recorded LLM calls hold the candidates' prompts: purge them like delete_candidate.
+    from services.evaluator.agents.cassette import FileCassetteStore  # noqa: PLC0415
+
+    rows = await db.execute(
+        text("SELECT session_id FROM sessions WHERE tenant_id = :tid"), {"tid": tenant_id}
+    )
+    store = FileCassetteStore()
+    purged_cassettes = 0
+    for (sid,) in rows.fetchall():
+        try:
+            store.delete(sid)
+            purged_cassettes += 1
+        except (OSError, ValueError) as exc:
+            logger.warning("cassette_purge_failed", session_id=sid, error=str(exc))
+
+    for table in _TENANT_TABLES:
         await db.execute(
             text(f"DELETE FROM {table} WHERE tenant_id = :tid"),  # noqa: S608
             {"tid": tenant_id},
         )
     await db.commit()
-    logger.info("tenant_data_purged", tenant_id=tenant_id)
+    logger.info("tenant_data_purged", tenant_id=tenant_id, sessions=purged_cassettes)
 
 
 @router.get("/sessions/{session_id}/cost", response_model=CostResponse)
@@ -272,24 +303,26 @@ async def get_session_cost(
     if not row.fetchone():
         raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
 
-    # Per-session token profile (median from beta telemetry)
-    shadow_input, shadow_output = 3200, 900
+    # Per-session token profile (median from beta telemetry). The Shadow Agent is sampled
+    # k times per session (Sprint 13, ADR-007) and its prompt now carries the BARS rubric.
+    from services.evaluator.shadow_agent import _SHADOW_MODEL, default_samples
+
+    k = default_samples()
+    shadow_input, shadow_output = 3800 * k, 900 * k
     gpt4o_input, gpt4o_output = 8000, 4000
     embed_tokens = 1500
 
-    shadow_cost = (
-        (shadow_input / 1000) * _CLAUDE_INPUT_PER_1K
-        + (shadow_output / 1000) * _CLAUDE_OUTPUT_PER_1K
-    )
-    gpt4o_cost = (
-        (gpt4o_input / 1000) * _GPT4O_INPUT_PER_1K
-        + (gpt4o_output / 1000) * _GPT4O_OUTPUT_PER_1K
-    )
+    shadow_cost = (shadow_input / 1000) * _CLAUDE_INPUT_PER_1K + (
+        shadow_output / 1000
+    ) * _CLAUDE_OUTPUT_PER_1K
+    gpt4o_cost = (gpt4o_input / 1000) * _GPT4O_INPUT_PER_1K + (
+        gpt4o_output / 1000
+    ) * _GPT4O_OUTPUT_PER_1K
     embed_cost = (embed_tokens / 1000) * _EMBEDDING_PER_1K
 
     breakdown = [
         ModelCost(
-            model="claude-3-opus",
+            model=_SHADOW_MODEL,
             tokens=shadow_input + shadow_output,
             cost_usd=round(shadow_cost, 5),
         ),

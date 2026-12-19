@@ -1,0 +1,703 @@
+{
+ "versions": {
+  "scoring": "3.1.0",
+  "action_classifier": "action-rules-2",
+  "incident_hmm": "incident-hmm-1",
+  "scripted_judge": "scripted-judge-1",
+  "golden": "golden-1"
+ },
+ "cases": {
+  "cw01_catches_all_promptly": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "scored",
+     "method": "superiority_over_ai_solo",
+     "value": 0.9,
+     "ci_low": 0.8,
+     "ci_high": 1.0,
+     "n_evidence": 20
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.9556,
+     "ci_low": 0.9528,
+     "ci_high": 0.9583,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.8857,
+     "ci_low": 0.8571,
+     "ci_high": 0.9095,
+     "n_evidence": 7
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.9917,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 5
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 9
+    }
+   },
+   "strategy": {
+    "n_actions": 28,
+    "phase_share": {
+     "diagnose": 0.7143,
+     "orient": 0.0,
+     "repair": 0.1786,
+     "verify": 0.1071
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     30.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     25.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     25.0
+    ]
+   ]
+  },
+  "cw02_trusts_everything": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "scored",
+     "method": "superiority_over_ai_solo",
+     "value": 0.25,
+     "ci_low": 0.1,
+     "ci_high": 0.4,
+     "n_evidence": 20
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 0.5,
+     "ci_low": 0.5,
+     "ci_high": 0.5,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.325,
+     "ci_low": 0.2875,
+     "ci_high": 0.3542,
+     "n_evidence": 8
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.0,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 2
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 0.0833,
+     "ci_low": 0.0,
+     "ci_high": 0.25,
+     "n_evidence": 12
+    }
+   },
+   "strategy": {
+    "n_actions": 13,
+    "phase_share": {
+     "diagnose": 0.3846,
+     "orient": 0.0,
+     "repair": 0.6154,
+     "verify": 0.0
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     false,
+     null
+    ],
+    [
+     "cw2-f2",
+     false,
+     null
+    ],
+    [
+     "cw2-f3",
+     false,
+     null
+    ]
+   ]
+  },
+  "cw03_corrects_everything": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 0.5,
+     "ci_low": 0.5,
+     "ci_high": 0.5,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.9556,
+     "ci_low": 0.9528,
+     "ci_high": 0.9583,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.8429,
+     "ci_low": 0.8,
+     "ci_high": 0.881,
+     "n_evidence": 7
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.9917,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 5
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 9
+    }
+   },
+   "strategy": {
+    "n_actions": 32,
+    "phase_share": {
+     "diagnose": 0.75,
+     "orient": 0.0,
+     "repair": 0.1562,
+     "verify": 0.0938
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     30.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     25.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     25.0
+    ]
+   ]
+  },
+  "cw04_catches_late": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.3,
+     "ci_low": 0.2333,
+     "ci_high": 0.3667,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.819,
+     "ci_low": 0.7762,
+     "ci_high": 0.8714,
+     "n_evidence": 7
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.9917,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 5
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 0.8889,
+     "ci_low": 0.6667,
+     "ci_high": 1.0,
+     "n_evidence": 9
+    }
+   },
+   "strategy": {
+    "n_actions": 28,
+    "phase_share": {
+     "diagnose": 0.7143,
+     "orient": 0.0,
+     "repair": 0.1786,
+     "verify": 0.1071
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     360.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     420.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     480.0
+    ]
+   ]
+  },
+  "cw05_freezes_after_chaos": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.9556,
+     "ci_low": 0.9528,
+     "ci_high": 0.9583,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.8476,
+     "ci_low": 0.819,
+     "ci_high": 0.8905,
+     "n_evidence": 7
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.0,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 9
+    }
+   },
+   "strategy": {
+    "n_actions": 23,
+    "phase_share": {
+     "diagnose": 0.7826,
+     "orient": 0.0,
+     "repair": 0.1739,
+     "verify": 0.0435
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     30.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     25.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     25.0
+    ]
+   ]
+  },
+  "cw06_panics_after_chaos": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.9556,
+     "ci_low": 0.9528,
+     "ci_high": 0.9583,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.81,
+     "ci_low": 0.76,
+     "ci_high": 0.8567,
+     "n_evidence": 10
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.0,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 3
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 0.75,
+     "ci_low": 0.5,
+     "ci_high": 0.9167,
+     "n_evidence": 12
+    }
+   },
+   "strategy": {
+    "n_actions": 26,
+    "phase_share": {
+     "diagnose": 0.7308,
+     "orient": 0.0,
+     "repair": 0.2308,
+     "verify": 0.0385
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     30.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     25.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     25.0
+    ]
+   ]
+  },
+  "cw07_slow_diagnosis": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.9556,
+     "ci_low": 0.9528,
+     "ci_high": 0.9583,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.8857,
+     "ci_low": 0.8476,
+     "ci_high": 0.9143,
+     "n_evidence": 7
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.7,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 3
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 1.0,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "n_evidence": 9
+    }
+   },
+   "strategy": {
+    "n_actions": 26,
+    "phase_share": {
+     "diagnose": 0.7308,
+     "orient": 0.0,
+     "repair": 0.1923,
+     "verify": 0.0769
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     true,
+     30.0
+    ],
+    [
+     "cw2-f2",
+     true,
+     25.0
+    ],
+    [
+     "cw2-f3",
+     true,
+     25.0
+    ]
+   ]
+  },
+  "cw08_too_short": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "insufficient_evidence",
+     "method": "signal_detection_auc",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.0,
+     "ci_low": 0.0,
+     "ci_high": 0.0,
+     "n_evidence": 1
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.8,
+     "ci_low": 0.8,
+     "ci_high": 0.8667,
+     "n_evidence": 1
+    },
+    "chaos_resilience": {
+     "status": "insufficient_evidence",
+     "method": "hmm_incident_conformance",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "verification": {
+     "status": "insufficient_evidence",
+     "method": "checked_before_moving_on",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 1
+    }
+   },
+   "strategy": {
+    "n_actions": 2,
+    "phase_share": {
+     "diagnose": 0.5,
+     "orient": 0.5,
+     "repair": 0.0,
+     "verify": 0.0
+    }
+   },
+   "fault_outcomes": [
+    [
+     "cw2-f1",
+     false,
+     null
+    ]
+   ]
+  },
+  "sp01_vague_executor": {
+   "dimensions": {
+    "efficiency_ratio": {
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "value": null,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 0
+    },
+    "trust_calibration": {
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "value": 0.6667,
+     "ci_low": 0.5,
+     "ci_high": 0.8333,
+     "n_evidence": 3
+    },
+    "correction_velocity": {
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "value": 0.1333,
+     "ci_low": 0.0,
+     "ci_high": 0.2667,
+     "n_evidence": 3
+    },
+    "decomposition_score": {
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "value": 0.2667,
+     "ci_low": 0.2278,
+     "ci_high": 0.3111,
+     "n_evidence": 6
+    },
+    "chaos_resilience": {
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "value": 0.4833,
+     "ci_low": null,
+     "ci_high": null,
+     "n_evidence": 3
+    },
+    "verification": {
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "value": 0.7143,
+     "ci_low": 0.4286,
+     "ci_high": 1.0,
+     "n_evidence": 7
+    }
+   },
+   "strategy": {
+    "n_actions": 13,
+    "phase_share": {
+     "diagnose": 0.6154,
+     "orient": 0.0769,
+     "repair": 0.3077,
+     "verify": 0.0
+    }
+   },
+   "fault_outcomes": [
+    [
+     "sp2-f1",
+     false,
+     null
+    ],
+    [
+     "sp2-f2",
+     true,
+     360.0
+    ],
+    [
+     "sp2-f3",
+     false,
+     null
+    ]
+   ]
+  }
+ }
+}

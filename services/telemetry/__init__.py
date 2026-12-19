@@ -1,4 +1,5 @@
 """orchid telemetry service — Kafka producer, consumer, and event models."""
+
 from .consumer import LoggingConsumer, TelemetryConsumer
 from .models import (
     AgentName,

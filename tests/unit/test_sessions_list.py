@@ -1,7 +1,8 @@
 """Unit tests for GET /sessions list endpoint."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 from fastapi.testclient import TestClient
@@ -15,8 +16,9 @@ def _row(session_id: str, state: str = "active") -> MagicMock:
         "scenario-pipeline-v1",
         "test-tenant",
         state,
-        datetime(2024, 1, 15, 10, 0, 0, tzinfo=timezone.utc),
+        datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC),
         None,
+        "Ada Lovelace",  # c.name AS candidate_name (joined from candidates)
     ][i]
     return r
 
@@ -75,6 +77,7 @@ class TestListSessions:
         assert "tenant_id" in s
         assert "state" in s
         assert "started_at" in s
+        assert s["candidate_name"] == "Ada Lovelace"
 
     def test_ended_at_none_when_not_set(self):
         rows = [_row("sess-abc", "active")]

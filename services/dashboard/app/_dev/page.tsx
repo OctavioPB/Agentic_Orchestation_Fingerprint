@@ -23,6 +23,7 @@ const SCORES: Scores = {
   correction_velocity: 0.91,
   decomposition_score: 0.68,
   chaos_resilience: 0.54,
+  verification: 0.72,
 };
 
 const GRAPH: InteractionGraphData = {

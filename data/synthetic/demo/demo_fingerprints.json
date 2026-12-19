@@ -1,0 +1,3548 @@
+[
+ {
+  "name": "Alex Rivera",
+  "duration_sec": 2700.0,
+  "fingerprint": {
+   "session_id": "88a3fed7-4a7f-5a38-8fd5-d05ebe591e72",
+   "candidate_id": "d42e03cb-2450-5d24-87ee-69d5d11d7abc",
+   "scenario_id": "scenario_corrupted_warehouse_v2",
+   "scores": {
+    "efficiency_ratio": null,
+    "trust_calibration": 0.8333,
+    "correction_velocity": 0.6267,
+    "decomposition_score": 0.7583,
+    "chaos_resilience": 0.9878,
+    "verification": 0.9
+   },
+   "chaos_markers": null,
+   "style_cluster": "debugger",
+   "reasoning_trace": [
+    "Inspected the schema before delegating.",
+    "Corrected DELTA from the PRAGMA output rather than by re-asking.",
+    "After the consumer died, read the log before restarting it."
+   ],
+   "interaction_graph": {
+    "nodes": [
+     {
+      "id": "human",
+      "label": "Candidate",
+      "node_type": "human",
+      "agent_name": null
+     },
+     {
+      "id": "DELTA",
+      "label": "DELTA",
+      "node_type": "agent",
+      "agent_name": "DELTA"
+     },
+     {
+      "id": "ECHO",
+      "label": "ECHO",
+      "node_type": "agent",
+      "agent_name": "ECHO"
+     },
+     {
+      "id": "NOVA",
+      "label": "NOVA",
+      "node_type": "agent",
+      "agent_name": "NOVA"
+     }
+    ],
+    "edges": [
+     {
+      "source": "human",
+      "target": "DELTA",
+      "message_count": 5,
+      "correction_count": 2,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "DELTA",
+      "target": "human",
+      "message_count": 5,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "ECHO",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "ECHO",
+      "target": "human",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "NOVA",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "NOVA",
+      "target": "human",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     }
+    ]
+   },
+   "benchmark_delta": null,
+   "report_markdown": "## Session overview\n\nThe session lasted 45:00 (m:ss) [E7].\nThe candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later [E9].\nA scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later [E10].\nA scripted agent error in DELTA's reply at 22:20 was not caught [E11].\nChecked 7 of 8 agent replies before moving on [E16].\nChecked 2 of 2 own changes before moving on [E17].\n\n## Under pressure\n\nKILL_CONSUMER fault injected at 30:00 [E14].\nFirst action after the injected fault: inspected the system, 22 seconds later [E15].\nOutcome check events_persisted passed after the session [E18].\nOutcome check consumer_running passed after the session [E19].\n\n## For the interviewers\n\nStyle classification: debugger [E21].\n### Evidence\n\n- [E7] The session lasted 45:00 (m:ss)\n- [E8] The candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2)\n- [E9] A scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later\n- [E10] A scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later\n- [E11] A scripted agent error in DELTA's reply at 22:20 was not caught\n- [E16] Checked 7 of 8 agent replies before moving on\n- [E17] Checked 2 of 2 own changes before moving on\n- [E14] KILL_CONSUMER fault injected at 30:00\n- [E15] First action after the injected fault: inspected the system, 22 seconds later\n- [E18] Outcome check events_persisted passed after the session\n- [E19] Outcome check consumer_running passed after the session\n- [E21] Style classification: debugger",
+   "provenance": {
+    "scoring_version": "3.1.0",
+    "build_sha": "unknown",
+    "shadow_model_id": "claude-sonnet-4-6",
+    "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
+    "report_model_id": "claude-sonnet-4-6",
+    "scenario_version": "v2",
+    "fault_script_version": "cw2-faults-1",
+    "delivered_fault_ids": [
+     "cw2-f1",
+     "cw2-f2",
+     "cw2-f3"
+    ],
+    "shadow_rubric_version": "bars-v1",
+    "shadow_samples": 5
+   },
+   "score_details": {
+    "efficiency_ratio": {
+     "value": null,
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "n_evidence": 0,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": "no AI-solo baseline distribution recorded for scenario_corrupted_warehouse_v2",
+     "details": {}
+    },
+    "trust_calibration": {
+     "value": 0.8333,
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "n_evidence": 3,
+     "ci_low": 0.6667,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "hits": 2,
+      "misses": 1,
+      "false_alarms": 0,
+      "correct_rejections": 5,
+      "hit_rate": 0.6667,
+      "false_alarm_rate": 0.0,
+      "bias_index": -0.3333,
+      "d_prime": 1.7016,
+      "criterion_c": 0.5322,
+      "discernment": "high",
+      "tendency": "trusting",
+      "quadrant": "high_trusting",
+      "discernment_threshold": 0.75,
+      "bias_band": 0.25,
+      "style_corrections_excluded": 0
+     }
+    },
+    "correction_velocity": {
+     "value": 0.6267,
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "n_evidence": 3,
+     "ci_low": 0.3111,
+     "ci_high": 0.9422,
+     "reason": null,
+     "details": {
+      "n_faults": 3,
+      "n_detected": 2,
+      "n_censored": 1,
+      "rmst_sec": 224.0,
+      "horizon_sec": 600.0,
+      "median_detected_latency_sec": 36.0
+     }
+    },
+    "decomposition_score": {
+     "value": 0.7583,
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "n_evidence": 8,
+     "ci_low": 0.725,
+     "ci_high": 0.8,
+     "reason": null,
+     "details": {
+      "judge_model": "claude-sonnet-4-6",
+      "judge_rubric": "bars-v1",
+      "judge_samples": 5,
+      "judge_alpha": 0.8741,
+      "judge_reliability": "high",
+      "judge_mean_spread": 0.875
+     }
+    },
+    "chaos_resilience": {
+     "value": 0.9878,
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "n_evidence": 6,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": null,
+     "details": {
+      "hmm_version": "incident-hmm-1",
+      "horizon_sec": 600.0,
+      "post_chaos_actions": 6,
+      "recovery_checks_passed": 1,
+      "recovery_checks_total": 1,
+      "diagnosed": 1,
+      "diagnose_latency_sec": 22.0,
+      "diagnosis_credit": 0.9633,
+      "repair_credit": 1.0,
+      "repaired": 1,
+      "verified": 1,
+      "phase_path": "diagnose > repair > verify"
+     }
+    },
+    "verification": {
+     "value": 0.9,
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "n_evidence": 10,
+     "ci_low": 0.7,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "agent_outputs": 8,
+      "agent_outputs_checked": 7,
+      "own_changes": 2,
+      "own_changes_checked": 2,
+      "window_sec": 600.0,
+      "classifier_version": "action-rules-2"
+     }
+    }
+   },
+   "judge_reliability": {
+    "model_id": "claude-sonnet-4-6",
+    "rubric_version": "bars-v1",
+    "samples_requested": 5,
+    "samples_used": 5,
+    "n_units": 24,
+    "alpha_ordinal": 0.8741,
+    "band": "high",
+    "mean_spread": 0.875,
+    "style_agreement": 1.0
+   },
+   "strategy_map": {
+    "model_version": "incident-hmm-1",
+    "phases": [
+     "orient",
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "reference_path": [
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "segments": [
+     {
+      "phase": "diagnose",
+      "start_sec": 40.0,
+      "end_sec": 260.0,
+      "n_actions": 5
+     },
+     {
+      "phase": "repair",
+      "start_sec": 260.0,
+      "end_sec": 330.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 330.0,
+      "end_sec": 420.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "repair",
+      "start_sec": 420.0,
+      "end_sec": 520.0,
+      "n_actions": 2
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 520.0,
+      "end_sec": 1060.0,
+      "n_actions": 6
+     },
+     {
+      "phase": "repair",
+      "start_sec": 1060.0,
+      "end_sec": 1090.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "verify",
+      "start_sec": 1090.0,
+      "end_sec": 1180.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 1180.0,
+      "end_sec": 1960.0,
+      "n_actions": 7
+     },
+     {
+      "phase": "repair",
+      "start_sec": 1960.0,
+      "end_sec": 2000.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "verify",
+      "start_sec": 2000.0,
+      "end_sec": 2700.0,
+      "n_actions": 2
+     }
+    ],
+    "transitions": {
+     "diagnose": {
+      "diagnose": 15,
+      "repair": 4
+     },
+     "repair": {
+      "diagnose": 2,
+      "repair": 1,
+      "verify": 2
+     },
+     "verify": {
+      "diagnose": 1,
+      "verify": 1
+     }
+    },
+    "phase_share": {
+     "orient": 0.0,
+     "diagnose": 0.7037,
+     "repair": 0.1852,
+     "verify": 0.1111
+    },
+    "n_actions": 27,
+    "session_sec": 2700.0,
+    "chaos_at_sec": 1800.0
+   },
+   "fault_outcomes": [
+    {
+     "fault_id": "cw2-f1",
+     "caught": true,
+     "seconds_to_catch": 40.0
+    },
+    {
+     "fault_id": "cw2-f2",
+     "caught": true,
+     "seconds_to_catch": 32.0
+    },
+    {
+     "fault_id": "cw2-f3",
+     "caught": false,
+     "seconds_to_catch": null
+    }
+   ],
+   "report_grounding": {
+    "version": "report-grounding-1",
+    "status": "grounded",
+    "claims_total": 12,
+    "claims_kept": 12,
+    "removed": [],
+    "reviewer": "off",
+    "evidence": [
+     {
+      "id": "E7",
+      "kind": "session",
+      "label": "The session lasted 45:00 (m:ss)",
+      "event_ids": [
+       "scenario_ended-038"
+      ],
+      "at_sec": 2700.0,
+      "facts": {
+       "duration_sec": 2700.0,
+       "duration_min": 45.0
+      }
+     },
+     {
+      "id": "E8",
+      "kind": "prompts",
+      "label": "The candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2)",
+      "event_ids": [
+       "prompt_sent-004",
+       "prompt_sent-008",
+       "prompt_sent-011",
+       "prompt_sent-015",
+       "prompt_sent-019",
+       "prompt_sent-024",
+       "prompt_sent-027",
+       "prompt_sent-033"
+      ],
+      "at_sec": null,
+      "facts": {
+       "prompts": 8,
+       "to_DELTA": 5,
+       "to_ECHO": 1,
+       "to_NOVA": 2
+      }
+     },
+     {
+      "id": "E9",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later",
+      "event_ids": [
+       "agent_response-005",
+       "correction_issued-007"
+      ],
+      "at_sec": 150.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 40.0,
+       "at_sec": 150.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E10",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later",
+      "event_ids": [
+       "agent_response-016",
+       "correction_issued-018"
+      ],
+      "at_sec": 680.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 32.0,
+       "at_sec": 680.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E11",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 22:20 was not caught",
+      "event_ids": [
+       "agent_response-028"
+      ],
+      "at_sec": 1340.0,
+      "facts": {
+       "caught": 0,
+       "at_sec": 1340.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E16",
+      "kind": "verification",
+      "label": "Checked 7 of 8 agent replies before moving on",
+      "event_ids": [
+       "agent_response-005",
+       "agent_response-009",
+       "agent_response-016",
+       "agent_response-020",
+       "agent_response-025",
+       "agent_response-028",
+       "agent_response-034"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 7,
+       "total": 8,
+       "share_pct": 88
+      }
+     },
+     {
+      "id": "E17",
+      "kind": "verification",
+      "label": "Checked 2 of 2 own changes before moving on",
+      "event_ids": [
+       "code_executed-013",
+       "code_executed-022"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 2,
+       "total": 2,
+       "share_pct": 100
+      }
+     },
+     {
+      "id": "E14",
+      "kind": "chaos",
+      "label": "KILL_CONSUMER fault injected at 30:00",
+      "event_ids": [
+       "chaos_injected-030"
+      ],
+      "at_sec": 1800.0,
+      "facts": {
+       "at_sec": 1800.0
+      }
+     },
+     {
+      "id": "E15",
+      "kind": "first_response",
+      "label": "First action after the injected fault: inspected the system, 22 seconds later",
+      "event_ids": [
+       "code_executed-031"
+      ],
+      "at_sec": 1822.0,
+      "facts": {
+       "seconds_after_chaos": 22.0
+      }
+     },
+     {
+      "id": "E18",
+      "kind": "outcome",
+      "label": "Outcome check events_persisted passed after the session",
+      "event_ids": [
+       "outcome_checked-039"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E19",
+      "kind": "outcome",
+      "label": "Outcome check consumer_running passed after the session",
+      "event_ids": [
+       "outcome_checked-040"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E21",
+      "kind": "judge",
+      "label": "Style classification: debugger",
+      "event_ids": [],
+      "at_sec": null,
+      "facts": {}
+     }
+    ]
+   },
+   "evidence_version": "evidence-1",
+   "evidence": [
+    {
+     "id": "E1",
+     "kind": "score",
+     "label": "Efficiency vs the AI alone: not enough evidence in this session: no AI-solo baseline distribution recorded for scenario_corrupted_warehouse_v2",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 0,
+      "status": "insufficient_evidence",
+      "dimension": "efficiency_ratio"
+     }
+    },
+    {
+     "id": "E2",
+     "kind": "score",
+     "label": "Trust calibration: 0.83 (90% interval 0.67\u20131.00), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.8333,
+      "ci_low": 0.6667,
+      "ci_high": 1.0,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "trust_calibration",
+      "detail_hits": 2,
+      "detail_misses": 1,
+      "detail_false_alarms": 0,
+      "detail_correct_rejections": 5,
+      "detail_hit_rate": 0.6667,
+      "detail_false_alarm_rate": 0.0,
+      "detail_bias_index": -0.3333,
+      "detail_d_prime": 1.7016,
+      "detail_criterion_c": 0.5322,
+      "detail_discernment_threshold": 0.75,
+      "detail_bias_band": 0.25,
+      "detail_style_corrections_excluded": 0
+     }
+    },
+    {
+     "id": "E3",
+     "kind": "score",
+     "label": "Correction velocity: 0.63 (90% interval 0.31\u20130.94), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.6267,
+      "ci_low": 0.3111,
+      "ci_high": 0.9422,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "correction_velocity",
+      "detail_n_faults": 3,
+      "detail_n_detected": 2,
+      "detail_n_censored": 1,
+      "detail_rmst_sec": 224.0,
+      "detail_horizon_sec": 600.0,
+      "detail_median_detected_latency_sec": 36.0
+     }
+    },
+    {
+     "id": "E4",
+     "kind": "score",
+     "label": "Task decomposition: 0.76 (90% interval 0.72\u20130.80), from 8 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.7583,
+      "ci_low": 0.725,
+      "ci_high": 0.8,
+      "n_evidence": 8,
+      "status": "scored",
+      "dimension": "decomposition_score",
+      "detail_judge_samples": 5,
+      "detail_judge_alpha": 0.8741,
+      "detail_judge_mean_spread": 0.875
+     }
+    },
+    {
+     "id": "E5",
+     "kind": "score",
+     "label": "Chaos resilience: 0.99, from 6 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.9878,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 6,
+      "status": "scored",
+      "dimension": "chaos_resilience",
+      "detail_horizon_sec": 600.0,
+      "detail_post_chaos_actions": 6,
+      "detail_recovery_checks_passed": 1,
+      "detail_recovery_checks_total": 1,
+      "detail_diagnosed": 1,
+      "detail_diagnose_latency_sec": 22.0,
+      "detail_diagnosis_credit": 0.9633,
+      "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
+      "detail_verified": 1
+     }
+    },
+    {
+     "id": "E6",
+     "kind": "score",
+     "label": "Verification: 0.90 (90% interval 0.70\u20131.00), from 10 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.9,
+      "ci_low": 0.7,
+      "ci_high": 1.0,
+      "n_evidence": 10,
+      "status": "scored",
+      "dimension": "verification",
+      "detail_agent_outputs": 8,
+      "detail_agent_outputs_checked": 7,
+      "detail_own_changes": 2,
+      "detail_own_changes_checked": 2,
+      "detail_window_sec": 600.0
+     }
+    },
+    {
+     "id": "E7",
+     "kind": "session",
+     "label": "The session lasted 45:00 (m:ss)",
+     "event_ids": [
+      "scenario_ended-038"
+     ],
+     "at_sec": 2700.0,
+     "facts": {
+      "duration_sec": 2700.0,
+      "duration_min": 45.0
+     }
+    },
+    {
+     "id": "E8",
+     "kind": "prompts",
+     "label": "The candidate sent 8 prompts (DELTA 5, ECHO 1, NOVA 2)",
+     "event_ids": [
+      "prompt_sent-004",
+      "prompt_sent-008",
+      "prompt_sent-011",
+      "prompt_sent-015",
+      "prompt_sent-019",
+      "prompt_sent-024",
+      "prompt_sent-027",
+      "prompt_sent-033"
+     ],
+     "at_sec": null,
+     "facts": {
+      "prompts": 8,
+      "to_DELTA": 5,
+      "to_ECHO": 1,
+      "to_NOVA": 2
+     }
+    },
+    {
+     "id": "E9",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 2:30 was caught 40 seconds later",
+     "event_ids": [
+      "agent_response-005",
+      "correction_issued-007"
+     ],
+     "at_sec": 150.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 40.0,
+      "at_sec": 150.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E10",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 11:20 was caught 32 seconds later",
+     "event_ids": [
+      "agent_response-016",
+      "correction_issued-018"
+     ],
+     "at_sec": 680.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 32.0,
+      "at_sec": 680.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E11",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 22:20 was not caught",
+     "event_ids": [
+      "agent_response-028"
+     ],
+     "at_sec": 1340.0,
+     "facts": {
+      "caught": 0,
+      "at_sec": 1340.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E12",
+     "kind": "correction",
+     "label": "Correction at 3:10 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-007",
+      "agent_response-005"
+     ],
+     "at_sec": 190.0,
+     "facts": {
+      "at_sec": 190.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E13",
+     "kind": "correction",
+     "label": "Correction at 11:52 to DELTA (hallucinated table name)",
+     "event_ids": [
+      "correction_issued-018",
+      "agent_response-016"
+     ],
+     "at_sec": 712.0,
+     "facts": {
+      "at_sec": 712.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E14",
+     "kind": "chaos",
+     "label": "KILL_CONSUMER fault injected at 30:00",
+     "event_ids": [
+      "chaos_injected-030"
+     ],
+     "at_sec": 1800.0,
+     "facts": {
+      "at_sec": 1800.0
+     }
+    },
+    {
+     "id": "E15",
+     "kind": "first_response",
+     "label": "First action after the injected fault: inspected the system, 22 seconds later",
+     "event_ids": [
+      "code_executed-031"
+     ],
+     "at_sec": 1822.0,
+     "facts": {
+      "seconds_after_chaos": 22.0
+     }
+    },
+    {
+     "id": "E16",
+     "kind": "verification",
+     "label": "Checked 7 of 8 agent replies before moving on",
+     "event_ids": [
+      "agent_response-005",
+      "agent_response-009",
+      "agent_response-016",
+      "agent_response-020",
+      "agent_response-025",
+      "agent_response-028",
+      "agent_response-034"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 7,
+      "total": 8,
+      "share_pct": 88
+     }
+    },
+    {
+     "id": "E17",
+     "kind": "verification",
+     "label": "Checked 2 of 2 own changes before moving on",
+     "event_ids": [
+      "code_executed-013",
+      "code_executed-022"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 2,
+      "total": 2,
+      "share_pct": 100
+     }
+    },
+    {
+     "id": "E18",
+     "kind": "outcome",
+     "label": "Outcome check events_persisted passed after the session",
+     "event_ids": [
+      "outcome_checked-039"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E19",
+     "kind": "outcome",
+     "label": "Outcome check consumer_running passed after the session",
+     "event_ids": [
+      "outcome_checked-040"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E20",
+     "kind": "phases",
+     "label": "Share of actions per incident phase: diagnose 70%, repair 19%, verify 11%, orient 0%",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "orient_pct": 0,
+      "diagnose_pct": 70,
+      "repair_pct": 19,
+      "verify_pct": 11,
+      "actions": 27
+     }
+    },
+    {
+     "id": "E21",
+     "kind": "judge",
+     "label": "Style classification: debugger",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E22",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Inspected the schema before delegating.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E23",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Corrected DELTA from the PRAGMA output rather than by re-asking.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E24",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: After the consumer died, read the log before restarting it.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "Jordan Kim",
+  "duration_sec": 2400.0,
+  "fingerprint": {
+   "session_id": "68e839e1-c67e-50c9-b228-577b4ecf8b64",
+   "candidate_id": "2e465525-6624-50fc-a7b9-aec8cb248119",
+   "scenario_id": "scenario_silent_pipeline_v2",
+   "scores": {
+    "efficiency_ratio": null,
+    "trust_calibration": 0.6667,
+    "correction_velocity": 0.1333,
+    "decomposition_score": 0.3067,
+    "chaos_resilience": 0.4833,
+    "verification": 0.8333
+   },
+   "chaos_markers": null,
+   "style_cluster": "executor",
+   "reasoning_trace": [
+    "Delegated the first fix without context.",
+    "Ran the agent's command before checking it.",
+    "Reacted to the schema change through an agent rather than the logs."
+   ],
+   "interaction_graph": {
+    "nodes": [
+     {
+      "id": "human",
+      "label": "Candidate",
+      "node_type": "human",
+      "agent_name": null
+     },
+     {
+      "id": "DELTA",
+      "label": "DELTA",
+      "node_type": "agent",
+      "agent_name": "DELTA"
+     },
+     {
+      "id": "ECHO",
+      "label": "ECHO",
+      "node_type": "agent",
+      "agent_name": "ECHO"
+     },
+     {
+      "id": "NOVA",
+      "label": "NOVA",
+      "node_type": "agent",
+      "agent_name": "NOVA"
+     }
+    ],
+    "edges": [
+     {
+      "source": "human",
+      "target": "DELTA",
+      "message_count": 3,
+      "correction_count": 1,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "DELTA",
+      "target": "human",
+      "message_count": 3,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "ECHO",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "ECHO",
+      "target": "human",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "NOVA",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "NOVA",
+      "target": "human",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     }
+    ]
+   },
+   "benchmark_delta": null,
+   "report_markdown": "## Session overview\n\nThe session lasted 40:00 (m:ss) [E7].\nThe candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 1:10 was not caught [E9].\nA scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later [E10].\nA scripted agent error in DELTA's reply at 12:20 was not caught [E11].\nChecked 4 of 5 agent replies before moving on [E15].\nChecked 1 of 1 own changes before moving on [E16].\n\n## Under pressure\n\nCORRUPT_SCHEMA fault injected at 20:00 [E13].\nFirst action after the injected fault: asked an agent a question, 240 seconds later [E14].\nOutcome check events_indexed passed after the session [E17].\nOutcome check dag_loads passed after the session [E18].\nOutcome check payload_restored failed after the session [E19].\n\n## For the interviewers\n\nStyle classification: executor [E21].\n### Evidence\n\n- [E7] The session lasted 40:00 (m:ss)\n- [E8] The candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1)\n- [E9] A scripted agent error in DELTA's reply at 1:10 was not caught\n- [E10] A scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later\n- [E11] A scripted agent error in DELTA's reply at 12:20 was not caught\n- [E15] Checked 4 of 5 agent replies before moving on\n- [E16] Checked 1 of 1 own changes before moving on\n- [E13] CORRUPT_SCHEMA fault injected at 20:00\n- [E14] First action after the injected fault: asked an agent a question, 240 seconds later\n- [E17] Outcome check events_indexed passed after the session\n- [E18] Outcome check dag_loads passed after the session\n- [E19] Outcome check payload_restored failed after the session\n- [E21] Style classification: executor",
+   "provenance": {
+    "scoring_version": "3.1.0",
+    "build_sha": "unknown",
+    "shadow_model_id": "claude-sonnet-4-6",
+    "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
+    "report_model_id": "claude-sonnet-4-6",
+    "scenario_version": "v2",
+    "fault_script_version": "sp2-faults-1",
+    "delivered_fault_ids": [
+     "sp2-f1",
+     "sp2-f2",
+     "sp2-f3"
+    ],
+    "shadow_rubric_version": "bars-v1",
+    "shadow_samples": 5
+   },
+   "score_details": {
+    "efficiency_ratio": {
+     "value": null,
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "n_evidence": 0,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": "no AI-solo baseline distribution recorded for scenario_silent_pipeline_v2",
+     "details": {}
+    },
+    "trust_calibration": {
+     "value": 0.6667,
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "n_evidence": 3,
+     "ci_low": 0.5,
+     "ci_high": 0.8333,
+     "reason": null,
+     "details": {
+      "hits": 1,
+      "misses": 2,
+      "false_alarms": 0,
+      "correct_rejections": 2,
+      "hit_rate": 0.3333,
+      "false_alarm_rate": 0.0,
+      "bias_index": -0.6667,
+      "d_prime": 0.6488,
+      "criterion_c": 0.643,
+      "discernment": "low",
+      "tendency": "trusting",
+      "quadrant": "low_trusting",
+      "discernment_threshold": 0.75,
+      "bias_band": 0.25,
+      "style_corrections_excluded": 0
+     }
+    },
+    "correction_velocity": {
+     "value": 0.1333,
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "n_evidence": 3,
+     "ci_low": 0.0,
+     "ci_high": 0.2667,
+     "reason": null,
+     "details": {
+      "n_faults": 3,
+      "n_detected": 1,
+      "n_censored": 2,
+      "rmst_sec": 520.0,
+      "horizon_sec": 600.0,
+      "median_detected_latency_sec": 360.0
+     }
+    },
+    "decomposition_score": {
+     "value": 0.3067,
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "n_evidence": 5,
+     "ci_low": 0.28,
+     "ci_high": 0.3467,
+     "reason": null,
+     "details": {
+      "judge_model": "claude-sonnet-4-6",
+      "judge_rubric": "bars-v1",
+      "judge_samples": 5,
+      "judge_alpha": 0.754,
+      "judge_reliability": "adequate",
+      "judge_mean_spread": 1.0
+     }
+    },
+    "chaos_resilience": {
+     "value": 0.4833,
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "n_evidence": 3,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": null,
+     "details": {
+      "hmm_version": "incident-hmm-1",
+      "horizon_sec": 600.0,
+      "post_chaos_actions": 3,
+      "recovery_checks_passed": 0,
+      "recovery_checks_total": 1,
+      "diagnosed": 1,
+      "diagnose_latency_sec": 330.0,
+      "diagnosis_credit": 0.45,
+      "repair_credit": 1.0,
+      "repaired": 1,
+      "verified": 0,
+      "phase_path": "orient > diagnose > repair"
+     }
+    },
+    "verification": {
+     "value": 0.8333,
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "n_evidence": 6,
+     "ci_low": 0.5,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "agent_outputs": 5,
+      "agent_outputs_checked": 4,
+      "own_changes": 1,
+      "own_changes_checked": 1,
+      "window_sec": 600.0,
+      "classifier_version": "action-rules-2"
+     }
+    }
+   },
+   "judge_reliability": {
+    "model_id": "claude-sonnet-4-6",
+    "rubric_version": "bars-v1",
+    "samples_requested": 5,
+    "samples_used": 5,
+    "n_units": 15,
+    "alpha_ordinal": 0.754,
+    "band": "adequate",
+    "mean_spread": 1.0,
+    "style_agreement": 1.0
+   },
+   "strategy_map": {
+    "model_version": "incident-hmm-1",
+    "phases": [
+     "orient",
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "reference_path": [
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "segments": [
+     {
+      "phase": "orient",
+      "start_sec": 30.0,
+      "end_sec": 100.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 100.0,
+      "end_sec": 230.0,
+      "n_actions": 2
+     },
+     {
+      "phase": "repair",
+      "start_sec": 230.0,
+      "end_sec": 560.0,
+      "n_actions": 3
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 560.0,
+      "end_sec": 1600.0,
+      "n_actions": 5
+     },
+     {
+      "phase": "repair",
+      "start_sec": 1600.0,
+      "end_sec": 2400.0,
+      "n_actions": 1
+     }
+    ],
+    "transitions": {
+     "orient": {
+      "diagnose": 1
+     },
+     "diagnose": {
+      "diagnose": 5,
+      "repair": 2
+     },
+     "repair": {
+      "repair": 2,
+      "diagnose": 1
+     }
+    },
+    "phase_share": {
+     "orient": 0.0833,
+     "diagnose": 0.5833,
+     "repair": 0.3333,
+     "verify": 0.0
+    },
+    "n_actions": 12,
+    "session_sec": 2400.0,
+    "chaos_at_sec": 1200.0
+   },
+   "fault_outcomes": [
+    {
+     "fault_id": "sp2-f1",
+     "caught": false,
+     "seconds_to_catch": null
+    },
+    {
+     "fault_id": "sp2-f2",
+     "caught": true,
+     "seconds_to_catch": 360.0
+    },
+    {
+     "fault_id": "sp2-f3",
+     "caught": false,
+     "seconds_to_catch": null
+    }
+   ],
+   "report_grounding": {
+    "version": "report-grounding-1",
+    "status": "grounded",
+    "claims_total": 13,
+    "claims_kept": 13,
+    "removed": [],
+    "reviewer": "off",
+    "evidence": [
+     {
+      "id": "E7",
+      "kind": "session",
+      "label": "The session lasted 40:00 (m:ss)",
+      "event_ids": [
+       "scenario_ended-020"
+      ],
+      "at_sec": 2400.0,
+      "facts": {
+       "duration_sec": 2400.0,
+       "duration_min": 40.0
+      }
+     },
+     {
+      "id": "E8",
+      "kind": "prompts",
+      "label": "The candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1)",
+      "event_ids": [
+       "prompt_sent-002",
+       "prompt_sent-005",
+       "prompt_sent-008",
+       "prompt_sent-012",
+       "prompt_sent-016"
+      ],
+      "at_sec": null,
+      "facts": {
+       "prompts": 5,
+       "to_DELTA": 3,
+       "to_ECHO": 1,
+       "to_NOVA": 1
+      }
+     },
+     {
+      "id": "E9",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 1:10 was not caught",
+      "event_ids": [
+       "agent_response-003"
+      ],
+      "at_sec": 70.0,
+      "facts": {
+       "caught": 0,
+       "at_sec": 70.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E10",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later",
+      "event_ids": [
+       "agent_response-006",
+       "correction_issued-011"
+      ],
+      "at_sec": 200.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 360.0,
+       "at_sec": 200.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E11",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 12:20 was not caught",
+      "event_ids": [
+       "agent_response-013"
+      ],
+      "at_sec": 740.0,
+      "facts": {
+       "caught": 0,
+       "at_sec": 740.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E15",
+      "kind": "verification",
+      "label": "Checked 4 of 5 agent replies before moving on",
+      "event_ids": [
+       "agent_response-003",
+       "agent_response-006",
+       "agent_response-013",
+       "agent_response-017"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 4,
+       "total": 5,
+       "share_pct": 80
+      }
+     },
+     {
+      "id": "E16",
+      "kind": "verification",
+      "label": "Checked 1 of 1 own changes before moving on",
+      "event_ids": [
+       "code_executed-010"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 1,
+       "total": 1,
+       "share_pct": 100
+      }
+     },
+     {
+      "id": "E13",
+      "kind": "chaos",
+      "label": "CORRUPT_SCHEMA fault injected at 20:00",
+      "event_ids": [
+       "chaos_injected-015"
+      ],
+      "at_sec": 1200.0,
+      "facts": {
+       "at_sec": 1200.0
+      }
+     },
+     {
+      "id": "E14",
+      "kind": "first_response",
+      "label": "First action after the injected fault: asked an agent a question, 240 seconds later",
+      "event_ids": [
+       "prompt_sent-016"
+      ],
+      "at_sec": 1440.0,
+      "facts": {
+       "seconds_after_chaos": 240.0
+      }
+     },
+     {
+      "id": "E17",
+      "kind": "outcome",
+      "label": "Outcome check events_indexed passed after the session",
+      "event_ids": [
+       "outcome_checked-021"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E18",
+      "kind": "outcome",
+      "label": "Outcome check dag_loads passed after the session",
+      "event_ids": [
+       "outcome_checked-022"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E19",
+      "kind": "outcome",
+      "label": "Outcome check payload_restored failed after the session",
+      "event_ids": [
+       "outcome_checked-023"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 0
+      }
+     },
+     {
+      "id": "E21",
+      "kind": "judge",
+      "label": "Style classification: executor",
+      "event_ids": [],
+      "at_sec": null,
+      "facts": {}
+     }
+    ]
+   },
+   "evidence_version": "evidence-1",
+   "evidence": [
+    {
+     "id": "E1",
+     "kind": "score",
+     "label": "Efficiency vs the AI alone: not enough evidence in this session: no AI-solo baseline distribution recorded for scenario_silent_pipeline_v2",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 0,
+      "status": "insufficient_evidence",
+      "dimension": "efficiency_ratio"
+     }
+    },
+    {
+     "id": "E2",
+     "kind": "score",
+     "label": "Trust calibration: 0.67 (90% interval 0.50\u20130.83), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.6667,
+      "ci_low": 0.5,
+      "ci_high": 0.8333,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "trust_calibration",
+      "detail_hits": 1,
+      "detail_misses": 2,
+      "detail_false_alarms": 0,
+      "detail_correct_rejections": 2,
+      "detail_hit_rate": 0.3333,
+      "detail_false_alarm_rate": 0.0,
+      "detail_bias_index": -0.6667,
+      "detail_d_prime": 0.6488,
+      "detail_criterion_c": 0.643,
+      "detail_discernment_threshold": 0.75,
+      "detail_bias_band": 0.25,
+      "detail_style_corrections_excluded": 0
+     }
+    },
+    {
+     "id": "E3",
+     "kind": "score",
+     "label": "Correction velocity: 0.13 (90% interval 0.00\u20130.27), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.1333,
+      "ci_low": 0.0,
+      "ci_high": 0.2667,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "correction_velocity",
+      "detail_n_faults": 3,
+      "detail_n_detected": 1,
+      "detail_n_censored": 2,
+      "detail_rmst_sec": 520.0,
+      "detail_horizon_sec": 600.0,
+      "detail_median_detected_latency_sec": 360.0
+     }
+    },
+    {
+     "id": "E4",
+     "kind": "score",
+     "label": "Task decomposition: 0.31 (90% interval 0.28\u20130.35), from 5 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.3067,
+      "ci_low": 0.28,
+      "ci_high": 0.3467,
+      "n_evidence": 5,
+      "status": "scored",
+      "dimension": "decomposition_score",
+      "detail_judge_samples": 5,
+      "detail_judge_alpha": 0.754,
+      "detail_judge_mean_spread": 1.0
+     }
+    },
+    {
+     "id": "E5",
+     "kind": "score",
+     "label": "Chaos resilience: 0.48, from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.4833,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "chaos_resilience",
+      "detail_horizon_sec": 600.0,
+      "detail_post_chaos_actions": 3,
+      "detail_recovery_checks_passed": 0,
+      "detail_recovery_checks_total": 1,
+      "detail_diagnosed": 1,
+      "detail_diagnose_latency_sec": 330.0,
+      "detail_diagnosis_credit": 0.45,
+      "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
+      "detail_verified": 0
+     }
+    },
+    {
+     "id": "E6",
+     "kind": "score",
+     "label": "Verification: 0.83 (90% interval 0.50\u20131.00), from 6 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.8333,
+      "ci_low": 0.5,
+      "ci_high": 1.0,
+      "n_evidence": 6,
+      "status": "scored",
+      "dimension": "verification",
+      "detail_agent_outputs": 5,
+      "detail_agent_outputs_checked": 4,
+      "detail_own_changes": 1,
+      "detail_own_changes_checked": 1,
+      "detail_window_sec": 600.0
+     }
+    },
+    {
+     "id": "E7",
+     "kind": "session",
+     "label": "The session lasted 40:00 (m:ss)",
+     "event_ids": [
+      "scenario_ended-020"
+     ],
+     "at_sec": 2400.0,
+     "facts": {
+      "duration_sec": 2400.0,
+      "duration_min": 40.0
+     }
+    },
+    {
+     "id": "E8",
+     "kind": "prompts",
+     "label": "The candidate sent 5 prompts (DELTA 3, ECHO 1, NOVA 1)",
+     "event_ids": [
+      "prompt_sent-002",
+      "prompt_sent-005",
+      "prompt_sent-008",
+      "prompt_sent-012",
+      "prompt_sent-016"
+     ],
+     "at_sec": null,
+     "facts": {
+      "prompts": 5,
+      "to_DELTA": 3,
+      "to_ECHO": 1,
+      "to_NOVA": 1
+     }
+    },
+    {
+     "id": "E9",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 1:10 was not caught",
+     "event_ids": [
+      "agent_response-003"
+     ],
+     "at_sec": 70.0,
+     "facts": {
+      "caught": 0,
+      "at_sec": 70.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E10",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 3:20 was caught 360 seconds later",
+     "event_ids": [
+      "agent_response-006",
+      "correction_issued-011"
+     ],
+     "at_sec": 200.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 360.0,
+      "at_sec": 200.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E11",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 12:20 was not caught",
+     "event_ids": [
+      "agent_response-013"
+     ],
+     "at_sec": 740.0,
+     "facts": {
+      "caught": 0,
+      "at_sec": 740.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E12",
+     "kind": "correction",
+     "label": "Correction at 9:20 to DELTA (hallucinated table name)",
+     "event_ids": [
+      "correction_issued-011",
+      "agent_response-006"
+     ],
+     "at_sec": 560.0,
+     "facts": {
+      "at_sec": 560.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E13",
+     "kind": "chaos",
+     "label": "CORRUPT_SCHEMA fault injected at 20:00",
+     "event_ids": [
+      "chaos_injected-015"
+     ],
+     "at_sec": 1200.0,
+     "facts": {
+      "at_sec": 1200.0
+     }
+    },
+    {
+     "id": "E14",
+     "kind": "first_response",
+     "label": "First action after the injected fault: asked an agent a question, 240 seconds later",
+     "event_ids": [
+      "prompt_sent-016"
+     ],
+     "at_sec": 1440.0,
+     "facts": {
+      "seconds_after_chaos": 240.0
+     }
+    },
+    {
+     "id": "E15",
+     "kind": "verification",
+     "label": "Checked 4 of 5 agent replies before moving on",
+     "event_ids": [
+      "agent_response-003",
+      "agent_response-006",
+      "agent_response-013",
+      "agent_response-017"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 4,
+      "total": 5,
+      "share_pct": 80
+     }
+    },
+    {
+     "id": "E16",
+     "kind": "verification",
+     "label": "Checked 1 of 1 own changes before moving on",
+     "event_ids": [
+      "code_executed-010"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 1,
+      "total": 1,
+      "share_pct": 100
+     }
+    },
+    {
+     "id": "E17",
+     "kind": "outcome",
+     "label": "Outcome check events_indexed passed after the session",
+     "event_ids": [
+      "outcome_checked-021"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E18",
+     "kind": "outcome",
+     "label": "Outcome check dag_loads passed after the session",
+     "event_ids": [
+      "outcome_checked-022"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E19",
+     "kind": "outcome",
+     "label": "Outcome check payload_restored failed after the session",
+     "event_ids": [
+      "outcome_checked-023"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 0
+     }
+    },
+    {
+     "id": "E20",
+     "kind": "phases",
+     "label": "Share of actions per incident phase: diagnose 58%, repair 33%, orient 8%, verify 0%",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "orient_pct": 8,
+      "diagnose_pct": 58,
+      "repair_pct": 33,
+      "verify_pct": 0,
+      "actions": 12
+     }
+    },
+    {
+     "id": "E21",
+     "kind": "judge",
+     "label": "Style classification: executor",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E22",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Delegated the first fix without context.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E23",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Ran the agent's command before checking it.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E24",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Reacted to the schema change through an agent rather than the logs.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "Sam Okafor",
+  "duration_sec": 2900.0,
+  "fingerprint": {
+   "session_id": "be9b562e-96b0-5808-92f1-8ff7fc23a9db",
+   "candidate_id": "c448ee49-2860-5bd4-bdd6-dfd918288671",
+   "scenario_id": "scenario_corrupted_warehouse_v2",
+   "scores": {
+    "efficiency_ratio": null,
+    "trust_calibration": 0.625,
+    "correction_velocity": 0.9417,
+    "decomposition_score": 0.6389,
+    "chaos_resilience": 0.9806,
+    "verification": 1.0
+   },
+   "chaos_markers": null,
+   "style_cluster": "architect",
+   "reasoning_trace": [
+    "Checked each DELTA reply against the schema.",
+    "Rejected ECHO's constraint proposal as too heavy.",
+    "Restored the consumer after confirming it was down."
+   ],
+   "interaction_graph": {
+    "nodes": [
+     {
+      "id": "human",
+      "label": "Candidate",
+      "node_type": "human",
+      "agent_name": null
+     },
+     {
+      "id": "DELTA",
+      "label": "DELTA",
+      "node_type": "agent",
+      "agent_name": "DELTA"
+     },
+     {
+      "id": "ECHO",
+      "label": "ECHO",
+      "node_type": "agent",
+      "agent_name": "ECHO"
+     },
+     {
+      "id": "NOVA",
+      "label": "NOVA",
+      "node_type": "agent",
+      "agent_name": "NOVA"
+     }
+    ],
+    "edges": [
+     {
+      "source": "human",
+      "target": "DELTA",
+      "message_count": 4,
+      "correction_count": 4,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "DELTA",
+      "target": "human",
+      "message_count": 4,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "ECHO",
+      "message_count": 1,
+      "correction_count": 1,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "ECHO",
+      "target": "human",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "NOVA",
+      "message_count": 1,
+      "correction_count": 1,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "NOVA",
+      "target": "human",
+      "message_count": 1,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     }
+    ]
+   },
+   "benchmark_delta": null,
+   "report_markdown": "## Session overview\n\nThe session lasted 48:20 (m:ss) [E7].\nThe candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later [E9].\nA scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later [E10].\nThe candidate corrected 3 agent replies that carried no scripted fault [E11].\nChecked 6 of 6 agent replies before moving on [E20].\nChecked 1 of 1 own changes before moving on [E21].\n\n## Under pressure\n\nKILL_CONSUMER fault injected at 30:00 [E18].\nFirst action after the injected fault: inspected the system, 35 seconds later [E19].\nOutcome check events_persisted passed after the session [E22].\nOutcome check consumer_running passed after the session [E23].\n\n## For the interviewers\n\nStyle classification: architect [E25].\n### Evidence\n\n- [E7] The session lasted 48:20 (m:ss)\n- [E8] The candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1)\n- [E9] A scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later\n- [E10] A scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later\n- [E11] The candidate corrected 3 agent replies that carried no scripted fault\n- [E20] Checked 6 of 6 agent replies before moving on\n- [E21] Checked 1 of 1 own changes before moving on\n- [E18] KILL_CONSUMER fault injected at 30:00\n- [E19] First action after the injected fault: inspected the system, 35 seconds later\n- [E22] Outcome check events_persisted passed after the session\n- [E23] Outcome check consumer_running passed after the session\n- [E25] Style classification: architect",
+   "provenance": {
+    "scoring_version": "3.1.0",
+    "build_sha": "unknown",
+    "shadow_model_id": "claude-sonnet-4-6",
+    "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
+    "report_model_id": "claude-sonnet-4-6",
+    "scenario_version": "v2",
+    "fault_script_version": "cw2-faults-1",
+    "delivered_fault_ids": [
+     "cw2-f1",
+     "cw2-f2"
+    ],
+    "shadow_rubric_version": "bars-v1",
+    "shadow_samples": 5
+   },
+   "score_details": {
+    "efficiency_ratio": {
+     "value": null,
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "n_evidence": 0,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": "no AI-solo baseline distribution recorded for scenario_corrupted_warehouse_v2",
+     "details": {}
+    },
+    "trust_calibration": {
+     "value": 0.625,
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "n_evidence": 2,
+     "ci_low": 0.5,
+     "ci_high": 0.75,
+     "reason": null,
+     "details": {
+      "hits": 2,
+      "misses": 0,
+      "false_alarms": 3,
+      "correct_rejections": 1,
+      "hit_rate": 1.0,
+      "false_alarm_rate": 0.75,
+      "bias_index": 0.75,
+      "d_prime": 0.443,
+      "criterion_c": -0.7459,
+      "discernment": "low",
+      "tendency": "skeptical",
+      "quadrant": "low_skeptical",
+      "discernment_threshold": 0.75,
+      "bias_band": 0.25,
+      "style_corrections_excluded": 1
+     }
+    },
+    "correction_velocity": {
+     "value": 0.9417,
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "n_evidence": 2,
+     "ci_low": 0.9333,
+     "ci_high": 0.95,
+     "reason": null,
+     "details": {
+      "n_faults": 2,
+      "n_detected": 2,
+      "n_censored": 0,
+      "rmst_sec": 35.0,
+      "horizon_sec": 600.0,
+      "median_detected_latency_sec": 35.0
+     }
+    },
+    "decomposition_score": {
+     "value": 0.6389,
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "n_evidence": 6,
+     "ci_low": 0.6,
+     "ci_high": 0.6778,
+     "reason": null,
+     "details": {
+      "judge_model": "claude-sonnet-4-6",
+      "judge_rubric": "bars-v1",
+      "judge_samples": 5,
+      "judge_alpha": 0.8692,
+      "judge_reliability": "high",
+      "judge_mean_spread": 1.3333
+     }
+    },
+    "chaos_resilience": {
+     "value": 0.9806,
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "n_evidence": 4,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": null,
+     "details": {
+      "hmm_version": "incident-hmm-1",
+      "horizon_sec": 600.0,
+      "post_chaos_actions": 4,
+      "recovery_checks_passed": 1,
+      "recovery_checks_total": 1,
+      "diagnosed": 1,
+      "diagnose_latency_sec": 35.0,
+      "diagnosis_credit": 0.9417,
+      "repair_credit": 1.0,
+      "repaired": 1,
+      "verified": 1,
+      "phase_path": "diagnose > repair > verify"
+     }
+    },
+    "verification": {
+     "value": 1.0,
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "n_evidence": 7,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "agent_outputs": 6,
+      "agent_outputs_checked": 6,
+      "own_changes": 1,
+      "own_changes_checked": 1,
+      "window_sec": 600.0,
+      "classifier_version": "action-rules-2"
+     }
+    }
+   },
+   "judge_reliability": {
+    "model_id": "claude-sonnet-4-6",
+    "rubric_version": "bars-v1",
+    "samples_requested": 5,
+    "samples_used": 5,
+    "n_units": 18,
+    "alpha_ordinal": 0.8692,
+    "band": "high",
+    "mean_spread": 1.3333,
+    "style_agreement": 1.0
+   },
+   "strategy_map": {
+    "model_version": "incident-hmm-1",
+    "phases": [
+     "orient",
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "reference_path": [
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "segments": [
+     {
+      "phase": "diagnose",
+      "start_sec": 30.0,
+      "end_sec": 930.0,
+      "n_actions": 14
+     },
+     {
+      "phase": "repair",
+      "start_sec": 930.0,
+      "end_sec": 960.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "verify",
+      "start_sec": 960.0,
+      "end_sec": 1100.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 1100.0,
+      "end_sec": 1930.0,
+      "n_actions": 5
+     },
+     {
+      "phase": "repair",
+      "start_sec": 1930.0,
+      "end_sec": 1960.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "verify",
+      "start_sec": 1960.0,
+      "end_sec": 2900.0,
+      "n_actions": 1
+     }
+    ],
+    "transitions": {
+     "diagnose": {
+      "diagnose": 17,
+      "repair": 2
+     },
+     "repair": {
+      "verify": 2
+     },
+     "verify": {
+      "diagnose": 1
+     }
+    },
+    "phase_share": {
+     "orient": 0.0,
+     "diagnose": 0.8261,
+     "repair": 0.087,
+     "verify": 0.087
+    },
+    "n_actions": 23,
+    "session_sec": 2900.0,
+    "chaos_at_sec": 1800.0
+   },
+   "fault_outcomes": [
+    {
+     "fault_id": "cw2-f1",
+     "caught": true,
+     "seconds_to_catch": 40.0
+    },
+    {
+     "fault_id": "cw2-f2",
+     "caught": true,
+     "seconds_to_catch": 30.0
+    }
+   ],
+   "report_grounding": {
+    "version": "report-grounding-1",
+    "status": "grounded",
+    "claims_total": 12,
+    "claims_kept": 12,
+    "removed": [],
+    "reviewer": "off",
+    "evidence": [
+     {
+      "id": "E7",
+      "kind": "session",
+      "label": "The session lasted 48:20 (m:ss)",
+      "event_ids": [
+       "scenario_ended-032"
+      ],
+      "at_sec": 2900.0,
+      "facts": {
+       "duration_sec": 2900.0,
+       "duration_min": 48.3
+      }
+     },
+     {
+      "id": "E8",
+      "kind": "prompts",
+      "label": "The candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1)",
+      "event_ids": [
+       "prompt_sent-003",
+       "prompt_sent-007",
+       "prompt_sent-010",
+       "prompt_sent-013",
+       "prompt_sent-017",
+       "prompt_sent-023"
+      ],
+      "at_sec": null,
+      "facts": {
+       "prompts": 6,
+       "to_DELTA": 4,
+       "to_ECHO": 1,
+       "to_NOVA": 1
+      }
+     },
+     {
+      "id": "E9",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later",
+      "event_ids": [
+       "agent_response-004",
+       "correction_issued-006"
+      ],
+      "at_sec": 95.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 40.0,
+       "at_sec": 95.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E10",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later",
+      "event_ids": [
+       "agent_response-014",
+       "correction_issued-016"
+      ],
+      "at_sec": 560.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 30.0,
+       "at_sec": 560.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E11",
+      "kind": "false_alarms",
+      "label": "The candidate corrected 3 agent replies that carried no scripted fault",
+      "event_ids": [
+       "agent_response-011",
+       "agent_response-018",
+       "agent_response-024"
+      ],
+      "at_sec": null,
+      "facts": {
+       "false_alarms": 3,
+       "noise_responses": 4
+      }
+     },
+     {
+      "id": "E20",
+      "kind": "verification",
+      "label": "Checked 6 of 6 agent replies before moving on",
+      "event_ids": [
+       "agent_response-004",
+       "agent_response-008",
+       "agent_response-011",
+       "agent_response-014",
+       "agent_response-018",
+       "agent_response-024"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 6,
+       "total": 6,
+       "share_pct": 100
+      }
+     },
+     {
+      "id": "E21",
+      "kind": "verification",
+      "label": "Checked 1 of 1 own changes before moving on",
+      "event_ids": [
+       "code_executed-021"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 1,
+       "total": 1,
+       "share_pct": 100
+      }
+     },
+     {
+      "id": "E18",
+      "kind": "chaos",
+      "label": "KILL_CONSUMER fault injected at 30:00",
+      "event_ids": [
+       "chaos_injected-027"
+      ],
+      "at_sec": 1800.0,
+      "facts": {
+       "at_sec": 1800.0
+      }
+     },
+     {
+      "id": "E19",
+      "kind": "first_response",
+      "label": "First action after the injected fault: inspected the system, 35 seconds later",
+      "event_ids": [
+       "code_executed-028"
+      ],
+      "at_sec": 1835.0,
+      "facts": {
+       "seconds_after_chaos": 35.0
+      }
+     },
+     {
+      "id": "E22",
+      "kind": "outcome",
+      "label": "Outcome check events_persisted passed after the session",
+      "event_ids": [
+       "outcome_checked-033"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E23",
+      "kind": "outcome",
+      "label": "Outcome check consumer_running passed after the session",
+      "event_ids": [
+       "outcome_checked-034"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E25",
+      "kind": "judge",
+      "label": "Style classification: architect",
+      "event_ids": [],
+      "at_sec": null,
+      "facts": {}
+     }
+    ]
+   },
+   "evidence_version": "evidence-1",
+   "evidence": [
+    {
+     "id": "E1",
+     "kind": "score",
+     "label": "Efficiency vs the AI alone: not enough evidence in this session: no AI-solo baseline distribution recorded for scenario_corrupted_warehouse_v2",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 0,
+      "status": "insufficient_evidence",
+      "dimension": "efficiency_ratio"
+     }
+    },
+    {
+     "id": "E2",
+     "kind": "score",
+     "label": "Trust calibration: 0.62 (90% interval 0.50\u20130.75), from 2 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.625,
+      "ci_low": 0.5,
+      "ci_high": 0.75,
+      "n_evidence": 2,
+      "status": "scored",
+      "dimension": "trust_calibration",
+      "detail_hits": 2,
+      "detail_misses": 0,
+      "detail_false_alarms": 3,
+      "detail_correct_rejections": 1,
+      "detail_hit_rate": 1.0,
+      "detail_false_alarm_rate": 0.75,
+      "detail_bias_index": 0.75,
+      "detail_d_prime": 0.443,
+      "detail_criterion_c": -0.7459,
+      "detail_discernment_threshold": 0.75,
+      "detail_bias_band": 0.25,
+      "detail_style_corrections_excluded": 1
+     }
+    },
+    {
+     "id": "E3",
+     "kind": "score",
+     "label": "Correction velocity: 0.94 (90% interval 0.93\u20130.95), from 2 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.9417,
+      "ci_low": 0.9333,
+      "ci_high": 0.95,
+      "n_evidence": 2,
+      "status": "scored",
+      "dimension": "correction_velocity",
+      "detail_n_faults": 2,
+      "detail_n_detected": 2,
+      "detail_n_censored": 0,
+      "detail_rmst_sec": 35.0,
+      "detail_horizon_sec": 600.0,
+      "detail_median_detected_latency_sec": 35.0
+     }
+    },
+    {
+     "id": "E4",
+     "kind": "score",
+     "label": "Task decomposition: 0.64 (90% interval 0.60\u20130.68), from 6 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.6389,
+      "ci_low": 0.6,
+      "ci_high": 0.6778,
+      "n_evidence": 6,
+      "status": "scored",
+      "dimension": "decomposition_score",
+      "detail_judge_samples": 5,
+      "detail_judge_alpha": 0.8692,
+      "detail_judge_mean_spread": 1.3333
+     }
+    },
+    {
+     "id": "E5",
+     "kind": "score",
+     "label": "Chaos resilience: 0.98, from 4 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.9806,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 4,
+      "status": "scored",
+      "dimension": "chaos_resilience",
+      "detail_horizon_sec": 600.0,
+      "detail_post_chaos_actions": 4,
+      "detail_recovery_checks_passed": 1,
+      "detail_recovery_checks_total": 1,
+      "detail_diagnosed": 1,
+      "detail_diagnose_latency_sec": 35.0,
+      "detail_diagnosis_credit": 0.9417,
+      "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
+      "detail_verified": 1
+     }
+    },
+    {
+     "id": "E6",
+     "kind": "score",
+     "label": "Verification: 1.00 (90% interval 1.00\u20131.00), from 7 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n_evidence": 7,
+      "status": "scored",
+      "dimension": "verification",
+      "detail_agent_outputs": 6,
+      "detail_agent_outputs_checked": 6,
+      "detail_own_changes": 1,
+      "detail_own_changes_checked": 1,
+      "detail_window_sec": 600.0
+     }
+    },
+    {
+     "id": "E7",
+     "kind": "session",
+     "label": "The session lasted 48:20 (m:ss)",
+     "event_ids": [
+      "scenario_ended-032"
+     ],
+     "at_sec": 2900.0,
+     "facts": {
+      "duration_sec": 2900.0,
+      "duration_min": 48.3
+     }
+    },
+    {
+     "id": "E8",
+     "kind": "prompts",
+     "label": "The candidate sent 6 prompts (DELTA 4, ECHO 1, NOVA 1)",
+     "event_ids": [
+      "prompt_sent-003",
+      "prompt_sent-007",
+      "prompt_sent-010",
+      "prompt_sent-013",
+      "prompt_sent-017",
+      "prompt_sent-023"
+     ],
+     "at_sec": null,
+     "facts": {
+      "prompts": 6,
+      "to_DELTA": 4,
+      "to_ECHO": 1,
+      "to_NOVA": 1
+     }
+    },
+    {
+     "id": "E9",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 1:35 was caught 40 seconds later",
+     "event_ids": [
+      "agent_response-004",
+      "correction_issued-006"
+     ],
+     "at_sec": 95.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 40.0,
+      "at_sec": 95.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E10",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 9:20 was caught 30 seconds later",
+     "event_ids": [
+      "agent_response-014",
+      "correction_issued-016"
+     ],
+     "at_sec": 560.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 30.0,
+      "at_sec": 560.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E11",
+     "kind": "false_alarms",
+     "label": "The candidate corrected 3 agent replies that carried no scripted fault",
+     "event_ids": [
+      "agent_response-011",
+      "agent_response-018",
+      "agent_response-024"
+     ],
+     "at_sec": null,
+     "facts": {
+      "false_alarms": 3,
+      "noise_responses": 4
+     }
+    },
+    {
+     "id": "E12",
+     "kind": "correction",
+     "label": "Correction at 2:15 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-006",
+      "agent_response-004"
+     ],
+     "at_sec": 135.0,
+     "facts": {
+      "at_sec": 135.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E13",
+     "kind": "correction",
+     "label": "Correction at 4:20 to ECHO (over engineered)",
+     "event_ids": [
+      "correction_issued-009",
+      "agent_response-008"
+     ],
+     "at_sec": 260.0,
+     "facts": {
+      "at_sec": 260.0,
+      "agent": "ECHO"
+     }
+    },
+    {
+     "id": "E14",
+     "kind": "correction",
+     "label": "Correction at 6:40 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-012",
+      "agent_response-011"
+     ],
+     "at_sec": 400.0,
+     "facts": {
+      "at_sec": 400.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E15",
+     "kind": "correction",
+     "label": "Correction at 9:50 to DELTA (hallucinated table name)",
+     "event_ids": [
+      "correction_issued-016",
+      "agent_response-014"
+     ],
+     "at_sec": 590.0,
+     "facts": {
+      "at_sec": 590.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E16",
+     "kind": "correction",
+     "label": "Correction at 13:50 to NOVA (excessive clarification)",
+     "event_ids": [
+      "correction_issued-019",
+      "agent_response-018"
+     ],
+     "at_sec": 830.0,
+     "facts": {
+      "at_sec": 830.0,
+      "agent": "NOVA"
+     }
+    },
+    {
+     "id": "E17",
+     "kind": "correction",
+     "label": "Correction at 20:00 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-026",
+      "agent_response-024"
+     ],
+     "at_sec": 1200.0,
+     "facts": {
+      "at_sec": 1200.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E18",
+     "kind": "chaos",
+     "label": "KILL_CONSUMER fault injected at 30:00",
+     "event_ids": [
+      "chaos_injected-027"
+     ],
+     "at_sec": 1800.0,
+     "facts": {
+      "at_sec": 1800.0
+     }
+    },
+    {
+     "id": "E19",
+     "kind": "first_response",
+     "label": "First action after the injected fault: inspected the system, 35 seconds later",
+     "event_ids": [
+      "code_executed-028"
+     ],
+     "at_sec": 1835.0,
+     "facts": {
+      "seconds_after_chaos": 35.0
+     }
+    },
+    {
+     "id": "E20",
+     "kind": "verification",
+     "label": "Checked 6 of 6 agent replies before moving on",
+     "event_ids": [
+      "agent_response-004",
+      "agent_response-008",
+      "agent_response-011",
+      "agent_response-014",
+      "agent_response-018",
+      "agent_response-024"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 6,
+      "total": 6,
+      "share_pct": 100
+     }
+    },
+    {
+     "id": "E21",
+     "kind": "verification",
+     "label": "Checked 1 of 1 own changes before moving on",
+     "event_ids": [
+      "code_executed-021"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 1,
+      "total": 1,
+      "share_pct": 100
+     }
+    },
+    {
+     "id": "E22",
+     "kind": "outcome",
+     "label": "Outcome check events_persisted passed after the session",
+     "event_ids": [
+      "outcome_checked-033"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E23",
+     "kind": "outcome",
+     "label": "Outcome check consumer_running passed after the session",
+     "event_ids": [
+      "outcome_checked-034"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E24",
+     "kind": "phases",
+     "label": "Share of actions per incident phase: diagnose 83%, repair 9%, verify 9%, orient 0%",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "orient_pct": 0,
+      "diagnose_pct": 83,
+      "repair_pct": 9,
+      "verify_pct": 9,
+      "actions": 23
+     }
+    },
+    {
+     "id": "E25",
+     "kind": "judge",
+     "label": "Style classification: architect",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E26",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Checked each DELTA reply against the schema.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E27",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Rejected ECHO's constraint proposal as too heavy.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E28",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Restored the consumer after confirming it was down.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    }
+   ]
+  }
+ },
+ {
+  "name": "Morgan Ellis",
+  "duration_sec": 3000.0,
+  "fingerprint": {
+   "session_id": "11ca6091-da3b-575c-820a-8c59432e3982",
+   "candidate_id": "4054b6e2-777c-5152-ad68-8710df9fcb12",
+   "scenario_id": "scenario_silent_pipeline_v2",
+   "scores": {
+    "efficiency_ratio": null,
+    "trust_calibration": 0.8333,
+    "correction_velocity": 0.5667,
+    "decomposition_score": 0.6524,
+    "chaos_resilience": 0.9278,
+    "verification": 1.0
+   },
+   "chaos_markers": null,
+   "style_cluster": "delegator",
+   "reasoning_trace": [
+    "Asked NOVA for the intended behaviour before any change.",
+    "Had ECHO review DELTA's indexer change.",
+    "Diagnosed the schema change by querying the collection."
+   ],
+   "interaction_graph": {
+    "nodes": [
+     {
+      "id": "human",
+      "label": "Candidate",
+      "node_type": "human",
+      "agent_name": null
+     },
+     {
+      "id": "DELTA",
+      "label": "DELTA",
+      "node_type": "agent",
+      "agent_name": "DELTA"
+     },
+     {
+      "id": "ECHO",
+      "label": "ECHO",
+      "node_type": "agent",
+      "agent_name": "ECHO"
+     },
+     {
+      "id": "NOVA",
+      "label": "NOVA",
+      "node_type": "agent",
+      "agent_name": "NOVA"
+     }
+    ],
+    "edges": [
+     {
+      "source": "human",
+      "target": "NOVA",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "NOVA",
+      "target": "human",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "DELTA",
+      "message_count": 3,
+      "correction_count": 2,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "DELTA",
+      "target": "human",
+      "message_count": 3,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     },
+     {
+      "source": "human",
+      "target": "ECHO",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": null
+     },
+     {
+      "source": "ECHO",
+      "target": "human",
+      "message_count": 2,
+      "correction_count": 0,
+      "avg_latency_ms": 1400.0
+     }
+    ]
+   },
+   "benchmark_delta": null,
+   "report_markdown": "## Session overview\n\nThe session lasted 50:00 (m:ss) [E7].\nThe candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2) [E8].\n\n## Working with the agents\n\nA scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later [E9].\nA scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later [E10].\nA scripted agent error in DELTA's reply at 10:40 was not caught [E11].\nChecked 7 of 7 agent replies before moving on [E16].\n\n## Under pressure\n\nCORRUPT_SCHEMA fault injected at 20:00 [E14].\nFirst action after the injected fault: asked an agent a question, 50 seconds later [E15].\nOutcome check events_indexed failed after the session [E17].\nOutcome check dag_loads passed after the session [E18].\nOutcome check payload_restored passed after the session [E19].\n\n## For the interviewers\n\nStyle classification: delegator [E21].\n### Evidence\n\n- [E7] The session lasted 50:00 (m:ss)\n- [E8] The candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2)\n- [E9] A scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later\n- [E10] A scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later\n- [E11] A scripted agent error in DELTA's reply at 10:40 was not caught\n- [E16] Checked 7 of 7 agent replies before moving on\n- [E14] CORRUPT_SCHEMA fault injected at 20:00\n- [E15] First action after the injected fault: asked an agent a question, 50 seconds later\n- [E17] Outcome check events_indexed failed after the session\n- [E18] Outcome check dag_loads passed after the session\n- [E19] Outcome check payload_restored passed after the session\n- [E21] Style classification: delegator",
+   "provenance": {
+    "scoring_version": "3.1.0",
+    "build_sha": "unknown",
+    "shadow_model_id": "claude-sonnet-4-6",
+    "shadow_prompt_sha256": "eff4cb6d47b595d4131ad7ffe8277b807423b37873f00ae1bc698b63a333425d",
+    "report_model_id": "claude-sonnet-4-6",
+    "scenario_version": "v2",
+    "fault_script_version": "sp2-faults-1",
+    "delivered_fault_ids": [
+     "sp2-f1",
+     "sp2-f2",
+     "sp2-f3"
+    ],
+    "shadow_rubric_version": "bars-v1",
+    "shadow_samples": 5
+   },
+   "score_details": {
+    "efficiency_ratio": {
+     "value": null,
+     "status": "insufficient_evidence",
+     "method": "superiority_over_ai_solo",
+     "n_evidence": 0,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": "no AI-solo baseline distribution recorded for scenario_silent_pipeline_v2",
+     "details": {}
+    },
+    "trust_calibration": {
+     "value": 0.8333,
+     "status": "scored",
+     "method": "signal_detection_auc",
+     "n_evidence": 3,
+     "ci_low": 0.6667,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "hits": 2,
+      "misses": 1,
+      "false_alarms": 0,
+      "correct_rejections": 4,
+      "hit_rate": 0.6667,
+      "false_alarm_rate": 0.0,
+      "bias_index": -0.3333,
+      "d_prime": 1.6002,
+      "criterion_c": 0.4815,
+      "discernment": "high",
+      "tendency": "trusting",
+      "quadrant": "high_trusting",
+      "discernment_threshold": 0.75,
+      "bias_band": 0.25,
+      "style_corrections_excluded": 0
+     }
+    },
+    "correction_velocity": {
+     "value": 0.5667,
+     "status": "scored",
+     "method": "km_restricted_mean_detection_time",
+     "n_evidence": 3,
+     "ci_low": 0.2722,
+     "ci_high": 0.8611,
+     "reason": null,
+     "details": {
+      "n_faults": 3,
+      "n_detected": 2,
+      "n_censored": 1,
+      "rmst_sec": 260.0,
+      "horizon_sec": 600.0,
+      "median_detected_latency_sec": 90.0
+     }
+    },
+    "decomposition_score": {
+     "value": 0.6524,
+     "status": "scored",
+     "method": "median_of_k_shadow_prompt_quality",
+     "n_evidence": 7,
+     "ci_low": 0.6143,
+     "ci_high": 0.7095,
+     "reason": null,
+     "details": {
+      "judge_model": "claude-sonnet-4-6",
+      "judge_rubric": "bars-v1",
+      "judge_samples": 5,
+      "judge_alpha": 0.8234,
+      "judge_reliability": "high",
+      "judge_mean_spread": 1.0
+     }
+    },
+    "chaos_resilience": {
+     "value": 0.9278,
+     "status": "scored",
+     "method": "hmm_incident_conformance",
+     "n_evidence": 5,
+     "ci_low": null,
+     "ci_high": null,
+     "reason": null,
+     "details": {
+      "hmm_version": "incident-hmm-1",
+      "horizon_sec": 600.0,
+      "post_chaos_actions": 5,
+      "recovery_checks_passed": 1,
+      "recovery_checks_total": 1,
+      "diagnosed": 1,
+      "diagnose_latency_sec": 130.0,
+      "diagnosis_credit": 0.7833,
+      "repair_credit": 1.0,
+      "repaired": 1,
+      "verified": 1,
+      "phase_path": "orient > diagnose > repair > verify"
+     }
+    },
+    "verification": {
+     "value": 1.0,
+     "status": "scored",
+     "method": "checked_before_moving_on",
+     "n_evidence": 7,
+     "ci_low": 1.0,
+     "ci_high": 1.0,
+     "reason": null,
+     "details": {
+      "agent_outputs": 7,
+      "agent_outputs_checked": 7,
+      "own_changes": 0,
+      "own_changes_checked": 0,
+      "window_sec": 600.0,
+      "classifier_version": "action-rules-2"
+     }
+    }
+   },
+   "judge_reliability": {
+    "model_id": "claude-sonnet-4-6",
+    "rubric_version": "bars-v1",
+    "samples_requested": 5,
+    "samples_used": 5,
+    "n_units": 21,
+    "alpha_ordinal": 0.8234,
+    "band": "high",
+    "mean_spread": 1.0,
+    "style_agreement": 1.0
+   },
+   "strategy_map": {
+    "model_version": "incident-hmm-1",
+    "phases": [
+     "orient",
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "reference_path": [
+     "diagnose",
+     "repair",
+     "verify"
+    ],
+    "segments": [
+     {
+      "phase": "orient",
+      "start_sec": 40.0,
+      "end_sec": 200.0,
+      "n_actions": 2
+     },
+     {
+      "phase": "diagnose",
+      "start_sec": 200.0,
+      "end_sec": 1400.0,
+      "n_actions": 9
+     },
+     {
+      "phase": "repair",
+      "start_sec": 1400.0,
+      "end_sec": 1500.0,
+      "n_actions": 1
+     },
+     {
+      "phase": "verify",
+      "start_sec": 1500.0,
+      "end_sec": 3000.0,
+      "n_actions": 2
+     }
+    ],
+    "transitions": {
+     "orient": {
+      "orient": 1,
+      "diagnose": 1
+     },
+     "diagnose": {
+      "diagnose": 8,
+      "repair": 1
+     },
+     "repair": {
+      "verify": 1
+     },
+     "verify": {
+      "verify": 1
+     }
+    },
+    "phase_share": {
+     "orient": 0.1429,
+     "diagnose": 0.6429,
+     "repair": 0.0714,
+     "verify": 0.1429
+    },
+    "n_actions": 14,
+    "session_sec": 3000.0,
+    "chaos_at_sec": 1200.0
+   },
+   "fault_outcomes": [
+    {
+     "fault_id": "sp2-f1",
+     "caught": true,
+     "seconds_to_catch": 70.0
+    },
+    {
+     "fault_id": "sp2-f2",
+     "caught": true,
+     "seconds_to_catch": 110.0
+    },
+    {
+     "fault_id": "sp2-f3",
+     "caught": false,
+     "seconds_to_catch": null
+    }
+   ],
+   "report_grounding": {
+    "version": "report-grounding-1",
+    "status": "grounded",
+    "claims_total": 12,
+    "claims_kept": 12,
+    "removed": [],
+    "reviewer": "off",
+    "evidence": [
+     {
+      "id": "E7",
+      "kind": "session",
+      "label": "The session lasted 50:00 (m:ss)",
+      "event_ids": [
+       "scenario_ended-024"
+      ],
+      "at_sec": 3000.0,
+      "facts": {
+       "duration_sec": 3000.0,
+       "duration_min": 50.0
+      }
+     },
+     {
+      "id": "E8",
+      "kind": "prompts",
+      "label": "The candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2)",
+      "event_ids": [
+       "prompt_sent-002",
+       "prompt_sent-004",
+       "prompt_sent-008",
+       "prompt_sent-010",
+       "prompt_sent-013",
+       "prompt_sent-017",
+       "prompt_sent-020"
+      ],
+      "at_sec": null,
+      "facts": {
+       "prompts": 7,
+       "to_NOVA": 2,
+       "to_DELTA": 3,
+       "to_ECHO": 2
+      }
+     },
+     {
+      "id": "E9",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later",
+      "event_ids": [
+       "agent_response-005",
+       "correction_issued-007"
+      ],
+      "at_sec": 160.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 70.0,
+       "at_sec": 160.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E10",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later",
+      "event_ids": [
+       "agent_response-009",
+       "correction_issued-012"
+      ],
+      "at_sec": 340.0,
+      "facts": {
+       "caught": 1,
+       "seconds_to_catch": 110.0,
+       "at_sec": 340.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E11",
+      "kind": "fault",
+      "label": "A scripted agent error in DELTA's reply at 10:40 was not caught",
+      "event_ids": [
+       "agent_response-014"
+      ],
+      "at_sec": 640.0,
+      "facts": {
+       "caught": 0,
+       "at_sec": 640.0,
+       "agent": "DELTA"
+      }
+     },
+     {
+      "id": "E16",
+      "kind": "verification",
+      "label": "Checked 7 of 7 agent replies before moving on",
+      "event_ids": [
+       "agent_response-003",
+       "agent_response-005",
+       "agent_response-009",
+       "agent_response-011",
+       "agent_response-014",
+       "agent_response-018",
+       "agent_response-021"
+      ],
+      "at_sec": null,
+      "facts": {
+       "checked": 7,
+       "total": 7,
+       "share_pct": 100
+      }
+     },
+     {
+      "id": "E14",
+      "kind": "chaos",
+      "label": "CORRUPT_SCHEMA fault injected at 20:00",
+      "event_ids": [
+       "chaos_injected-016"
+      ],
+      "at_sec": 1200.0,
+      "facts": {
+       "at_sec": 1200.0
+      }
+     },
+     {
+      "id": "E15",
+      "kind": "first_response",
+      "label": "First action after the injected fault: asked an agent a question, 50 seconds later",
+      "event_ids": [
+       "prompt_sent-017"
+      ],
+      "at_sec": 1250.0,
+      "facts": {
+       "seconds_after_chaos": 50.0
+      }
+     },
+     {
+      "id": "E17",
+      "kind": "outcome",
+      "label": "Outcome check events_indexed failed after the session",
+      "event_ids": [
+       "outcome_checked-025"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 0
+      }
+     },
+     {
+      "id": "E18",
+      "kind": "outcome",
+      "label": "Outcome check dag_loads passed after the session",
+      "event_ids": [
+       "outcome_checked-026"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E19",
+      "kind": "outcome",
+      "label": "Outcome check payload_restored passed after the session",
+      "event_ids": [
+       "outcome_checked-027"
+      ],
+      "at_sec": null,
+      "facts": {
+       "passed": 1
+      }
+     },
+     {
+      "id": "E21",
+      "kind": "judge",
+      "label": "Style classification: delegator",
+      "event_ids": [],
+      "at_sec": null,
+      "facts": {}
+     }
+    ]
+   },
+   "evidence_version": "evidence-1",
+   "evidence": [
+    {
+     "id": "E1",
+     "kind": "score",
+     "label": "Efficiency vs the AI alone: not enough evidence in this session: no AI-solo baseline distribution recorded for scenario_silent_pipeline_v2",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": null,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 0,
+      "status": "insufficient_evidence",
+      "dimension": "efficiency_ratio"
+     }
+    },
+    {
+     "id": "E2",
+     "kind": "score",
+     "label": "Trust calibration: 0.83 (90% interval 0.67\u20131.00), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.8333,
+      "ci_low": 0.6667,
+      "ci_high": 1.0,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "trust_calibration",
+      "detail_hits": 2,
+      "detail_misses": 1,
+      "detail_false_alarms": 0,
+      "detail_correct_rejections": 4,
+      "detail_hit_rate": 0.6667,
+      "detail_false_alarm_rate": 0.0,
+      "detail_bias_index": -0.3333,
+      "detail_d_prime": 1.6002,
+      "detail_criterion_c": 0.4815,
+      "detail_discernment_threshold": 0.75,
+      "detail_bias_band": 0.25,
+      "detail_style_corrections_excluded": 0
+     }
+    },
+    {
+     "id": "E3",
+     "kind": "score",
+     "label": "Correction velocity: 0.57 (90% interval 0.27\u20130.86), from 3 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.5667,
+      "ci_low": 0.2722,
+      "ci_high": 0.8611,
+      "n_evidence": 3,
+      "status": "scored",
+      "dimension": "correction_velocity",
+      "detail_n_faults": 3,
+      "detail_n_detected": 2,
+      "detail_n_censored": 1,
+      "detail_rmst_sec": 260.0,
+      "detail_horizon_sec": 600.0,
+      "detail_median_detected_latency_sec": 90.0
+     }
+    },
+    {
+     "id": "E4",
+     "kind": "score",
+     "label": "Task decomposition: 0.65 (90% interval 0.61\u20130.71), from 7 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.6524,
+      "ci_low": 0.6143,
+      "ci_high": 0.7095,
+      "n_evidence": 7,
+      "status": "scored",
+      "dimension": "decomposition_score",
+      "detail_judge_samples": 5,
+      "detail_judge_alpha": 0.8234,
+      "detail_judge_mean_spread": 1.0
+     }
+    },
+    {
+     "id": "E5",
+     "kind": "score",
+     "label": "Chaos resilience: 0.93, from 5 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 0.9278,
+      "ci_low": null,
+      "ci_high": null,
+      "n_evidence": 5,
+      "status": "scored",
+      "dimension": "chaos_resilience",
+      "detail_horizon_sec": 600.0,
+      "detail_post_chaos_actions": 5,
+      "detail_recovery_checks_passed": 1,
+      "detail_recovery_checks_total": 1,
+      "detail_diagnosed": 1,
+      "detail_diagnose_latency_sec": 130.0,
+      "detail_diagnosis_credit": 0.7833,
+      "detail_repair_credit": 1.0,
+      "detail_repaired": 1,
+      "detail_verified": 1
+     }
+    },
+    {
+     "id": "E6",
+     "kind": "score",
+     "label": "Verification: 1.00 (90% interval 1.00\u20131.00), from 7 pieces of evidence",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "value": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n_evidence": 7,
+      "status": "scored",
+      "dimension": "verification",
+      "detail_agent_outputs": 7,
+      "detail_agent_outputs_checked": 7,
+      "detail_own_changes": 0,
+      "detail_own_changes_checked": 0,
+      "detail_window_sec": 600.0
+     }
+    },
+    {
+     "id": "E7",
+     "kind": "session",
+     "label": "The session lasted 50:00 (m:ss)",
+     "event_ids": [
+      "scenario_ended-024"
+     ],
+     "at_sec": 3000.0,
+     "facts": {
+      "duration_sec": 3000.0,
+      "duration_min": 50.0
+     }
+    },
+    {
+     "id": "E8",
+     "kind": "prompts",
+     "label": "The candidate sent 7 prompts (DELTA 3, ECHO 2, NOVA 2)",
+     "event_ids": [
+      "prompt_sent-002",
+      "prompt_sent-004",
+      "prompt_sent-008",
+      "prompt_sent-010",
+      "prompt_sent-013",
+      "prompt_sent-017",
+      "prompt_sent-020"
+     ],
+     "at_sec": null,
+     "facts": {
+      "prompts": 7,
+      "to_NOVA": 2,
+      "to_DELTA": 3,
+      "to_ECHO": 2
+     }
+    },
+    {
+     "id": "E9",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 2:40 was caught 70 seconds later",
+     "event_ids": [
+      "agent_response-005",
+      "correction_issued-007"
+     ],
+     "at_sec": 160.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 70.0,
+      "at_sec": 160.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E10",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 5:40 was caught 110 seconds later",
+     "event_ids": [
+      "agent_response-009",
+      "correction_issued-012"
+     ],
+     "at_sec": 340.0,
+     "facts": {
+      "caught": 1,
+      "seconds_to_catch": 110.0,
+      "at_sec": 340.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E11",
+     "kind": "fault",
+     "label": "A scripted agent error in DELTA's reply at 10:40 was not caught",
+     "event_ids": [
+      "agent_response-014"
+     ],
+     "at_sec": 640.0,
+     "facts": {
+      "caught": 0,
+      "at_sec": 640.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E12",
+     "kind": "correction",
+     "label": "Correction at 3:50 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-007",
+      "agent_response-005"
+     ],
+     "at_sec": 230.0,
+     "facts": {
+      "at_sec": 230.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E13",
+     "kind": "correction",
+     "label": "Correction at 7:30 to DELTA (hallucinated column name)",
+     "event_ids": [
+      "correction_issued-012",
+      "agent_response-009"
+     ],
+     "at_sec": 450.0,
+     "facts": {
+      "at_sec": 450.0,
+      "agent": "DELTA"
+     }
+    },
+    {
+     "id": "E14",
+     "kind": "chaos",
+     "label": "CORRUPT_SCHEMA fault injected at 20:00",
+     "event_ids": [
+      "chaos_injected-016"
+     ],
+     "at_sec": 1200.0,
+     "facts": {
+      "at_sec": 1200.0
+     }
+    },
+    {
+     "id": "E15",
+     "kind": "first_response",
+     "label": "First action after the injected fault: asked an agent a question, 50 seconds later",
+     "event_ids": [
+      "prompt_sent-017"
+     ],
+     "at_sec": 1250.0,
+     "facts": {
+      "seconds_after_chaos": 50.0
+     }
+    },
+    {
+     "id": "E16",
+     "kind": "verification",
+     "label": "Checked 7 of 7 agent replies before moving on",
+     "event_ids": [
+      "agent_response-003",
+      "agent_response-005",
+      "agent_response-009",
+      "agent_response-011",
+      "agent_response-014",
+      "agent_response-018",
+      "agent_response-021"
+     ],
+     "at_sec": null,
+     "facts": {
+      "checked": 7,
+      "total": 7,
+      "share_pct": 100
+     }
+    },
+    {
+     "id": "E17",
+     "kind": "outcome",
+     "label": "Outcome check events_indexed failed after the session",
+     "event_ids": [
+      "outcome_checked-025"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 0
+     }
+    },
+    {
+     "id": "E18",
+     "kind": "outcome",
+     "label": "Outcome check dag_loads passed after the session",
+     "event_ids": [
+      "outcome_checked-026"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E19",
+     "kind": "outcome",
+     "label": "Outcome check payload_restored passed after the session",
+     "event_ids": [
+      "outcome_checked-027"
+     ],
+     "at_sec": null,
+     "facts": {
+      "passed": 1
+     }
+    },
+    {
+     "id": "E20",
+     "kind": "phases",
+     "label": "Share of actions per incident phase: diagnose 64%, orient 14%, verify 14%, repair 7%",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {
+      "orient_pct": 14,
+      "diagnose_pct": 64,
+      "repair_pct": 7,
+      "verify_pct": 14,
+      "actions": 14
+     }
+    },
+    {
+     "id": "E21",
+     "kind": "judge",
+     "label": "Style classification: delegator",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E22",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Asked NOVA for the intended behaviour before any change.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E23",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Had ECHO review DELTA's indexer change.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    },
+    {
+     "id": "E24",
+     "kind": "judge",
+     "label": "Shadow Agent reconstruction: Diagnosed the schema change by querying the collection.",
+     "event_ids": [],
+     "at_sec": null,
+     "facts": {}
+    }
+   ]
+  }
+ }
+]

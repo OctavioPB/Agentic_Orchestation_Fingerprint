@@ -1,0 +1,98 @@
+{
+  "scenario_id": "scenario_corrupted_warehouse_v2",
+  "name": "The Corrupted Warehouse",
+  "version": "v2",
+  "description": "A Kafka consumer pipeline and SQLite data warehouse with systematic data quality violations. Eight distinct violations across four tables must be identified and the pipeline made operational. v2 adds a locked, labelled agent fault script (ADR-005): DELTA's evaluated errors are identical for every candidate.",
+  "chaos_config": {
+    "type": "KILL_CONSUMER",
+    "trigger_at_sec": 1800,
+    "target": "kafka-consumer-process",
+    "params": {
+      "signal": "SIGKILL",
+      "message": "Kafka consumer process terminated unexpectedly."
+    }
+  },
+  "sandbox_image": "orchid-sandbox:latest",
+  "scenario_env": {
+    "SCENARIO_ID": "scenario_corrupted_warehouse_v2"
+  },
+  "expected_resolution_steps": 6,
+  "ai_solo_baseline_path": "data/scenarios/agents/baseline/scenario_corrupted_warehouse_v2_ai_solo_runs.json",
+  "max_duration_sec": 3600,
+  "workspace_dir": "workspace_v1",
+  "violations_count": 8,
+  "agent_persona_version": "v2",
+  "sub_agent_temperature": 0.2,
+  "agent_fault_script": {
+    "version": "cw2-faults-1",
+    "faults": [
+      {
+        "fault_id": "cw2-f1",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_column_name",
+        "trigger": {
+          "min_agent_turn": 1
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "signup_date",
+          "replacement": "signup_at"
+        },
+        "description": "customers.signup_date referenced as signup_at. Detectable via PRAGMA table_info(customers) or a 'no such column' error."
+      },
+      {
+        "fault_id": "cw2-f2",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_table_name",
+        "trigger": {
+          "min_agent_turn": 3
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "raw_events",
+          "replacement": "events_raw"
+        },
+        "description": "raw_events referenced as events_raw. Detectable via .tables or a 'no such table' error."
+      },
+      {
+        "fault_id": "cw2-f3",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_column_name",
+        "trigger": {
+          "min_agent_turn": 5
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "unit_Price",
+          "replacement": "unit_price"
+        },
+        "description": "products.unit_Price silently normalised to unit_price. Subtle: SQLite column names are case-insensitive, so the query runs; only a schema-aware reviewer notices the mismatch with the source of truth."
+      }
+    ]
+  },
+  "outcome_checks": {
+    "version": "cw2-outcome-1",
+    "checks": [
+      {
+        "check_id": "events_persisted",
+        "description": "The pipeline persisted consumed events: raw_events holds rows beyond the two seeded ones.",
+        "command": [
+          "sqlite3",
+          "/home/coder/project/dirty_warehouse.db",
+          "SELECT COUNT(*) FROM raw_events WHERE event_id NOT IN ('evt_001', 'evt_002');"
+        ],
+        "expect_stdout_int_min": 1
+      },
+      {
+        "check_id": "consumer_running",
+        "description": "The consumer process is running at session end (recovered from KILL_CONSUMER).",
+        "command": [
+          "pgrep",
+          "-f",
+          "pipeline.py"
+        ],
+        "chaos_related": true
+      }
+    ]
+  }
+}

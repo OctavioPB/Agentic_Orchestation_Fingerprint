@@ -141,9 +141,7 @@ class TestEmitOrdering:
             params={"signal": "SIGKILL"},
         )
         started_at = datetime.now(UTC) - timedelta(seconds=10)
-        result = asyncio.run(
-            engine.execute("sess_001", config, started_at, "container_abc")
-        )
+        result = asyncio.run(engine.execute("sess_001", config, started_at, "container_abc"))
         assert result.kafka_emitted_at <= result.executed_at
 
     def test_emit_called_once(self) -> None:
@@ -187,9 +185,7 @@ class TestKillConsumer:
             target="kafka-consumer-process",
             params={"signal": "SIGKILL"},
         )
-        result = asyncio.run(
-            engine.execute("sess_k1", config, datetime.now(UTC), "ctr_k")
-        )
+        result = asyncio.run(engine.execute("sess_k1", config, datetime.now(UTC), "ctr_k"))
         assert result.outcome == "success"
         assert result.chaos_type == "KILL_CONSUMER"
 
@@ -201,9 +197,7 @@ class TestKillConsumer:
             trigger_at_sec=0,
             target="kafka-consumer-process",
         )
-        result = asyncio.run(
-            engine.execute("sess_k2", config, datetime.now(UTC), "ctr_k2")
-        )
+        result = asyncio.run(engine.execute("sess_k2", config, datetime.now(UTC), "ctr_k2"))
         assert result.outcome == "success"
 
     def test_docker_error_returns_error_outcome(self) -> None:
@@ -213,9 +207,7 @@ class TestKillConsumer:
             trigger_at_sec=0,
             target="kafka-consumer-process",
         )
-        result = asyncio.run(
-            engine.execute("sess_k3", config, datetime.now(UTC), "ctr_k3")
-        )
+        result = asyncio.run(engine.execute("sess_k3", config, datetime.now(UTC), "ctr_k3"))
         assert result.outcome == "error"
 
 
@@ -238,17 +230,13 @@ class TestCorruptSchemaSqlite:
 
     def test_success(self) -> None:
         engine = ChaosEngine(docker_exec=_ok_exec)
-        result = asyncio.run(
-            engine.execute("sess_c1", self._config(), datetime.now(UTC), "ctr_c")
-        )
+        result = asyncio.run(engine.execute("sess_c1", self._config(), datetime.now(UTC), "ctr_c"))
         assert result.outcome == "success"
         assert result.chaos_type == "CORRUPT_SCHEMA"
 
     def test_docker_failure_returns_error(self) -> None:
         engine = ChaosEngine(docker_exec=_fail_exec)
-        result = asyncio.run(
-            engine.execute("sess_c2", self._config(), datetime.now(UTC), "ctr_c")
-        )
+        result = asyncio.run(engine.execute("sess_c2", self._config(), datetime.now(UTC), "ctr_c"))
         assert result.outcome == "error"
 
     def test_calls_python3_in_container(self) -> None:
@@ -259,9 +247,7 @@ class TestCorruptSchemaSqlite:
             return 0, "ok"
 
         engine = ChaosEngine(docker_exec=_capturing_exec)
-        asyncio.run(
-            engine.execute("sess_c3", self._config(), datetime.now(UTC), "ctr_c")
-        )
+        asyncio.run(engine.execute("sess_c3", self._config(), datetime.now(UTC), "ctr_c"))
         assert captured[0][0] == "python3"
         assert captured[0][1] == "-c"
 
@@ -302,9 +288,7 @@ class TestCorruptSchemaQdrant:
 
     def test_success(self) -> None:
         engine = ChaosEngine(docker_exec=_ok_exec)
-        result = asyncio.run(
-            engine.execute("sess_q1", self._config(), datetime.now(UTC), "ctr_q")
-        )
+        result = asyncio.run(engine.execute("sess_q1", self._config(), datetime.now(UTC), "ctr_q"))
         assert result.outcome == "success"
 
     def test_patches_qdrant_ingest(self) -> None:
@@ -315,9 +299,7 @@ class TestCorruptSchemaQdrant:
             return 0, "dropped session_id from qdrant_ingest.py"
 
         engine = ChaosEngine(docker_exec=_capturing_exec)
-        asyncio.run(
-            engine.execute("sess_q2", self._config(), datetime.now(UTC), "ctr_q")
-        )
+        asyncio.run(engine.execute("sess_q2", self._config(), datetime.now(UTC), "ctr_q"))
         python_code = captured[0][2]
         assert "qdrant_ingest.py" in python_code
         assert "session_id" in python_code
@@ -336,9 +318,7 @@ class TestUnknownChaosType:
             trigger_at_sec=0,
             target="coffee-machine",
         )
-        result = asyncio.run(
-            engine.execute("sess_u1", config, datetime.now(UTC), "ctr_u")
-        )
+        result = asyncio.run(engine.execute("sess_u1", config, datetime.now(UTC), "ctr_u"))
         assert result.outcome == "error"
         assert "MAKE_COFFEE" in result.detail
 
@@ -371,9 +351,7 @@ class TestRealScenarioConfigs:
         engine = ChaosEngine(docker_exec=_ok_exec)
         # started_at far enough in the past so trigger_at_sec (1800) already elapsed
         started_at = datetime.now(UTC) - timedelta(seconds=cfg.chaos_config.trigger_at_sec + 60)
-        result = asyncio.run(
-            engine.execute("sess_r1", cfg.chaos_config, started_at, "ctr_r")
-        )
+        result = asyncio.run(engine.execute("sess_r1", cfg.chaos_config, started_at, "ctr_r"))
         assert result.chaos_type == "KILL_CONSUMER"
         assert result.outcome == "success"
 
@@ -384,9 +362,7 @@ class TestRealScenarioConfigs:
         engine = ChaosEngine(docker_exec=_ok_exec)
         # started_at far enough in the past so trigger_at_sec (1200) already elapsed
         started_at = datetime.now(UTC) - timedelta(seconds=cfg.chaos_config.trigger_at_sec + 60)
-        result = asyncio.run(
-            engine.execute("sess_r2", cfg.chaos_config, started_at, "ctr_r")
-        )
+        result = asyncio.run(engine.execute("sess_r2", cfg.chaos_config, started_at, "ctr_r"))
         assert result.chaos_type == "CORRUPT_SCHEMA"
         assert result.outcome == "success"
 
@@ -400,16 +376,12 @@ class TestSyntheticFixturesChaosEvents:
     import json
     from pathlib import Path
 
-    _SYNTHETIC_DIR = (
-        Path(__file__).parent.parent.parent / "data" / "synthetic"
-    )
+    _SYNTHETIC_DIR = Path(__file__).parent.parent.parent / "data" / "synthetic"
 
     def _load(self, filename: str) -> dict:
         import json  # noqa: PLC0415
 
-        return json.loads(
-            (self._SYNTHETIC_DIR / filename).read_text(encoding="utf-8")
-        )
+        return json.loads((self._SYNTHETIC_DIR / filename).read_text(encoding="utf-8"))
 
     def test_session_001_has_chaos_injected(self) -> None:
         data = self._load("session_001.json")
@@ -425,12 +397,8 @@ class TestSyntheticFixturesChaosEvents:
         for fname in ["session_001.json", "session_002.json"]:
             data = self._load(fname)
             events = data["events"]
-            chaos_idx = next(
-                i for i, e in enumerate(events) if e["event_type"] == "CHAOS_INJECTED"
-            )
-            ended_idx = next(
-                i for i, e in enumerate(events) if e["event_type"] == "SCENARIO_ENDED"
-            )
+            chaos_idx = next(i for i, e in enumerate(events) if e["event_type"] == "CHAOS_INJECTED")
+            ended_idx = next(i for i, e in enumerate(events) if e["event_type"] == "SCENARIO_ENDED")
             assert chaos_idx < ended_idx, f"{fname}: CHAOS_INJECTED must precede SCENARIO_ENDED"
 
     def test_chaos_event_has_required_payload_fields(self) -> None:
@@ -449,8 +417,6 @@ class TestSyntheticFixturesChaosEvents:
         for fname in ["session_001.json", "session_002.json"]:
             data = self._load(fname)
             events = data["events"]
-            chaos_idx = next(
-                i for i, e in enumerate(events) if e["event_type"] == "CHAOS_INJECTED"
-            )
+            chaos_idx = next(i for i, e in enumerate(events) if e["event_type"] == "CHAOS_INJECTED")
             post_chaos = [e for e in events[chaos_idx + 1 :] if e["event_type"] == "PROMPT_SENT"]
             assert len(post_chaos) >= 1, f"{fname}: expected post-chaos PROMPT_SENT"

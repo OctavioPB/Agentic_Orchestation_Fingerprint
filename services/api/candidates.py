@@ -1,4 +1,5 @@
 """POST /candidates — register a candidate for assessment."""
+
 from __future__ import annotations
 
 import uuid
@@ -58,17 +59,15 @@ async def delete_candidate(
     tenant_id: str = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    """GDPR purge: remove candidate and all associated data (sessions, fingerprints).
+    """GDPR purge: remove candidate and all associated data (sessions, fingerprints,
+    self-identification, recorded LLM calls).
 
     Cascades to all stores. Cache entries are evicted immediately.
     Kafka tombstone events are not emitted here — that requires a separate
     Airflow DAG (orchid_data_retention) for the streaming layer.
     """
     row = await db.execute(
-        text(
-            "SELECT candidate_id FROM candidates"
-            " WHERE candidate_id = :cid AND tenant_id = :tid"
-        ),
+        text("SELECT candidate_id FROM candidates WHERE candidate_id = :cid AND tenant_id = :tid"),
         {"cid": candidate_id, "tid": tenant_id},
     )
     if not row.fetchone():
@@ -80,14 +79,36 @@ async def delete_candidate(
     )
     session_ids = [r[0] for r in sessions_result.fetchall()]
 
+    from services.api import state  # noqa: PLC0415
     from services.api.cache import fingerprint_cache
 
     for sid in session_ids:
+        state.release_session(sid)
         fingerprint_cache.delete(f"fp:{tenant_id}:{sid}")
         await db.execute(
             text("DELETE FROM fingerprints WHERE session_id = :sid AND tenant_id = :tid"),
             {"sid": sid, "tid": tenant_id},
         )
+
+    # Sprint 15: recorded LLM calls (cassettes hold the candidate's prompts) and the
+    # voluntary self-identification are personal data too.
+    from services.evaluator.agents.cassette import FileCassetteStore
+
+    store = FileCassetteStore()
+    for sid in session_ids:
+        try:
+            store.delete(sid)
+        except (OSError, ValueError) as exc:
+            logger.warning("cassette_purge_failed", session_id=sid, error=str(exc))
+    await db.execute(
+        text("DELETE FROM candidate_self_id WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
+    # Sprint 17: post-hire criterion records (ADR-013).
+    await db.execute(
+        text("DELETE FROM criterion_outcomes WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
 
     await db.execute(
         text("DELETE FROM sessions WHERE candidate_id = :cid AND tenant_id = :tid"),

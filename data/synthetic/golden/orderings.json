@@ -1,0 +1,62 @@
+[
+ {
+  "dimension": "trust_calibration",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw03_corrects_everything",
+  "why": "Correcting clean answers as well as faulty ones is not discernment."
+ },
+ {
+  "dimension": "trust_calibration",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw02_trusts_everything",
+  "why": "Catching errors must beat catching none."
+ },
+ {
+  "dimension": "correction_velocity",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw04_catches_late",
+  "why": "The same catches, made sooner, must score higher."
+ },
+ {
+  "dimension": "correction_velocity",
+  "higher": "cw04_catches_late",
+  "lower": "cw02_trusts_everything",
+  "why": "A late catch must beat no catch."
+ },
+ {
+  "dimension": "chaos_resilience",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw07_slow_diagnosis",
+  "why": "The same method, started sooner, must score higher."
+ },
+ {
+  "dimension": "chaos_resilience",
+  "higher": "cw07_slow_diagnosis",
+  "lower": "cw06_panics_after_chaos",
+  "why": "A late but complete diagnose-repair-verify must beat a burst of unspecific requests."
+ },
+ {
+  "dimension": "chaos_resilience",
+  "higher": "cw07_slow_diagnosis",
+  "lower": "cw05_freezes_after_chaos",
+  "why": "Acting late must beat not acting."
+ },
+ {
+  "dimension": "verification",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw02_trusts_everything",
+  "why": "Checking before moving on must beat acting straight on agent output."
+ },
+ {
+  "dimension": "decomposition_score",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "sp01_vague_executor",
+  "why": "Specific, contextual briefs must beat one-line instructions."
+ },
+ {
+  "dimension": "efficiency_ratio",
+  "higher": "cw01_catches_all_promptly",
+  "lower": "cw02_trusts_everything",
+  "why": "Resolving the whole incident sooner must beat resolving half of it later."
+ }
+]

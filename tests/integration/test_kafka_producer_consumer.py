@@ -6,6 +6,7 @@ Run with:
 Requires: Docker daemon running, testcontainers[kafka] installed.
 These tests are NOT run in the standard CI unit-test job.
 """
+
 from __future__ import annotations
 
 import json
@@ -181,9 +182,7 @@ class TestProducerConsumer:
         # Consume any accumulated valid messages — the DLQ consumer check is the key assertion
         # The DLQ only gets entries from malformed messages (previous test).
         # Valid events must have at most 1 DLQ entry (the one we intentionally sent).
-        dlq_messages = _consume_all(
-            kafka_bootstrap, DLQ_TOPIC, expected_count=10, timeout_sec=3.0
-        )
+        dlq_messages = _consume_all(kafka_bootstrap, DLQ_TOPIC, expected_count=10, timeout_sec=3.0)
         # We sent exactly 1 malformed message in test_malformed_events_go_to_dlq
         assert len(dlq_messages) <= 1, (
             f"Too many DLQ entries: {len(dlq_messages)}. "

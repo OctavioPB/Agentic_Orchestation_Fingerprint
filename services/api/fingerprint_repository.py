@@ -1,4 +1,5 @@
 """Postgres-backed fingerprint store: save and retrieve assembled fingerprints."""
+
 from __future__ import annotations
 
 import json
