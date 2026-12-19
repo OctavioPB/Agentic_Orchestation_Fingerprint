@@ -1,5 +1,16 @@
 # orchid — Agentic Orchestration Fingerprinting
 
+[![CI](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml)
+![Unit tests](https://img.shields.io/badge/unit%20tests-984%20passing-2ea44f)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?logo=apachekafka&logoColor=white)
+![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.8-017CEE?logo=apacheairflow&logoColor=white)
+![Claude](https://img.shields.io/badge/Shadow%20Agent-Claude-D97757?logo=anthropic&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-GenAI-425CC7?logo=opentelemetry&logoColor=white)
+![License](https://img.shields.io/badge/license-proprietary-003366)
+
 > **Next-generation technical assessment for engineering leadership roles.**
 > orchid evaluates how candidates think alongside AI — not what code they produce.
 

@@ -12,13 +12,8 @@ interface Props {
   height?: number;
 }
 
-// Extended node type that D3 force simulation mutates with x/y/vx/vy
-interface SimNode extends GraphNode {
-  x?: number;
-  y?: number;
-  vx?: number;
-  vy?: number;
-}
+// Node type that the D3 force simulation mutates: x/y/vx/vy, plus fx/fy while dragged
+interface SimNode extends GraphNode, d3.SimulationNodeDatum {}
 
 // Extended edge type with D3 resolved source/target references
 interface SimLink extends Omit<GraphEdge, 'source' | 'target'> {

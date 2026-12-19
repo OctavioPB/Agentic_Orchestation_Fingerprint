@@ -17,5 +17,5 @@ httpx>=0.27.0           # FastAPI TestClient async support
 locust>=2.29.0
 
 # ── Linting / formatting ─────────────────────────────────────────────────────
-ruff>=0.4.0
+ruff==0.15.13          # keep in sync with .github/workflows/ci.yml
 black>=24.0.0
