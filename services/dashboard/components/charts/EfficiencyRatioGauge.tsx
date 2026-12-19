@@ -26,7 +26,9 @@ function gaugePoint(score: number, radius: number): [number, number] {
 export default function EfficiencyRatioGauge({ score, label = 'Efficiency Ratio', reason }: Props) {
   if (score == null) {
     // Empty track, no needle: a missing baseline must not look like a score of 0.
+    // The reason is HTML below the arc so long text wraps instead of overflowing the SVG.
     return (
+      <div>
       <svg
         viewBox="0 0 200 130"
         width="100%"
@@ -49,12 +51,13 @@ export default function EfficiencyRatioGauge({ score, label = 'Efficiency Ratio'
         <text x={CX} y={CY + 2} textAnchor="middle" fontSize={8} fontFamily="Plus Jakarta Sans" fill="#6B7280" letterSpacing="1.5">
           INSUFFICIENT EVIDENCE
         </text>
-        {reason && (
-          <text x={CX} y={CY + 18} textAnchor="middle" fontSize={7.5} fontFamily="Plus Jakarta Sans" fill="#6B7280">
-            {reason.length > 60 ? `${reason.slice(0, 57)}…` : reason}
-          </text>
-        )}
       </svg>
+      {reason && (
+        <p style={{ margin: '4px auto 0', maxWidth: 380, textAlign: 'center', fontFamily: 'var(--fb)', fontSize: 12, lineHeight: 1.5, color: 'var(--mid)' }}>
+          {reason}
+        </p>
+      )}
+      </div>
     );
   }
   const clamped = Math.max(0, Math.min(1, score));

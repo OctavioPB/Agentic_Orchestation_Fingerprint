@@ -67,6 +67,62 @@ Plus: style cluster (`architect` · `executor` · `debugger` · `delegator`), in
 
 ---
 
+## Screenshots
+
+These screenshots come from the running dashboard. The data is the built-in demo tenant: four synthetic candidates whose sessions were scripted and scored by the real fingerprint assembler. No real candidate data is shown. See [Explore the demo data](#explore-the-demo-data).
+
+### Sessions
+
+Every assessment for the tenant, with its scenario and state. Tick any two rows to compare them.
+
+![Sessions list](docs/screenshots/sessions.png)
+
+### Fingerprint overview
+
+The provenance line records the scoring version, scenario and model. Every score has a 90% confidence interval. The efficiency gauge does not show a number until AI-solo baseline runs for the scenario exist.
+
+![Fingerprint overview](docs/screenshots/session-overview.png)
+
+### Trust calibration and strategy
+
+Trust calibration is scored with signal detection: scripted agent errors the candidate caught, against correct replies the candidate challenged. The strategy map decodes the candidate's actions into incident phases (orient, diagnose, repair, verify) with a hidden Markov model. It marks the injected chaos fault and shows what the candidate did after it.
+
+![Trust calibration](docs/screenshots/session-trust.png)
+
+![Strategy over time](docs/screenshots/session-strategy.png)
+
+### Evidence-grounded report
+
+Each claim in the narrative cites the session events behind it (E1, E2, …), and a checker validates the citations before the report is shown.
+
+![Evidence-grounded report](docs/screenshots/session-report.png)
+
+### Compare candidates
+
+Profiles side by side, with uncertainty shown. The comparison is descriptive: orchid does not make hire or no-hire decisions.
+
+![Compare candidates](docs/screenshots/compare.png)
+
+### Interview guide
+
+Every candidate gets the same core questions. Up to four follow-ups point to specific moments in their session. Notes marked "interviewer only" keep the test design out of what is said aloud.
+
+![Interview guide follow-ups](docs/screenshots/interview-guide-followups.png)
+
+### Candidate feedback
+
+Plain-language feedback for the candidate. It contains no scores and no hiring signal.
+
+![Candidate feedback](docs/screenshots/candidate-report.png)
+
+### Compliance
+
+A per-scenario Compliance Pack: a bias-audit data package, a scoring model card that states what each dimension measures and how, and its known limitations. It exports as Markdown for counsel and auditors.
+
+![Compliance](docs/screenshots/compliance.png)
+
+---
+
 ## Tech stack
 
 | Layer | Technology | Purpose |
@@ -107,11 +163,12 @@ orchid/
 │   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
 │   └── benchmarks/    Senior engineer embedding reference profiles
 ├── tests/
-│   ├── unit/          355 tests — pure logic, no infrastructure
+│   ├── unit/          984 tests — pure logic, no infrastructure
 │   ├── integration/   testcontainers-based Kafka + Qdrant tests
 │   └── eval/          LLM evaluation harness on synthetic corpus
 └── docs/
-    ├── adr/           Architecture Decision Records (ADR-001 through ADR-005)
+    ├── adr/           Architecture Decision Records (ADR-001 through ADR-017)
+    ├── screenshots/   Dashboard screenshots used in this README
     ├── api/           OpenAPI spec + Postman collection
     └── onboarding/    Beta client integration guide
 ```
@@ -257,6 +314,18 @@ print(create_access_token('tenant-apex-capital-beta'))
 
 3. Paste the token into the login page → you are redirected to the Sessions list
 
+### Explore the demo data
+
+On the login page, **Demo Access** signs you in to a demo tenant. On first use it seeds four synthetic sessions on the v2 scenarios, one for each working style.
+
+These fingerprints are real assembler output, not hand-written JSON. Scripted v2 sessions run through `assemble_fingerprint`. A deterministic stand-in replaces the Shadow Agent and the report writer, so the build makes no API calls. The fixture is checked in at `data/synthetic/demo/demo_fingerprints.json`. To rebuild it after a scoring change:
+
+```bash
+python -m data.synthetic.demo.build_demo_fingerprints
+```
+
+The next Demo Access login re-seeds the demo tenant automatically.
+
 ### Use the Admin console
 
 1. Navigate to `http://localhost:3000/admin`
@@ -269,7 +338,7 @@ print(create_access_token('tenant-apex-capital-beta'))
 ## Running tests
 
 ```bash
-# Full unit test suite (355 tests, no infrastructure required)
+# Full unit test suite (984 tests, no infrastructure required)
 python -m pytest tests/unit/ -q
 
 # With coverage report
@@ -326,6 +395,9 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-012](docs/adr/ADR-012-psychometric-calibration.md) | Many-facet Rasch scale (scenario/rater equating) and latent profiles, gated by sample size |
 | [ADR-013](docs/adr/ADR-013-criterion-validity-study.md) | Criterion-validity study: post-hire outcomes, corrected validity coefficients, selection utility |
 | [ADR-014](docs/adr/ADR-014-automatic-scenario-variants.md) | Automatic scenario variants: templates, deterministic generation, QA gate, parallel forms and LLTM difficulty |
+| [ADR-015](docs/adr/ADR-015-explainability.md) | Explainability: evidence-grounded reports and Shapley attribution |
+| [ADR-016](docs/adr/ADR-016-interview-companion.md) | Interview Companion: deterministic, session-anchored interview guide |
+| [ADR-017](docs/adr/ADR-017-genai-opentelemetry.md) | OpenTelemetry GenAI instrumentation of every LLM call |
 
 ---
 

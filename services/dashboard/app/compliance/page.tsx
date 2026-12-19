@@ -9,8 +9,8 @@
  * counsel do the audit and the legal review — the page says so above everything else.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
+import { useCallback, useEffect, useState } from 'react';
+import { useTenantAuth } from '@/lib/useTenantAuth';
 import { getCompliancePack, runFairnessReport } from '@/services/api';
 import type { CompliancePack, ImpactRow } from '@/services/api';
 import Eyebrow from '@/components/ui/Eyebrow';
@@ -95,11 +95,7 @@ export default function CompliancePage() {
   const [busy, setBusy] = useState(false);
   const [dimension, setDimension] = useState('trust_calibration');
 
-  const auth = useMemo(() => {
-    const token = getTokenFromCookie();
-    const tenant = token ? decodeTenantId(token) : null;
-    return token && tenant ? { token, tenant } : null;
-  }, []);
+  const { auth, ready } = useTenantAuth();
 
   const load = useCallback(async () => {
     if (!auth) return;
@@ -129,6 +125,7 @@ export default function CompliancePage() {
     }
   };
 
+  if (!ready) return null;
   if (!auth) {
     return <div style={{ padding: 40, ...small }}>Sign in to view the Compliance Pack.</div>;
   }

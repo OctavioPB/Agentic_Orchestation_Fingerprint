@@ -9,8 +9,8 @@
  * them, and nothing here is a hiring signal.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
+import { useCallback, useEffect, useState } from 'react';
+import { useTenantAuth } from '@/lib/useTenantAuth';
 import { getPsychometricCalibration, runPsychometricCalibration } from '@/services/api';
 import type { FacetElement, FormsReport, ProfileModel, PsychometricReport } from '@/services/api';
 import Eyebrow from '@/components/ui/Eyebrow';
@@ -230,11 +230,7 @@ export default function MeasurementPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const auth = useMemo(() => {
-    const token = getTokenFromCookie();
-    const tenant = token ? decodeTenantId(token) : null;
-    return token && tenant ? { token, tenant } : null;
-  }, []);
+  const { auth, ready } = useTenantAuth();
 
   const load = useCallback(async () => {
     if (!auth) return;
@@ -264,6 +260,7 @@ export default function MeasurementPage() {
     }
   };
 
+  if (!ready) return null;
   if (!auth) {
     return <div style={{ padding: 40, ...small }}>Sign in to view measurement.</div>;
   }

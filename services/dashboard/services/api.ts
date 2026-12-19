@@ -69,7 +69,7 @@ export const GraphNodeSchema = z.object({
   id: z.string(),
   label: z.string(),
   node_type: z.enum(['human', 'agent']),
-  agent_name: z.string().optional(),
+  agent_name: z.string().nullable().optional(),  // null on the human node (assembler output)
 });
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 

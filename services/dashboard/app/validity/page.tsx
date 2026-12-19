@@ -9,8 +9,8 @@
  * integration) and never shown per candidate.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
+import { useCallback, useEffect, useState } from 'react';
+import { useTenantAuth } from '@/lib/useTenantAuth';
 import {
   getValidityReport,
   getValidityStudy,
@@ -245,11 +245,7 @@ export default function ValidityPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const auth = useMemo(() => {
-    const token = getTokenFromCookie();
-    const tenant = token ? decodeTenantId(token) : null;
-    return token && tenant ? { token, tenant } : null;
-  }, []);
+  const { auth, ready } = useTenantAuth();
 
   const load = useCallback(async () => {
     if (!auth) return;
@@ -283,6 +279,7 @@ export default function ValidityPage() {
     }
   };
 
+  if (!ready) return null;
   if (!auth) {
     return <div style={{ padding: 40, ...small }}>Sign in to view the validity study.</div>;
   }
