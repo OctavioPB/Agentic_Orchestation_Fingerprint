@@ -30,3 +30,21 @@ def test_fixture_is_synthetic() -> None:
         fp = row["fingerprint"]
         assert row["name"] in {"Alex Rivera", "Jordan Kim", "Sam Okafor", "Morgan Ellis"}
         assert fp["scenario_id"].endswith("_v2")
+
+
+def test_fixture_matches_what_the_current_scorers_produce() -> None:
+    """The committed demo is exactly what rebuilding it would produce today.
+
+    Fails after a scoring change until the fixture is rebuilt with
+    ``python -m data.synthetic.demo.build_demo_fingerprints``.
+    """
+    import asyncio
+
+    from data.synthetic.demo.build_demo_fingerprints import build
+
+    committed = {r["fingerprint"]["session_id"]: r["fingerprint"] for r in _demo_rows()}
+    for row in asyncio.run(build()):
+        fresh = row["fingerprint"]
+        old = committed[fresh["session_id"]]
+        for key in ("scores", "score_details", "strategy_map", "fault_outcomes", "evidence"):
+            assert fresh[key] == old[key], f"{row['name']}: {key} differs; rebuild the demo"

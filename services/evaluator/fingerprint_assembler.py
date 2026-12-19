@@ -204,6 +204,9 @@ async def assemble_fingerprint(
     *,
     benchmarks_dir: Path = _BENCHMARKS_DIR,
     skip_etl: bool = False,
+    baselines_dir: Path | None = None,
+    shadow_samples: int | None = None,
+    report_reviewer: bool | None = None,
 ) -> OrchestraFingerprint:
     """Assemble a complete OrchestraFingerprint from a raw session dict.
 
@@ -215,6 +218,10 @@ async def assemble_fingerprint(
     qdrant_store:    QdrantStore for session vectors.
     benchmarks_dir:  Directory containing benchmark profile JSON files.
     skip_etl:        If True, assume embeddings are already in Qdrant (saves cost).
+    baselines_dir:   AI-solo baseline directory; None = the recorded baselines.
+    shadow_samples:  Shadow Agent k; None = ``ORCHID_SHADOW_SAMPLES`` or the default.
+    report_reviewer: Run the optional LLM report reviewer; None = ``ORCHID_REPORT_REVIEWER``.
+                     The last three exist so offline runs (golden suite, demo) can pin them.
     """
     session_id, candidate_id, scenario_id, events = load_session(session_data)
 
@@ -254,7 +261,7 @@ async def assemble_fingerprint(
     # ------------------------------------------------------------------
     # 3. Shadow Agent evaluation
     # ------------------------------------------------------------------
-    shadow = ShadowAgent(llm_client=llm_client)
+    shadow = ShadowAgent(llm_client=llm_client, samples=shadow_samples)
     shadow_result = await shadow.evaluate(events)
 
     if shadow_result.style_cluster is not None and style_cluster is None:
@@ -267,7 +274,11 @@ async def assemble_fingerprint(
     # detection. v1 scenarios have none and fall back to the marked legacy formulas.
     fault_script = load_scenario_runtime(scenario_id).fault_script
     score_details: dict[str, DimensionResult] = {
-        "efficiency_ratio": efficiency_ratio(events, scenario_id, seed=session_id),
+        "efficiency_ratio": (
+            efficiency_ratio(events, scenario_id, baselines_dir, seed=session_id)
+            if baselines_dir is not None
+            else efficiency_ratio(events, scenario_id, seed=session_id)
+        ),
         "trust_calibration": trust_calibration(events, fault_script, seed=session_id),
         "correction_velocity": correction_velocity(events, fault_script, seed=session_id),
         "decomposition_score": decomposition_score(
@@ -309,7 +320,13 @@ async def assemble_fingerprint(
         evidence=[{"id": it.id, "kind": it.kind, "text": it.label} for it in evidence],
     )
     grounded = await ground_report(
-        draft, evidence, reviewer=llm_client if reviewer_enabled() else None
+        draft,
+        evidence,
+        reviewer=(
+            llm_client
+            if (reviewer_enabled() if report_reviewer is None else report_reviewer)
+            else None
+        ),
     )
     report_md = grounded.markdown
 

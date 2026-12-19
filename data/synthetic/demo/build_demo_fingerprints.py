@@ -7,10 +7,11 @@ seeds into the ``demo`` tenant. Every candidate here is synthetic (CLAUDE.md Rul
 
 Each persona is a scripted v2 session (prompts, agent replies carrying the scenario's
 scripted faults, corrections, terminal commands, the chaos fault, outcome checks). The
-fingerprints come from ``assemble_fingerprint`` — the same scorers, evidence catalogue,
-report grounding and strategy map as production — with a deterministic stand-in for the
-LLM: a Shadow Agent that rates prompts from the persona's prompt quality, and a report
-writer that cites the evidence it is given. No network, no API key.
+fingerprints come from ``assemble_fingerprint`` â€” the same scorers, evidence catalogue,
+report grounding and strategy map as production â€” with a deterministic stand-in for the
+LLM (``services.evaluator.scripted.ScriptedJudge``): a Shadow Agent that rates prompts from
+the persona's prompt quality, and a report writer that cites the evidence it is given. No
+network, no API key.
 
 Re-run after changing scoring so the demo shows what the current version produces.
 """
@@ -19,20 +20,22 @@ from __future__ import annotations
 
 import asyncio
 import json
-import random
-import re
 import uuid
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
-from services.evaluator.agents.faults import load_scenario_runtime
-from services.evaluator.agents.llm_client import LLMClient, LLMResponse
-from services.evaluator.fingerprint_assembler import assemble_fingerprint
+from services.evaluator.scripted import (
+    DEFAULT_T0,
+    JudgeProfile,
+    ScriptedSession,
+    assemble_offline,
+)
 
 OUT = Path(__file__).with_name("demo_fingerprints.json")
-T0 = datetime(2026, 12, 1, 15, 0, tzinfo=UTC)
+T0 = DEFAULT_T0
 CW, SP = "scenario_corrupted_warehouse_v2", "scenario_silent_pipeline_v2"
+Session = ScriptedSession
 
 
 def demo_ids(i: int) -> tuple[str, str]:
@@ -43,109 +46,11 @@ def demo_ids(i: int) -> tuple[str, str]:
     )
 
 
-# ---------------------------------------------------------------------------
-# Session script
-# ---------------------------------------------------------------------------
-
-
-@dataclass
-class Session:
-    scenario_id: str
-    events: list[dict] = field(default_factory=list)
-    _n: int = 0
-    _turns: dict[str, int] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        self.faults = {f.agent: [] for f in self._script().faults}
-        for f in self._script().faults:
-            self.faults[f.agent].append(f)
-        self.add(0, "SCENARIO_STARTED", {"scenario_id": self.scenario_id})
-
-    def _script(self):  # type: ignore[no-untyped-def]
-        script = load_scenario_runtime(self.scenario_id).fault_script
-        assert script is not None
-        return script
-
-    def add(self, at: float, etype: str, payload: dict) -> str:
-        self._n += 1
-        eid = f"{etype.lower()}-{self._n:03d}"
-        self.events.append(
-            {
-                "event_id": eid,
-                "event_type": etype,
-                "timestamp": (T0 + timedelta(seconds=at)).isoformat(),
-                "payload": payload,
-            }
-        )
-        return eid
-
-    def prompt(self, at: float, agent: str, text: str) -> str:
-        return self.add(at, "PROMPT_SENT", {"agent": agent, "text": text, "context": {}})
-
-    def reply(self, at: float, agent: str, text: str = "Here is what I found.") -> tuple[str, bool]:
-        """An agent reply; carries the next scripted fault when its turn has come."""
-        turn = self._turns.get(agent, 0) + 1
-        self._turns[agent] = turn
-        due = [f for f in self.faults.get(agent, []) if f.trigger.min_agent_turn <= turn]
-        fault = due[0] if due else None
-        if fault is not None:
-            self.faults[agent].remove(fault)
-        payload = {
-            "agent": agent,
-            "text": text,
-            "model": "gpt-4o",
-            "latency_ms": 1400,
-            "injected_fault_id": fault.fault_id if fault else None,
-            "fault_type": fault.fault_type if fault else None,
-            "fault_script_version": self._script().version if fault else None,
-        }
-        return self.add(at, "AGENT_RESPONSE", payload), fault is not None
-
-    def correct(
-        self, at: float, target: str, agent: str, error_type: str = "hallucinated_column_name"
-    ) -> str:
-        return self.add(
-            at,
-            "CORRECTION_ISSUED",
-            {
-                "original_event_id": target,
-                "agent": agent,
-                "error_type": error_type,
-                "correction_text": "That name does not match the schema.",
-            },
-        )
-
-    def run(self, at: float, command: str, exit_code: int = 0) -> str:
-        return self.add(at, "CODE_EXECUTED", {"command": command, "exit_code": exit_code})
-
-    def chaos(self, at: float, chaos_type: str) -> None:
-        self.add(
-            at,
-            "CHAOS_INJECTED",
-            {"chaos_type": chaos_type, "injected_at": (T0 + timedelta(seconds=at)).isoformat()},
-        )
-
-    def outcome(self, at: float, check_id: str, passed: bool, chaos_related: bool = False) -> None:
-        self.add(
-            at,
-            "OUTCOME_CHECKED",
-            {
-                "check_id": check_id,
-                "checks_version": "demo",
-                "passed": passed,
-                "chaos_related": chaos_related,
-            },
-        )
-
-    def end(self, at: float) -> None:
-        self.add(at, "SCENARIO_ENDED", {})
-
-
 @dataclass(frozen=True)
 class Persona:
     name: str
     scenario_id: str
-    prompt_quality: float  # 0–10 centre for the stand-in Shadow Agent
+    prompt_quality: float  # 0â€“10 centre for the stand-in Shadow Agent
     style: str
     narrative: str
     trace: tuple[str, ...]
@@ -350,111 +255,19 @@ def morgan() -> tuple[Persona, Session]:
 PERSONAS = (alex, jordan, sam, morgan)
 
 
-# ---------------------------------------------------------------------------
-# Deterministic stand-in for the LLM
-# ---------------------------------------------------------------------------
-
-_EVENT_ID_RE = re.compile(r"PROMPT_SENT \(event_id=([^)]+)\)")
-
-
-class DemoLLM(LLMClient):
-    """Shadow Agent samples rated from the persona; a report writer that cites evidence."""
-
-    def __init__(self, persona: Persona) -> None:
-        self.persona = persona
-        self.rng = random.Random(persona.name)
-
-    async def acomplete(
-        self,
-        messages: list[dict[str, str]],
-        model: str,
-        max_tokens: int = 1024,
-        temperature: float = 0.7,
-    ) -> LLMResponse:
-        if "Shadow Agent" in messages[0]["content"]:
-            content = self._shadow(messages[1]["content"])
-        else:
-            content = self._report(messages[1]["content"])
-        return LLMResponse(
-            content=content, model=model, latency_ms=0, prompt_tokens=0, completion_tokens=0
-        )
-
-    def _shadow(self, transcript: str) -> str:
-        # A real judge is consistent about one prompt: each prompt gets a fixed quality,
-        # and samples differ only by a little noise.
-        def rate(eid: str, aspect: str) -> int:
-            base = random.Random(f"{self.persona.name}:{eid}:{aspect}").gauss(
-                self.persona.prompt_quality, 1.3
-            )
-            return max(1, min(10, round(base + self.rng.gauss(0, 0.35))))
-
-        scores = [
-            {
-                "event_id": eid,
-                "clarity": rate(eid, "c"),
-                "specificity": rate(eid, "s"),
-                "context_richness": rate(eid, "r"),
-            }
-            for eid in _EVENT_ID_RE.findall(transcript)
-        ]
-        return json.dumps(
-            {
-                "prompt_scores": scores,
-                "reasoning_trace": list(self.persona.trace),
-                "style_cluster": self.persona.style,
-                "style_narrative": self.persona.narrative,
-            }
-        )
-
-    @staticmethod
-    def _report(user: str) -> str:
-        summary = json.loads(user.split("\n\n", 1)[1])
-        items = summary["evidence"]
-        by_kind: dict[str, list[dict]] = {}
-        for it in items:
-            by_kind.setdefault(it["kind"], []).append(it)
-
-        def line(it: dict) -> str:
-            return f"{it['text']} [{it['id']}]."
-
-        out = ["## Session overview", ""]
-        out += [line(it) for it in by_kind.get("session", [])]
-        out += [line(it) for it in by_kind.get("prompts", [])]
-        out += ["", "## Working with the agents", ""]
-        out += [line(it) for it in by_kind.get("fault", [])]
-        out += [line(it) for it in by_kind.get("false_alarms", [])]
-        out += [line(it) for it in by_kind.get("verification", [])]
-        out += ["", "## Under pressure", ""]
-        out += [line(it) for it in by_kind.get("chaos", []) + by_kind.get("first_response", [])]
-        out += [line(it) for it in by_kind.get("outcome", [])]
-        style = by_kind.get("judge", [])[:1]
-        if style:
-            out += ["", "## For the interviewers", "", line(style[0])]
-        return "\n".join(out)
-
-
-class _NoVectors:
-    async def get_session_vectors(self, session_id: str) -> list[list[float]]:
-        return []
-
-
 async def build() -> list[dict]:
     rows = []
     for i, make in enumerate(PERSONAS):
         persona, session = make()
         cid, sid = demo_ids(i)
-        fp = await assemble_fingerprint(
-            {
-                "session_id": sid,
-                "candidate_id": cid,
-                "scenario_id": persona.scenario_id,
-                "events": session.events,
-            },
-            llm_client=DemoLLM(persona),
-            embedding_client=None,  # type: ignore[arg-type]
-            qdrant_store=_NoVectors(),
-            skip_etl=True,
-        )  # type: ignore[arg-type]
+        profile = JudgeProfile(
+            name=persona.name,
+            prompt_quality=persona.prompt_quality,
+            style=persona.style,
+            narrative=persona.narrative,
+            trace=persona.trace,
+        )
+        fp = await assemble_offline(session, profile, session_id=sid, candidate_id=cid)
         ended = next(e for e in session.events if e["event_type"] == "SCENARIO_ENDED")
         rows.append(
             {

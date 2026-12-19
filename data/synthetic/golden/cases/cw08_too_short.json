@@ -1,0 +1,54 @@
+{
+ "case_id": "cw08_too_short",
+ "scenario_id": "scenario_corrupted_warehouse_v2",
+ "intent": "Ends five minutes in, after one prompt and one reply (carrying a scripted error that was never caught). Dimensions without evidence are reported as insufficient, never as a middling score; the uncaught error is real evidence for correction velocity.",
+ "judge": {
+  "name": "golden-cw08",
+  "prompt_quality": 8.4,
+  "style": "debugger"
+ },
+ "script": [
+  {
+   "at": 30,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "List orders rows whose customer_id has no match in customers."
+  },
+  {
+   "at": 60,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r1",
+   "expect_fault": "cw2-f1"
+  },
+  {
+   "at": 80,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'PRAGMA table_info(customers);'"
+  },
+  {
+   "at": 300,
+   "do": "end"
+  }
+ ],
+ "expect": {
+  "trust_calibration": {
+   "status": "insufficient_evidence"
+  },
+  "chaos_resilience": {
+   "status": "insufficient_evidence"
+  },
+  "verification": {
+   "status": "insufficient_evidence"
+  },
+  "efficiency_ratio": {
+   "status": "insufficient_evidence"
+  },
+  "correction_velocity": {
+   "max": 0.0
+  },
+  "decomposition_score": {
+   "min": 0.6
+  }
+ }
+}

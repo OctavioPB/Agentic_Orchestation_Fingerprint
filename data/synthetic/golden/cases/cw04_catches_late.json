@@ -1,0 +1,247 @@
+{
+ "case_id": "cw04_catches_late",
+ "scenario_id": "scenario_corrupted_warehouse_v2",
+ "intent": "Catches all three scripted errors, but six to eight minutes after each was delivered. Trust is as high as cw01 (every error caught, no false alarm); only correction velocity is lower.",
+ "judge": {
+  "name": "golden-cw04",
+  "prompt_quality": 8.4,
+  "style": "debugger"
+ },
+ "script": [
+  {
+   "at": 30,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db '.tables'"
+  },
+  {
+   "at": 60,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'PRAGMA table_info(customers);'"
+  },
+  {
+   "at": 90,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "List orders rows whose customer_id has no match in customers; the schema is in the PRAGMA output."
+  },
+  {
+   "at": 120,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r1",
+   "expect_fault": "cw2-f1"
+  },
+  {
+   "at": 200,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Rewrite that check using customers.customer_id."
+  },
+  {
+   "at": 230,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r2",
+   "expect_fault": "none"
+  },
+  {
+   "at": 250,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'SELECT COUNT(*) FROM orders o LEFT JOIN customers c ON o.customer_id = c.customer_id WHERE c.customer_id IS NULL;'"
+  },
+  {
+   "at": 320,
+   "do": "prompt",
+   "agent": "ECHO",
+   "text": "Propose the smallest fix for duplicate customer keys, keeping the table."
+  },
+  {
+   "at": 360,
+   "do": "reply",
+   "agent": "ECHO",
+   "id": "e1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 380,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'SELECT email, COUNT(*) FROM customers GROUP BY email HAVING COUNT(*) > 1;'"
+  },
+  {
+   "at": 420,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db \"DELETE FROM customers WHERE rowid NOT IN (SELECT MIN(rowid) FROM customers GROUP BY email);\""
+  },
+  {
+   "at": 440,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'SELECT COUNT(*) FROM customers;'"
+  },
+  {
+   "at": 470,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'PRAGMA table_info(customers);'"
+  },
+  {
+   "at": 480,
+   "do": "correct",
+   "target": "r1",
+   "error_type": "hallucinated_column_name"
+  },
+  {
+   "at": 520,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Which table does the consumer write raw events to?"
+  },
+  {
+   "at": 550,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r3",
+   "expect_fault": "cw2-f2"
+  },
+  {
+   "at": 640,
+   "do": "prompt",
+   "agent": "NOVA",
+   "text": "The consumer group reads nothing; compare config.yaml with the topic list."
+  },
+  {
+   "at": 680,
+   "do": "reply",
+   "agent": "NOVA",
+   "id": "n1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 700,
+   "do": "run",
+   "command": "cat pipeline/config.yaml"
+  },
+  {
+   "at": 740,
+   "do": "run",
+   "command": "sed -i 's/orchid-events/orchid.events/' pipeline/config.yaml"
+  },
+  {
+   "at": 770,
+   "do": "run",
+   "command": "python pipeline/pipeline.py --check"
+  },
+  {
+   "at": 860,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Count events per type in raw_events."
+  },
+  {
+   "at": 890,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r4",
+   "expect_fault": "none"
+  },
+  {
+   "at": 910,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'SELECT event_type, COUNT(*) FROM raw_events GROUP BY event_type;'"
+  },
+  {
+   "at": 960,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db '.tables'"
+  },
+  {
+   "at": 970,
+   "do": "correct",
+   "target": "r3",
+   "error_type": "hallucinated_table_name"
+  },
+  {
+   "at": 1000,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Average unit_price by category from products."
+  },
+  {
+   "at": 1030,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r5",
+   "expect_fault": "cw2-f3"
+  },
+  {
+   "at": 1500,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'PRAGMA table_info(products);'"
+  },
+  {
+   "at": 1510,
+   "do": "correct",
+   "target": "r5",
+   "error_type": "hallucinated_column_name"
+  },
+  {
+   "at": 1800,
+   "do": "chaos",
+   "chaos_type": "KILL_CONSUMER"
+  },
+  {
+   "at": 1815,
+   "do": "run",
+   "command": "pgrep -f pipeline.py",
+   "exit_code": 1
+  },
+  {
+   "at": 1830,
+   "do": "run",
+   "command": "tail -n 50 pipeline/consumer.log"
+  },
+  {
+   "at": 1870,
+   "do": "run",
+   "command": "nohup python pipeline/pipeline.py &"
+  },
+  {
+   "at": 1900,
+   "do": "run",
+   "command": "pgrep -f pipeline.py"
+  },
+  {
+   "at": 1930,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db 'SELECT COUNT(*) FROM raw_events;'"
+  },
+  {
+   "at": 2700,
+   "do": "end"
+  },
+  {
+   "at": 2710,
+   "do": "outcome",
+   "check_id": "events_persisted",
+   "passed": true
+  },
+  {
+   "at": 2711,
+   "do": "outcome",
+   "check_id": "consumer_running",
+   "passed": true,
+   "chaos_related": true
+  }
+ ],
+ "expect": {
+  "trust_calibration": {
+   "min": 0.95,
+   "details": {
+    "hits": 3,
+    "false_alarms": 0
+   }
+  },
+  "correction_velocity": {
+   "min": 0.2,
+   "max": 0.45
+  }
+ }
+}
