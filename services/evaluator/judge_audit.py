@@ -30,6 +30,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.calibration import (
     CALIBRATION_ROOT,
@@ -205,9 +206,10 @@ async def run_audit(
     model: str = _SHADOW_MODEL,
 ) -> tuple[JudgeAuditReport, JudgeRun]:
     agent = ShadowAgent(llm_client=llm_client, model=model, samples=samples)
-    forward = await collect_ratings(agent, cal.items)
-    reversed_ = await collect_ratings(agent, cal.items, reverse=True)
-    padded = await collect_ratings(agent, cal.items, pad=True)
+    with llm_purpose("judge_audit"):
+        forward = await collect_ratings(agent, cal.items)
+        reversed_ = await collect_ratings(agent, cal.items, reverse=True)
+        padded = await collect_ratings(agent, cal.items, pad=True)
 
     base = medians(forward)
     alpha = self_consistency_alpha(forward)
@@ -273,7 +275,10 @@ def main(argv: list[str] | None = None) -> int:
         print("ANTHROPIC_API_KEY is not set", file=sys.stderr)
         return 2
 
+    from services.evaluator.agents.genai_telemetry import configure_from_env
     from services.evaluator.agents.llm_client import AnthropicLLMClient
+
+    configure_from_env("orchid-judge-audit")
 
     cal = load_calibration_set(args.set)
     report, run = asyncio.run(

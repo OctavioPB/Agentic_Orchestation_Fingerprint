@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 
 import structlog
 
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.fingerprint import EvidenceItem, RemovedClaim, ReportGrounding
 
@@ -263,14 +264,15 @@ async def _review(
          "evidence": [catalogue[i].label for i in c.cited]}
         for n, c in enumerate(kept)
     ]
-    response = await client.acomplete(
-        messages=[
-            {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
-            {"role": "user", "content": json.dumps(payload, indent=1)},
-        ],
-        model=REVIEWER_MODEL,
-        max_tokens=512,
-    )
+    with llm_purpose("report_review"):
+        response = await client.acomplete(
+            messages=[
+                {"role": "system", "content": REVIEWER_SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(payload, indent=1)},
+            ],
+            model=REVIEWER_MODEL,
+            max_tokens=512,
+        )
     logger.info("report_review_complete", model_version=response.model,
                 latency_ms=response.latency_ms, token_count=response.total_tokens)
     try:

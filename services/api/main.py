@@ -51,6 +51,11 @@ _RECORD_CASSETTES = os.getenv("ORCHID_RECORD_CASSETTES", "1") != "0"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    # OpenTelemetry GenAI spans/metrics: exported only when OTEL_EXPORTER_OTLP_ENDPOINT is
+    # set (ADR-017); otherwise instrumentation is a no-op.
+    from services.evaluator.agents.genai_telemetry import configure_from_env
+
+    configure_from_env("orchid-api")
     # Initialize Kafka producer (best-effort — API works without Kafka)
     try:
         from services.telemetry.producer import TelemetryProducer

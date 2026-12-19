@@ -5,9 +5,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-import structlog
-
-logger = structlog.get_logger(__name__)
+from services.evaluator.agents.genai_telemetry import instrument_call
 
 
 @dataclass(frozen=True)
@@ -27,7 +25,8 @@ class LLMClient(ABC):
     """Abstract base for all LLM provider clients.
 
     Concrete implementations must never be called directly in business logic —
-    always inject an LLMClient instance through the constructor.
+    always inject an LLMClient instance through the constructor. Provider clients run
+    every call through ``genai_telemetry.instrument_call`` (span, metrics, Rule 7 log).
     """
 
     @abstractmethod
@@ -55,31 +54,25 @@ class OpenAILLMClient(LLMClient):
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> LLMResponse:
-        t0 = time.monotonic()
-        resp = await self._client.chat.completions.create(
-            model=model,
-            messages=messages,  # type: ignore[arg-type]  # SDK accepts list[dict]
-            max_tokens=max_tokens,
-            temperature=temperature,
-        )
-        latency_ms = int((time.monotonic() - t0) * 1000)
-        content = resp.choices[0].message.content or ""
-        usage = resp.usage
-        result = LLMResponse(
-            content=content,
-            model=resp.model,
-            latency_ms=latency_ms,
-            prompt_tokens=usage.prompt_tokens if usage else 0,
-            completion_tokens=usage.completion_tokens if usage else 0,
-        )
-        logger.info(
-            "llm_call_completed",
-            provider="openai",
-            model=resp.model,
-            latency_ms=latency_ms,
-            token_count=result.total_tokens,
-        )
-        return result
+        async def call() -> LLMResponse:
+            t0 = time.monotonic()
+            resp = await self._client.chat.completions.create(
+                model=model,
+                messages=messages,  # type: ignore[arg-type]  # SDK accepts list[dict]
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+            usage = resp.usage
+            return LLMResponse(
+                content=resp.choices[0].message.content or "",
+                model=resp.model,
+                latency_ms=int((time.monotonic() - t0) * 1000),
+                prompt_tokens=usage.prompt_tokens if usage else 0,
+                completion_tokens=usage.completion_tokens if usage else 0,
+            )
+
+        return await instrument_call(provider="openai", model=model, max_tokens=max_tokens,
+                                     temperature=temperature, call=call)
 
 
 class AnthropicLLMClient(LLMClient):
@@ -101,27 +94,24 @@ class AnthropicLLMClient(LLMClient):
             (m["content"] for m in messages if m["role"] == "system"), ""
         )
         non_system = [m for m in messages if m["role"] != "system"]
-        t0 = time.monotonic()
-        resp = await self._client.messages.create(
-            model=model,
-            system=system,
-            messages=non_system,  # type: ignore[arg-type]  # SDK accepts list[dict]
-            max_tokens=max_tokens,
-        )
-        latency_ms = int((time.monotonic() - t0) * 1000)
-        content = resp.content[0].text if resp.content else ""
-        result = LLMResponse(
-            content=content,
-            model=resp.model,
-            latency_ms=latency_ms,
-            prompt_tokens=resp.usage.input_tokens,
-            completion_tokens=resp.usage.output_tokens,
-        )
-        logger.info(
-            "llm_call_completed",
-            provider="anthropic",
-            model=resp.model,
-            latency_ms=latency_ms,
-            token_count=result.total_tokens,
-        )
-        return result
+
+        async def call() -> LLMResponse:
+            t0 = time.monotonic()
+            resp = await self._client.messages.create(
+                model=model,
+                system=system,
+                messages=non_system,  # type: ignore[arg-type]  # SDK accepts list[dict]
+                max_tokens=max_tokens,
+            )
+            return LLMResponse(
+                content=resp.content[0].text if resp.content else "",
+                model=resp.model,
+                latency_ms=int((time.monotonic() - t0) * 1000),
+                prompt_tokens=resp.usage.input_tokens,
+                completion_tokens=resp.usage.output_tokens,
+            )
+
+        # temperature is accepted for interface compatibility but never sent: newer
+        # Anthropic API versions reject sampling parameters.
+        return await instrument_call(provider="anthropic", model=model,
+                                     max_tokens=max_tokens, temperature=None, call=call)

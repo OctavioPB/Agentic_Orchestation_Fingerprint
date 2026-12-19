@@ -44,6 +44,7 @@ from typing import Any, Literal
 import structlog
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.agents.sub_agent import _SUB_AGENT_MODEL
 from services.evaluator.baseline import BASELINES_DIR, AiSoloDistribution, add_run
@@ -322,12 +323,13 @@ class AiSoloRunner:
             if state.steps >= config.max_steps:
                 return "max_steps"
             try:
-                resp = await self._llm.acomplete(
-                    messages=messages,
-                    model=config.model,
-                    max_tokens=config.max_tokens,
-                    temperature=config.temperature,
-                )
+                with llm_purpose("ai_solo"):
+                    resp = await self._llm.acomplete(
+                        messages=messages,
+                        model=config.model,
+                        max_tokens=config.max_tokens,
+                        temperature=config.temperature,
+                    )
             except Exception as exc:  # noqa: BLE001
                 logger.error("ai_solo_llm_error", run_id=run_id, error=str(exc))
                 return "llm_error"

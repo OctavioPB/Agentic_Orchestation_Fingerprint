@@ -23,6 +23,7 @@ from pathlib import Path
 import structlog
 
 from services.evaluator.agents.faults import load_scenario_runtime
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.embedding_etl import EmbeddingETL
 from services.evaluator.embeddings import (
@@ -471,11 +472,12 @@ async def _generate_report(
         },
     ]
 
-    response = await llm_client.acomplete(
-        messages=messages,
-        model=_REPORT_MODEL,
-        max_tokens=1400,
-    )
+    with llm_purpose("report"):
+        response = await llm_client.acomplete(
+            messages=messages,
+            model=_REPORT_MODEL,
+            max_tokens=1400,
+        )
 
     logger.info(
         "report_generation_complete",

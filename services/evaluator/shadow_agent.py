@@ -30,6 +30,7 @@ import structlog
 from pydantic import BaseModel, Field
 
 from services.evaluator.agents.cassette import CassetteMissError
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.evaluator.fingerprint import JudgeReliability
 from services.evaluator.reliability import krippendorff_alpha, reliability_band
@@ -235,13 +236,15 @@ class ShadowAgent:
         # No temperature is passed: the Anthropic client does not forward sampling
         # parameters (newer API versions reject them), so samples use the model's default
         # sampling — which is what self-consistency needs.
-        outcomes = await asyncio.gather(
-            *(
-                self._client.acomplete(messages=messages, model=self._model, max_tokens=4096)
-                for _ in range(self._samples)
-            ),
-            return_exceptions=True,
-        )
+        with llm_purpose("shadow_judge", override=False):
+            outcomes = await asyncio.gather(
+                *(
+                    self._client.acomplete(messages=messages, model=self._model,
+                                           max_tokens=4096)
+                    for _ in range(self._samples)
+                ),
+                return_exceptions=True,
+            )
         parsed: list[ShadowAgentResult] = []
         for i, outcome in enumerate(outcomes):
             # A replay miss is not a failed sample: the judge input changed, and dropping it

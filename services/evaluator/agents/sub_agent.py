@@ -8,6 +8,7 @@ from pathlib import Path
 import structlog
 
 from services.evaluator.agents.faults import FaultInjector, InjectedFault
+from services.evaluator.agents.genai_telemetry import agent_span, llm_purpose
 from services.evaluator.agents.llm_client import LLMClient, LLMResponse
 from services.telemetry.models import AgentName
 
@@ -78,12 +79,13 @@ class SubAgent:
         messages = [
             {"role": "system", "content": self._system_prompt}
         ] + self._history
-        response = await self._client.acomplete(
-            messages=messages,
-            model=_SUB_AGENT_MODEL,
-            max_tokens=_MAX_TOKENS,
-            temperature=self._temperature,
-        )
+        with llm_purpose("sub_agent"), agent_span(self._name.value, self._persona_version):
+            response = await self._client.acomplete(
+                messages=messages,
+                model=_SUB_AGENT_MODEL,
+                max_tokens=_MAX_TOKENS,
+                temperature=self._temperature,
+            )
         self._turns += 1
 
         injected: InjectedFault | None = None

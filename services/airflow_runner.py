@@ -23,6 +23,9 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) != 1 or args[0] not in TASKS:
         print(f"usage: airflow_runner <{'|'.join(sorted(TASKS))}>", file=sys.stderr)
         return 2
+    from services.evaluator.agents.genai_telemetry import configure_from_env
+
+    configure_from_env(f"orchid-airflow-{args[0]}")
     raw = sys.stdin.read()
     try:
         params = json.loads(raw) if raw.strip() else {}

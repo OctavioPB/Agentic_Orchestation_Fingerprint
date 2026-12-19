@@ -33,6 +33,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
 from services.orchestrator.aig import GeneratedVariant, ScenarioTemplate
 
@@ -278,11 +279,13 @@ class LLMVariantReviewer:
             f"--- {p} ---\n{variant.files.get(p, '')}" for p in template.candidate_facing
         )
         body += f"\n\n--- scenario description ---\n{variant.config.get('description', '')}"
-        resp = await self._client.acomplete(
-            [{"role": "system", "content": _REVIEW_PROMPT}, {"role": "user", "content": body}],
-            model=self._model,
-            max_tokens=400,
-        )
+        with llm_purpose("variant_review"):
+            resp = await self._client.acomplete(
+                [{"role": "system", "content": _REVIEW_PROMPT},
+                 {"role": "user", "content": body}],
+                model=self._model,
+                max_tokens=400,
+            )
         return resp.content.strip()
 
     @property
