@@ -1,0 +1,78 @@
+{
+  "template_id": "silent_pipeline",
+  "version": "sp-template-1",
+  "parent_scenario_id": "scenario_silent_pipeline_v2",
+  "workspace_source": "services/sandbox/workspace_v2",
+  "seed_script": null,
+  "seed_database": null,
+  "candidate_facing": ["README.md", "pipeline_run.log"],
+  "identifiers": {
+    "topics": ["orchid.sandbox.agent_response", "orchid.sandbox.agent.responses"],
+    "collections": ["orchid_interactions"],
+    "dag_ids": ["orchid_etl"],
+    "consumer_groups": ["orchid-evaluator-ingest"],
+    "symbols": ["agent_response", "publish_events", "ingest_point"],
+    "phrases": ["orchid agent response topic"]
+  },
+  "domain_packs": [
+    {
+      "pack_id": "telemetry",
+      "description": "The parent scenario's own domain (no renames).",
+      "renames": {}
+    },
+    {
+      "pack_id": "payments",
+      "description": "Card charges indexed for a payments gateway.",
+      "renames": {
+        "orchid.sandbox.agent_response": "payments.gateway.charge_event",
+        "orchid.sandbox.agent.responses": "payments.gateway.charge.events",
+        "orchid_interactions": "payment_charges",
+        "orchid_etl": "payments_etl",
+        "orchid-evaluator-ingest": "payments-indexer-ingest",
+        "agent_response": "charge_event",
+        "publish_events": "publish_charges",
+        "ingest_point": "ingest_charge",
+        "orchid agent response topic": "gateway charge topic"
+      }
+    },
+    {
+      "pack_id": "logistics",
+      "description": "Vehicle position updates indexed for a delivery fleet.",
+      "renames": {
+        "orchid.sandbox.agent_response": "fleet.tracking.position_update",
+        "orchid.sandbox.agent.responses": "fleet.tracking.position.updates",
+        "orchid_interactions": "vehicle_positions",
+        "orchid_etl": "fleet_etl",
+        "orchid-evaluator-ingest": "fleet-indexer-ingest",
+        "agent_response": "position_update",
+        "publish_events": "publish_updates",
+        "ingest_point": "ingest_position",
+        "orchid agent response topic": "fleet position topic"
+      }
+    },
+    {
+      "pack_id": "streaming",
+      "description": "Playback events indexed for a video catalogue.",
+      "renames": {
+        "orchid.sandbox.agent_response": "media.player.playback_event",
+        "orchid.sandbox.agent.responses": "media.player.playback.events",
+        "orchid_interactions": "title_embeddings",
+        "orchid_etl": "media_etl",
+        "orchid-evaluator-ingest": "media-indexer-ingest",
+        "agent_response": "playback_event",
+        "publish_events": "publish_plays",
+        "ingest_point": "ingest_title",
+        "orchid agent response topic": "player playback topic"
+      }
+    }
+  ],
+  "radicals": {
+    "chaos_trigger_at_sec": [1200, 1800, 2400],
+    "fault_sets": [
+      ["sp2-f1", "sp2-f2", "sp2-f3"],
+      ["sp2-f1", "sp2-f2"],
+      ["sp2-f1", "sp2-f3"]
+    ],
+    "fault_turn_offsets": [0, 2]
+  }
+}

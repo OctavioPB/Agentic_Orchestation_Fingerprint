@@ -2,14 +2,21 @@
 
 Every variant passes a fixed set of automatic checks before it can be published:
 
-* ``identifiers`` — renamed names are valid SQL identifiers, not keywords, distinct, and do
-  not collide with names the variant keeps;
+* ``identifiers`` — renamed names follow the rules of their kind (SQL tables and columns:
+  identifiers that are not SQL keywords; Kafka topics: dotted lower-case segments within
+  Kafka's length limit; consumer groups: hyphenated lower-case words; Qdrant collections
+  and Airflow DAG ids: identifiers; Python symbols: identifiers that are neither keywords
+  nor builtins; prose phrases: words and single spaces), are distinct, and do not collide
+  with names the variant keeps;
 * ``residue`` — no renamed identifier survives anywhere in the files or the config;
 * ``faults`` — every scripted mistake could be replayed on the renamed identifier, its
   target exists in the workspace and its hallucination does not (or it would be correct);
 * ``timing`` — the chaos fault lands after 10 minutes and 10 minutes before the end;
 * ``fault_coverage`` — at least one scripted fault stays active (trust calibration and
   correction velocity need one);
+* ``outcome_refs`` — every renamed name an outcome check looks for (a collection, a DAG id)
+  exists in the workspace's code (not just its README or logs), so the check can pass when
+  the incident is resolved;
 * ``seed_dry_run`` — the seed script runs in a scratch directory and creates the renamed
   tables (and none of the original ones);
 * ``compiles`` — every Python file compiles;
@@ -23,6 +30,8 @@ instrumented ``LLMClient`` (CLAUDE.md rule 7) and never blocks on its own.
 
 from __future__ import annotations
 
+import builtins
+import keyword
 import re
 import subprocess
 import sys
@@ -35,11 +44,19 @@ from pydantic import BaseModel, Field
 
 from services.evaluator.agents.genai_telemetry import llm_purpose
 from services.evaluator.agents.llm_client import LLMClient
-from services.orchestrator.aig import GeneratedVariant, ScenarioTemplate
+from services.orchestrator.aig import GeneratedVariant, IdentifierKind, ScenarioTemplate
 
 MIN_CHAOS_SEC = 600
 MIN_TAIL_SEC = 600
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Kafka allows [A-Za-z0-9._-] up to 249 characters; orchid's convention is dotted lower-case
+# segments (``orchid.{service}.{event_type}``), so a renamed topic must look like one.
+_TOPIC_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
+_TOPIC_MAX = 249
+_GROUP_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)+$")
+_PHRASE_RE = re.compile(r"^[A-Za-z]+( [A-Za-z]+)*$")
+_PROSE_SUFFIXES = frozenset({".md", ".log", ".txt"})
+_PY_RESERVED = frozenset(keyword.kwlist) | frozenset(keyword.softkwlist) | frozenset(dir(builtins))
 _SQL_KEYWORDS = frozenset(
     {
         "select",
@@ -161,26 +178,42 @@ def _contains(text: str, ident: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def _naming_problems(kind: IdentifierKind, name: str) -> list[str]:
+    """Why ``name`` cannot be used as an identifier of ``kind`` (empty when it can)."""
+    if kind in ("tables", "columns"):
+        out = [] if _IDENT_RE.match(name) else [f"{name!r} is not a valid SQL identifier"]
+        if name.lower() in _SQL_KEYWORDS:
+            out.append(f"{name!r} is an SQL keyword")
+        return out
+    if kind == "topics":
+        if not _TOPIC_RE.match(name) or len(name) > _TOPIC_MAX:
+            return [f"{name!r} is not a valid topic name (dotted lower-case segments)"]
+        return []
+    if kind == "phrases":
+        if not _PHRASE_RE.match(name):
+            return [f"{name!r} is not a plain phrase (letters and single spaces)"]
+        return []
+    if kind == "consumer_groups":
+        if not _GROUP_RE.match(name):
+            return [f"{name!r} is not a valid consumer group (hyphenated lower-case words)"]
+        return []
+    if not _IDENT_RE.match(name):
+        return [f"{name!r} is not a valid {kind[:-1].replace('_', ' ')} name"]
+    if kind == "symbols" and name in _PY_RESERVED:
+        return [f"{name!r} is a Python keyword or builtin"]
+    return []
+
+
 def check_identifiers(template: ScenarioTemplate, variant: GeneratedVariant) -> list[QaFinding]:
     out: list[QaFinding] = []
     renames = variant.renames
     kept = set(template.identifiers.all()) - set(renames)
     new = list(renames.values())
-    for name in new:
-        if not _IDENT_RE.match(name):
-            out.append(
-                QaFinding(
-                    check="identifiers",
-                    severity="blocking",
-                    message=f"{name!r} is not a valid SQL identifier",
-                )
-            )
-        if name.lower() in _SQL_KEYWORDS:
-            out.append(
-                QaFinding(
-                    check="identifiers", severity="blocking", message=f"{name!r} is an SQL keyword"
-                )
-            )
+    for old, name in renames.items():
+        out += [
+            QaFinding(check="identifiers", severity="blocking", message=problem)
+            for problem in _naming_problems(template.identifiers.kind_of(old), name)
+        ]
     if len({n.lower() for n in new}) != len(new):
         out.append(
             QaFinding(
@@ -302,6 +335,33 @@ def check_fault_coverage(variant: GeneratedVariant) -> list[QaFinding]:
     return []
 
 
+def check_outcome_refs(variant: GeneratedVariant) -> list[QaFinding]:
+    """An outcome check that looks for a name the workspace does not have can never pass."""
+    checks = (variant.config.get("outcome_checks") or {}).get("checks", [])
+    # Only code defines a name: a log line or the README mentioning it does not.
+    corpus = "\n".join(
+        text for path, text in variant.files.items() if Path(path).suffix not in _PROSE_SUFFIXES
+    )
+    out: list[QaFinding] = []
+    for check in checks:
+        command = " ".join(check.get("command", []))
+        missing = sorted(
+            name
+            for name in set(variant.renames.values())
+            if _contains(command, name) and not _contains(corpus, name)
+        )
+        if missing:
+            out.append(
+                QaFinding(
+                    check="outcome_refs",
+                    severity="blocking",
+                    message=f"outcome check {check.get('check_id')!r} looks for {missing}, "
+                    "which the workspace does not define",
+                )
+            )
+    return out
+
+
 def check_compiles(variant: GeneratedVariant) -> list[QaFinding]:
     out = []
     for path, text in variant.files.items():
@@ -418,7 +478,8 @@ def check_sensitive_terms(
 
 
 _REVIEW_PROMPT = """You review a generated variant of a technical work-sample assessment.
-Only the business domain vocabulary changed (table and column names) plus timing settings.
+Only the business domain vocabulary changed (names of tables, columns, topics, collections,
+pipelines or functions) plus timing settings.
 Check the candidate-facing text below for: (1) wording that is confusing or inconsistent
 after the renaming, (2) content that could disadvantage candidates for reasons unrelated
 to the job (culture-specific knowledge, sensitive topics, stereotypes). Answer in at most
@@ -461,6 +522,7 @@ CHECKS = (
     "faults",
     "timing",
     "fault_coverage",
+    "outcome_refs",
     "compiles",
     "seed_dry_run",
     "sensitive_terms",
@@ -482,6 +544,7 @@ def review_variant(
         *check_faults(variant),
         *check_timing(variant),
         *check_fault_coverage(variant),
+        *check_outcome_refs(variant),
         *check_compiles(variant),
     ]
     # The dry run is the slowest check and pointless when the files are already broken.

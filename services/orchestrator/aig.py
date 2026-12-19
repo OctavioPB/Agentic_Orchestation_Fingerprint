@@ -13,7 +13,13 @@ variables over a published parent scenario (RESEARCH.md §4.6):
 files, config and ``scenario_id``. Renaming is applied consistently to the workspace (seed,
 pipeline, README), the fault script and the outcome checks; each fault's hallucination is
 re-derived from the renamed identifier with the same *kind* of mistake as the parent (word
-swap, suffix swap, case folding), so the fault keeps its meaning.
+swap, suffix swap, case folding, a dropped or added plural), so the fault keeps its meaning.
+
+Identifiers come in kinds, because a template is not always a database: SQL ``tables`` and
+``columns`` (Corrupted Warehouse), and Kafka ``topics``, Qdrant ``collections``, Airflow
+``dag_ids``, Kafka ``consumer_groups``, Python ``symbols`` and prose ``phrases`` (Silent
+Pipeline, Sprint 23).
+Every kind is renamed the same way; QA validates each against its own naming rules.
 
 A variant is a new, immutable scenario version (CLAUDE.md rule 5): personas are untouched,
 and the variant needs its own AI-solo baseline before ``efficiency_ratio`` is scored
@@ -58,12 +64,55 @@ _TEXT_SUFFIXES = {".py", ".md", ".txt", ".sql", ".json", ".log", ".cfg", ".toml"
 # ---------------------------------------------------------------------------
 
 
+IdentifierKind = Literal[
+    "tables",
+    "columns",
+    "topics",
+    "collections",
+    "dag_ids",
+    "consumer_groups",
+    "symbols",
+    "phrases",
+]
+# ``phrases`` are prose spans that name the domain ("the orchid agent response topic") and
+# would otherwise survive a rename of every identifier they describe.
+IDENTIFIER_KINDS: tuple[IdentifierKind, ...] = (
+    "tables",
+    "columns",
+    "topics",
+    "collections",
+    "dag_ids",
+    "consumer_groups",
+    "symbols",
+    "phrases",
+)
+
+
 class Identifiers(BaseModel):
     tables: list[str] = Field(default_factory=list)
     columns: list[str] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)
+    collections: list[str] = Field(default_factory=list)
+    dag_ids: list[str] = Field(default_factory=list)
+    consumer_groups: list[str] = Field(default_factory=list)
+    symbols: list[str] = Field(default_factory=list)
+    phrases: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique(self) -> Identifiers:
+        names = self.all()
+        if len(names) != len(set(names)):
+            raise ValueError("an identifier is declared twice")
+        return self
 
     def all(self) -> list[str]:
-        return [*self.tables, *self.columns]
+        return [name for kind in IDENTIFIER_KINDS for name in getattr(self, kind)]
+
+    def kind_of(self, name: str) -> IdentifierKind:
+        for kind in IDENTIFIER_KINDS:
+            if name in getattr(self, kind):
+                return kind
+        raise KeyError(name)
 
 
 class DomainPack(BaseModel):
@@ -206,7 +255,16 @@ def rename_text(text: str, renames: Mapping[str, str]) -> str:
     return pattern.sub(lambda m: renames[m.group(1)], text)
 
 
-TransformKind = Literal["identity", "swap_words", "suffix", "case_fold", "unsupported"]
+TransformKind = Literal[
+    "identity",
+    "swap_words",
+    "suffix",
+    "case_fold",
+    "pluralize",
+    "singularize",
+    "kept",
+    "unsupported",
+]
 
 
 class Transform(BaseModel):
@@ -221,6 +279,13 @@ def infer_transform(target: str, replacement: str) -> Transform:
         return Transform(kind="identity")
     if target.lower() == replacement and target != replacement:
         return Transform(kind="case_fold")
+    # Plural mistakes (topic ``agent_response`` -> ``agent_responses``, collection
+    # ``orchid_interactions`` -> ``orchid_interaction``) are checked before the suffix swap,
+    # which would read them as a one-off word swap that no renamed name can repeat.
+    if replacement == f"{target}s" and not target.endswith("s"):
+        return Transform(kind="pluralize")
+    if target.endswith("s") and not target.endswith("ss") and replacement == target[:-1]:
+        return Transform(kind="singularize")
     t, r = target.split("_"), replacement.split("_")
     if len(t) == 2 and r == [t[1], t[0]]:
         return Transform(kind="swap_words")
@@ -236,6 +301,10 @@ def apply_transform(transform: Transform, target: str) -> str | None:
         return target
     if transform.kind == "case_fold":
         return target.lower() if target.lower() != target else None
+    if transform.kind == "pluralize":
+        return f"{target}s" if not target.endswith("s") else None
+    if transform.kind == "singularize":
+        return target[:-1] if target.endswith("s") and not target.endswith("ss") else None
     if transform.kind == "swap_words":
         return f"{parts[1]}_{parts[0]}" if len(parts) == 2 else None
     if transform.kind == "suffix":
@@ -309,7 +378,8 @@ def generate_variant(
             rewrites.append(
                 FaultRewrite(
                     fault_id=fault["fault_id"],
-                    transform=transform.kind,
+                    # A target the pack does not rename keeps the parent's mistake verbatim.
+                    transform="kept" if new_target == mut["target"] else transform.kind,
                     target=new_target,
                     replacement=new_replacement,
                 )
