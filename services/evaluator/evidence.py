@@ -76,8 +76,9 @@ def clock(seconds: float | None) -> str:
 
 
 def _numeric(details: dict[str, object]) -> dict[str, float | int | str | None]:
-    return {k: v for k, v in details.items() if isinstance(v, int | float) and not isinstance(
-        v, bool)}
+    return {
+        k: v for k, v in details.items() if isinstance(v, int | float) and not isinstance(v, bool)
+    }
 
 
 class _Catalogue:
@@ -91,8 +92,12 @@ class _Catalogue:
         return round((at - self.start).total_seconds(), 1)
 
     def add(self, kind: str, label: str, **kw: object) -> EvidenceItem:
-        item = EvidenceItem(id=f"E{len(self.items) + 1}", kind=kind, label=label,  # type: ignore[arg-type]
-                            **kw)  # type: ignore[arg-type]
+        item = EvidenceItem(
+            id=f"E{len(self.items) + 1}",
+            kind=kind,
+            label=label,  # type: ignore[arg-type]
+            **kw,
+        )  # type: ignore[arg-type]
         self.items.append(item)
         return item
 
@@ -131,8 +136,12 @@ def build_evidence(
         if r is None:
             continue
         score_facts: dict[str, float | int | str | None] = {
-            "value": r.value, "ci_low": r.ci_low, "ci_high": r.ci_high,
-            "n_evidence": r.n_evidence, "status": r.status, "dimension": name,
+            "value": r.value,
+            "ci_low": r.ci_low,
+            "ci_high": r.ci_high,
+            "n_evidence": r.n_evidence,
+            "status": r.status,
+            "dimension": name,
         }
         score_facts.update({f"detail_{k}": v for k, v in _numeric(r.details).items()})
         cat.add("score", _score_label(name, r), facts=score_facts)
@@ -142,9 +151,13 @@ def build_evidence(
     if ended is not None:
         dur = cat.offset(_parse(ended.get("timestamp")))
         if dur is not None:
-            cat.add("session", f"The session lasted {clock(dur)} (m:ss)",
-                    event_ids=[str(ended.get("event_id", ""))], at_sec=dur,
-                    facts={"duration_sec": dur, "duration_min": round(dur / 60, 1)})
+            cat.add(
+                "session",
+                f"The session lasted {clock(dur)} (m:ss)",
+                event_ids=[str(ended.get("event_id", ""))],
+                at_sec=dur,
+                facts={"duration_sec": dur, "duration_min": round(dur / 60, 1)},
+            )
 
     # 3. Prompts sent, per agent (counts only — never the prompt text).
     prompts = [e for e in events if e.get("event_type") == "PROMPT_SENT"]
@@ -153,9 +166,12 @@ def build_evidence(
             _safe((e.get("payload") or {}).get("agent"), _AGENT_RE) or "an agent" for e in prompts
         )
         split = ", ".join(f"{a} {n}" for a, n in sorted(per_agent.items()))
-        cat.add("prompts", f"The candidate sent {len(prompts)} prompts ({split})",
-                event_ids=[str(e.get("event_id", "")) for e in prompts][:_MAX_IDS],
-                facts={"prompts": len(prompts), **{f"to_{a}": n for a, n in per_agent.items()}})
+        cat.add(
+            "prompts",
+            f"The candidate sent {len(prompts)} prompts ({split})",
+            event_ids=[str(e.get("event_id", "")) for e in prompts][:_MAX_IDS],
+            facts={"prompts": len(prompts), **{f"to_{a}": n for a, n in per_agent.items()}},
+        )
 
     # 4. Scripted faults: caught or not, and how fast.
     corrections = [e for e in events if e.get("event_type") == "CORRECTION_ISSUED"]
@@ -168,28 +184,31 @@ def build_evidence(
             at = cat.offset(fe.delivered_at)
             ids = list(fe.response_ids)
             catching = [
-                str(c.get("event_id", "")) for c in corrections
+                str(c.get("event_id", ""))
+                for c in corrections
                 if (c.get("payload") or {}).get("original_event_id") in fe.response_ids
             ]
             facts: dict[str, float | int | str | None]
             if fe.caught and fe.delivered_at is not None and fe.first_correction_at is not None:
                 delay = round((fe.first_correction_at - fe.delivered_at).total_seconds(), 1)
-                label = (f"A scripted agent error in {agent}'s reply at {clock(at)} was "
-                         f"caught {delay:g} seconds later")
+                label = (
+                    f"A scripted agent error in {agent}'s reply at {clock(at)} was "
+                    f"caught {delay:g} seconds later"
+                )
                 facts = {"caught": 1, "seconds_to_catch": delay, "at_sec": at}
             else:
-                label = (f"A scripted agent error in {agent}'s reply at {clock(at)} was "
-                         "not caught")
+                label = f"A scripted agent error in {agent}'s reply at {clock(at)} was not caught"
                 facts = {"caught": 0, "at_sec": at}
             facts["agent"] = agent if agent != "an agent" else None
-            cat.add("fault", label, event_ids=(ids + catching)[:_MAX_IDS], at_sec=at,
-                    facts=facts)
+            cat.add("fault", label, event_ids=(ids + catching)[:_MAX_IDS], at_sec=at, facts=facts)
         if sev.false_alarm_response_ids:
             n = len(sev.false_alarm_response_ids)
-            cat.add("false_alarms",
-                    f"The candidate corrected {n} agent replies that carried no scripted fault",
-                    event_ids=sorted(sev.false_alarm_response_ids)[:_MAX_IDS],
-                    facts={"false_alarms": n, "noise_responses": len(sev.noise_response_ids)})
+            cat.add(
+                "false_alarms",
+                f"The candidate corrected {n} agent replies that carried no scripted fault",
+                event_ids=sorted(sev.false_alarm_response_ids)[:_MAX_IDS],
+                facts={"false_alarms": n, "noise_responses": len(sev.noise_response_ids)},
+            )
 
     # 5. Corrections (first few, in time order).
     for c in corrections[:_MAX_CORRECTIONS]:
@@ -205,8 +224,7 @@ def build_evidence(
         ids = [str(c.get("event_id", ""))]
         if _safe(payload.get("original_event_id")):
             ids.append(str(payload["original_event_id"]))
-        cat.add("correction", label, event_ids=ids, at_sec=at,
-                facts={"at_sec": at, "agent": agent})
+        cat.add("correction", label, event_ids=ids, at_sec=at, facts={"at_sec": at, "agent": agent})
 
     # 6. Injected chaos and the first candidate action after it.
     actions = action_sequence(list(events))
@@ -214,16 +232,24 @@ def build_evidence(
         ts = _parse(k.get("timestamp"))
         at = cat.offset(ts)
         ctype = _safe((k.get("payload") or {}).get("chaos_type")) or "an operational"
-        cat.add("chaos", f"{ctype} fault injected at {clock(at)}",
-                event_ids=[str(k.get("event_id", ""))], at_sec=at, facts={"at_sec": at})
+        cat.add(
+            "chaos",
+            f"{ctype} fault injected at {clock(at)}",
+            event_ids=[str(k.get("event_id", ""))],
+            at_sec=at,
+            facts={"at_sec": at},
+        )
         nxt = next((a for a in actions if ts is not None and a.at > ts), None)
         if nxt is not None and ts is not None:
             lag = round((nxt.at - ts).total_seconds(), 1)
-            cat.add("first_response",
-                    f"First action after the injected fault: {_ACTION_WORDS[nxt.symbol]}, "
-                    f"{lag:g} seconds later",
-                    event_ids=[nxt.event_id], at_sec=cat.offset(nxt.at),
-                    facts={"seconds_after_chaos": lag})
+            cat.add(
+                "first_response",
+                f"First action after the injected fault: {_ACTION_WORDS[nxt.symbol]}, "
+                f"{lag:g} seconds later",
+                event_ids=[nxt.event_id],
+                at_sec=cat.offset(nxt.at),
+                facts={"seconds_after_chaos": lag},
+            )
 
     # 7. Verification habit.
     units = verification_units(list(events))
@@ -232,28 +258,38 @@ def build_evidence(
         if not mine:
             continue
         checked = [u for u in mine if u.verified]
-        cat.add("verification",
-                f"Checked {len(checked)} of {len(mine)} {noun} before moving on",
-                event_ids=[u.event_id for u in checked][:_MAX_IDS],
-                facts={"checked": len(checked), "total": len(mine),
-                       "share_pct": round(100 * len(checked) / len(mine))})
+        cat.add(
+            "verification",
+            f"Checked {len(checked)} of {len(mine)} {noun} before moving on",
+            event_ids=[u.event_id for u in checked][:_MAX_IDS],
+            facts={
+                "checked": len(checked),
+                "total": len(mine),
+                "share_pct": round(100 * len(checked) / len(mine)),
+            },
+        )
 
     # 8. Outcome checks.
     for o in (e for e in events if e.get("event_type") == "OUTCOME_CHECKED"):
         payload = o.get("payload") or {}
         check = _safe(payload.get("check_id")) or "an outcome check"
         result = "passed" if payload.get("passed") else "failed"
-        cat.add("outcome", f"Outcome check {check} {result} after the session",
-                event_ids=[str(o.get("event_id", ""))],
-                facts={"passed": int(bool(payload.get("passed")))})
+        cat.add(
+            "outcome",
+            f"Outcome check {check} {result} after the session",
+            event_ids=[str(o.get("event_id", ""))],
+            facts={"passed": int(bool(payload.get("passed")))},
+        )
 
     # 9. Phase shares (strategy map).
     if strategy is not None and strategy.phase_share:
         shares = {p: round(100 * v) for p, v in strategy.phase_share.items()}
         text = ", ".join(f"{p} {v}%" for p, v in sorted(shares.items(), key=lambda kv: -kv[1]))
-        cat.add("phases", f"Share of actions per incident phase: {text}",
-                facts={f"{p}_pct": v for p, v in shares.items()} | {
-                    "actions": strategy.n_actions})
+        cat.add(
+            "phases",
+            f"Share of actions per incident phase: {text}",
+            facts={f"{p}_pct": v for p, v in shares.items()} | {"actions": strategy.n_actions},
+        )
 
     # 10. Judgements, not observations: the style classification and the Shadow Agent's
     # reconstruction of the candidate's reasoning.

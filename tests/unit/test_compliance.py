@@ -1,4 +1,5 @@
 """Compliance Pack and compliance API (Sprint 15, F4/F7, ADR-010)."""
+
 from __future__ import annotations
 
 import json
@@ -44,11 +45,19 @@ def test_pack_without_a_fairness_report_still_documents_the_instrument() -> None
     card = pack.model_card
     assert card.scoring_version == SCORING_VERSION
     assert (card.scenario_version, card.fault_script_version, card.outcome_checks_version) == (
-        "v2", "cw2-faults-1", "cw2-outcome-1")
+        "v2",
+        "cw2-faults-1",
+        "cw2-outcome-1",
+    )
     assert len(card.shadow_prompt_sha256) == 64
     assert set(card.dimensions) == {
-        "efficiency_ratio", "trust_calibration", "correction_velocity",
-        "decomposition_score", "chaos_resilience", "verification"}
+        "efficiency_ratio",
+        "trust_calibration",
+        "correction_velocity",
+        "decomposition_score",
+        "chaos_resilience",
+        "verification",
+    }
     assert any("hiring decision" in x for x in card.does_not)
     assert any("cheating" in x.lower() for x in card.does_not)
 
@@ -57,8 +66,12 @@ def test_pack_markdown_has_every_section_and_the_disclaimer() -> None:
     report = fairness_report(_records(), tenant_id="t1", scenario_id=_SID)
     pack = build_compliance_pack("t1", _SID, report, ai_solo_runs=3)
     md = pack.markdown
-    for heading in ("## 1. Bias audit data package", "## 2. Scoring model card",
-                    "## 3. EU AI Act technical documentation", "## 4. Candidate notice"):
+    for heading in (
+        "## 1. Bias audit data package",
+        "## 2. Scoring model card",
+        "## 3. EU AI Act technical documentation",
+        "## 4. Candidate notice",
+    ):
         assert heading in md
     assert DISCLAIMER in md and "independent auditor" in md
     assert "exploratory sample" in md
@@ -69,8 +82,14 @@ def test_pack_markdown_has_every_section_and_the_disclaimer() -> None:
 
 def test_candidate_notice_covers_the_required_elements() -> None:
     notice = build_compliance_pack("t1", _SID, None).candidate_notice_markdown
-    for phrase in ("10 business days", "alternative selection process", "accommodation",
-                   "retention", "human review", "voluntary"):
+    for phrase in (
+        "10 business days",
+        "alternative selection process",
+        "accommodation",
+        "retention",
+        "human review",
+        "voluntary",
+    ):
         assert phrase in notice, phrase
 
 
@@ -80,9 +99,12 @@ def test_candidate_notice_covers_the_required_elements() -> None:
 def test_audit_records_keep_each_candidates_latest_fingerprint() -> None:
     prov = {"provenance": {"scoring_version": SCORING_VERSION}}
     fp_old = {"scores": {"verification": 0.1}, "fault_outcomes": [], **prov}
-    fp_new = {"scores": {"verification": 0.9},
-              "fault_outcomes": [{"fault_id": "cw2-f1", "caught": True}],
-              "judge_reliability": {"band": "high"}, **prov}
+    fp_new = {
+        "scores": {"verification": 0.9},
+        "fault_outcomes": [{"fault_id": "cw2-f1", "caught": True}],
+        "judge_reliability": {"band": "high"},
+        **prov,
+    }
     rows = [
         ("c1", json.dumps(fp_new), _T0 + timedelta(days=2), "female", "asian"),
         ("c1", json.dumps(fp_old), _T0, "female", "asian"),

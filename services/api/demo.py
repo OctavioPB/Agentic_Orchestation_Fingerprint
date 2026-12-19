@@ -9,6 +9,7 @@ real assembler from scripted synthetic sessions (``build_demo_fingerprints.py``)
 demo shows exactly what the current scoring produces. A demo tenant seeded with older
 fixtures is re-seeded.
 """
+
 from __future__ import annotations
 
 import json
@@ -31,8 +32,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _DEMO_TENANT = "demo"
 _DEMO_ADMIN_KEY = "demo-admin-key"
 _FIXTURE = (
-    Path(__file__).resolve().parents[2] / "data" / "synthetic" / "demo"
-    / "demo_fingerprints.json"
+    Path(__file__).resolve().parents[2] / "data" / "synthetic" / "demo" / "demo_fingerprints.json"
 )
 # Marker of a current fixture: only fingerprints with the full evidence catalogue count.
 _CURRENT_MARKER = '%"evidence_version": "evidence-1"%'
@@ -54,8 +54,9 @@ async def _seed_demo(db: AsyncSession) -> bool:
     """Insert (or refresh) the demo sessions. Returns True if anything was written."""
     rows = _demo_rows()
     current = await db.execute(
-        text("SELECT COUNT(*) FROM fingerprints WHERE tenant_id = :tid"
-             " AND fingerprint LIKE :marker"),
+        text(
+            "SELECT COUNT(*) FROM fingerprints WHERE tenant_id = :tid AND fingerprint LIKE :marker"
+        ),
         {"tid": _DEMO_TENANT, "marker": _CURRENT_MARKER},
     )
     if (current.scalar() or 0) >= len(rows):
@@ -107,8 +108,12 @@ async def _seed_demo(db: AsyncSession) -> bool:
                 " ON CONFLICT (session_id) DO UPDATE SET fingerprint = EXCLUDED.fingerprint,"
                 " assembled_at = EXCLUDED.assembled_at"
             ),
-            {"sid": fp["session_id"], "tid": _DEMO_TENANT, "fp": json.dumps(fp),
-             "now": assembled_at},
+            {
+                "sid": fp["session_id"],
+                "tid": _DEMO_TENANT,
+                "fp": json.dumps(fp),
+                "now": assembled_at,
+            },
         )
 
     await db.commit()

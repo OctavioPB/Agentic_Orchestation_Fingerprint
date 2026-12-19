@@ -1,4 +1,5 @@
 """Judge reliability protocol (Sprint 13, ADR-007): alpha, k-sample aggregation, intervals."""
+
 from __future__ import annotations
 
 import random
@@ -206,8 +207,6 @@ class TestDecompositionWithJudgeNoise:
         assert decomposition_score(scores, seed="sess") == a
 
     def test_dict_scores_without_samples_still_work(self) -> None:
-        r = decomposition_score(
-            [{"clarity": 6, "specificity": 6, "context_richness": 6}], seed="x"
-        )
+        r = decomposition_score([{"clarity": 6, "specificity": 6, "context_richness": 6}], seed="x")
         assert r.value == pytest.approx(0.6)
         assert r.method == "median_of_k_shadow_prompt_quality"

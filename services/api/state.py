@@ -3,6 +3,7 @@
 Imported by both sessions.py and main.py to avoid circular imports.
 All mutations happen inside async route handlers (single-threaded event loop).
 """
+
 from __future__ import annotations
 
 import asyncio

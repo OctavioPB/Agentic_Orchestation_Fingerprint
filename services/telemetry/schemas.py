@@ -1,4 +1,5 @@
 """Schema Registry client helpers for Avro schema registration and serialization."""
+
 from __future__ import annotations
 
 import json

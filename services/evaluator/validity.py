@@ -129,7 +129,9 @@ class UtilityInputs(BaseModel):
 class StudyConfig(BaseModel):
     design: Design = "predictive"
     criterion_reliability: float | None = Field(
-        default=DEFAULT_CRITERION_RELIABILITY, gt=0, le=1,
+        default=DEFAULT_CRITERION_RELIABILITY,
+        gt=0,
+        le=1,
         description="Reliability of performance ratings; null = no correction",
     )
     min_months_since_hire: int = Field(default=DEFAULT_MIN_MONTHS, ge=0, le=60)
@@ -361,15 +363,20 @@ def _coefficient(
 ) -> ValidityCoefficient:
     n = len(pairs)
     if n < MIN_N_REPORTED:
-        return ValidityCoefficient(predictor=predictor, criterion=criterion, n=n,
-                                   status="insufficient_data")
+        return ValidityCoefficient(
+            predictor=predictor, criterion=criterion, n=n, status="insufficient_data"
+        )
     xs = [p[0] for p in pairs]
     ys = [p[1] for p in pairs]
     r = pearson(xs, ys)
     if r is None:
-        return ValidityCoefficient(predictor=predictor, criterion=criterion, n=n,
-                                   status="insufficient_data",
-                                   corrections=["no variance in predictor or criterion"])
+        return ValidityCoefficient(
+            predictor=predictor,
+            criterion=criterion,
+            n=n,
+            status="insufficient_data",
+            corrections=["no variance in predictor or criterion"],
+        )
     lo, hi = fisher_ci(r, n)
     corrections: list[str] = []
     ryy = config.criterion_reliability if criterion in _RELIABILITY_CORRECTED else None
@@ -406,7 +413,7 @@ def _coefficient(
 def _dimension_correlations(predictors: dict[str, dict[str, float]]) -> list[DimensionCorrelation]:
     out = []
     for i, a in enumerate(DIMENSIONS):
-        for b in DIMENSIONS[i + 1:]:
+        for b in DIMENSIONS[i + 1 :]:
             pairs = [(v[a], v[b]) for v in predictors.values() if a in v and b in v]
             r = (
                 pearson([p[0] for p in pairs], [p[1] for p in pairs])
@@ -464,9 +471,7 @@ def run_study(
     selected, n_early = select_criteria(criteria, config.min_months_since_hire)
     linked = {cid: vals for cid, vals in selected.items() if cid in predictors}
 
-    pool_sd = {
-        p: _sd([v[p] for v in predictors.values() if p in v]) for p in PREDICTORS
-    }
+    pool_sd = {p: _sd([v[p] for v in predictors.values() if p in v]) for p in PREDICTORS}
     coefficients: list[ValidityCoefficient] = []
     for criterion in CRITERIA:
         for predictor in PREDICTORS:
@@ -480,8 +485,9 @@ def run_study(
             )
 
     tested = [c for c in coefficients if c.p_value is not None]
-    for c, adj in zip(tested, holm([c.p_value for c in tested if c.p_value is not None]),
-                      strict=True):
+    for c, adj in zip(
+        tested, holm([c.p_value for c in tested if c.p_value is not None]), strict=True
+    ):
         c.p_holm = adj
 
     notes = [

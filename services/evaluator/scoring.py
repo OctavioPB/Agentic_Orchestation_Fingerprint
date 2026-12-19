@@ -255,9 +255,7 @@ def extract_session_evidence(
                     owner[rid] = fe.fault_id
                     break
 
-    noise_ids = [
-        r.get("event_id", "") for r in responses if r.get("event_id", "") not in owner
-    ]
+    noise_ids = [r.get("event_id", "") for r in responses if r.get("event_id", "") not in owner]
     noise_set = set(noise_ids)
 
     false_alarms: set[str] = set()
@@ -745,9 +743,7 @@ def decomposition_score(
     return _scored(statistics.mean(values), method, n=len(values), ci=ci, details=details)
 
 
-def _hierarchical_bootstrap_ci(
-    sample_sets: list[list[float]], seed: str
-) -> tuple[float, float]:
+def _hierarchical_bootstrap_ci(sample_sets: list[list[float]], seed: str) -> tuple[float, float]:
     """Two-level percentile bootstrap of the mean of per-unit medians."""
     rng = _rng(seed)
     n = len(sample_sets)

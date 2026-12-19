@@ -88,13 +88,19 @@ class _RescoreClient(LLMClient):
         except CassetteMissError:
             system = messages[0].get("content") if messages else None
             if system == self._reviewer_prompt:
-                return LLMResponse(content="", model=model, latency_ms=0,
-                                   prompt_tokens=0, completion_tokens=0)
+                return LLMResponse(
+                    content="", model=model, latency_ms=0, prompt_tokens=0, completion_tokens=0
+                )
             if system != self._report_prompt:
                 raise
             self.report_regenerated = False
-            return LLMResponse(content=REPORT_NOT_REGENERATED, model=model, latency_ms=0,
-                               prompt_tokens=0, completion_tokens=0)
+            return LLMResponse(
+                content=REPORT_NOT_REGENERATED,
+                model=model,
+                latency_ms=0,
+                prompt_tokens=0,
+                completion_tokens=0,
+            )
 
 
 @dataclass
@@ -158,8 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("session", type=Path, help="session JSON (events + metadata)")
     ap.add_argument("--old", type=Path, help="previous fingerprint JSON to diff against")
     ap.add_argument("--cassette-dir", type=Path, default=None)
-    ap.add_argument("--live-fallback", action="store_true",
-                    help="call the real Shadow model on cassette misses (costs money)")
+    ap.add_argument(
+        "--live-fallback",
+        action="store_true",
+        help="call the real Shadow model on cassette misses (costs money)",
+    )
     args = ap.parse_args(argv)
 
     session_data = json.loads(args.session.read_text(encoding="utf-8"))
@@ -167,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     cassette = FileCassetteStore(args.cassette_dir).load(session_id)
     old = (
         OrchestraFingerprint.model_validate_json(args.old.read_text(encoding="utf-8"))
-        if args.old else None
+        if args.old
+        else None
     )
     fallback = None
     if args.live_fallback:
@@ -181,9 +191,13 @@ def main(argv: list[str] | None = None) -> int:
         {
             "session_id": session_id,
             "scoring_version": result.fingerprint.provenance.scoring_version
-            if result.fingerprint.provenance else None,
-            "replay": {"hits": result.replay_hits, "misses": result.replay_misses,
-                       "unused": result.unused_recordings},
+            if result.fingerprint.provenance
+            else None,
+            "replay": {
+                "hits": result.replay_hits,
+                "misses": result.replay_misses,
+                "unused": result.unused_recordings,
+            },
             "report_regenerated": result.report_regenerated,
             "score_changes": result.score_changes,
             "fingerprint": json.loads(result.fingerprint.model_dump_json()),

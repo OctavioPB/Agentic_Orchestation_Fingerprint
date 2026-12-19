@@ -1,4 +1,5 @@
 """Candidate development report (Sprint 15, F7, ADR-010)."""
+
 from __future__ import annotations
 
 import re
@@ -23,7 +24,9 @@ def _dim(value: float | None, **details: float | int | str | None) -> DimensionR
 
 def _fp(**dims: DimensionResult) -> OrchestraFingerprint:
     return OrchestraFingerprint(
-        session_id="s1", candidate_id="c1", scenario_id="scenario_corrupted_warehouse_v2",
+        session_id="s1",
+        candidate_id="c1",
+        scenario_id="scenario_corrupted_warehouse_v2",
         score_details=dims,
     )
 
@@ -32,8 +35,12 @@ def test_assembled_session_produces_a_report_for_every_dimension() -> None:
     fp, _ = _assemble(_v2_session())
     report = build_candidate_report(fp)
     assert [d.dimension for d in report.dimensions] == [
-        "trust_calibration", "correction_velocity", "decomposition_score",
-        "chaos_resilience", "verification", "efficiency_ratio",
+        "trust_calibration",
+        "correction_velocity",
+        "decomposition_score",
+        "chaos_resilience",
+        "verification",
+        "efficiency_ratio",
     ]
     assert report.markdown.startswith("# Your assessment feedback")
     assert "## About this report" in report.markdown
@@ -41,8 +48,13 @@ def test_assembled_session_produces_a_report_for_every_dimension() -> None:
 
 @pytest.mark.parametrize(
     ("value", "band"),
-    [(0.9, "strength"), (0.7, "strength"), (0.55, "on_track"), (0.39, "focus_area"),
-     (None, "not_assessed")],
+    [
+        (0.9, "strength"),
+        (0.7, "strength"),
+        (0.55, "on_track"),
+        (0.39, "focus_area"),
+        (None, "not_assessed"),
+    ],
 )
 def test_bands_use_fixed_absolute_thresholds(value: float | None, band: str) -> None:
     report = build_candidate_report(_fp(verification=_dim(value)))
@@ -51,13 +63,17 @@ def test_bands_use_fixed_absolute_thresholds(value: float | None, band: str) -> 
 
 
 def test_observations_trace_to_evidence() -> None:
-    report = build_candidate_report(_fp(
-        trust_calibration=_dim(0.3, hits=0, misses=3, false_alarm_rate=0.0),
-        chaos_resilience=_dim(0.33, diagnosed=1, diagnose_latency_sec=240, repair_credit=0.0,
-                              verified=0),
-        verification=_dim(0.8, agent_outputs=4, agent_outputs_checked=4, own_changes=2,
-                          own_changes_checked=2),
-    ))
+    report = build_candidate_report(
+        _fp(
+            trust_calibration=_dim(0.3, hits=0, misses=3, false_alarm_rate=0.0),
+            chaos_resilience=_dim(
+                0.33, diagnosed=1, diagnose_latency_sec=240, repair_credit=0.0, verified=0
+            ),
+            verification=_dim(
+                0.8, agent_outputs=4, agent_outputs_checked=4, own_changes=2, own_changes_checked=2
+            ),
+        )
+    )
     by = {d.dimension: d for d in report.dimensions}
     assert "caught none" in by["trust_calibration"].observation
     assert "about 4 minutes" in by["chaos_resilience"].observation

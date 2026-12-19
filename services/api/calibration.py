@@ -11,6 +11,7 @@ finished rating the whole set (or when no rater is named).
 Rater ids are pseudonyms chosen by the tenant (e.g. ``sme-01``). Emails are rejected so
 no personal data is stored with the ratings.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

@@ -1,4 +1,5 @@
 """LLM client abstraction: one interface, two provider implementations."""
+
 from __future__ import annotations
 
 import time
@@ -71,8 +72,13 @@ class OpenAILLMClient(LLMClient):
                 completion_tokens=usage.completion_tokens if usage else 0,
             )
 
-        return await instrument_call(provider="openai", model=model, max_tokens=max_tokens,
-                                     temperature=temperature, call=call)
+        return await instrument_call(
+            provider="openai",
+            model=model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            call=call,
+        )
 
 
 class AnthropicLLMClient(LLMClient):
@@ -90,9 +96,7 @@ class AnthropicLLMClient(LLMClient):
         max_tokens: int = 1024,
         temperature: float = 0.7,
     ) -> LLMResponse:
-        system = next(
-            (m["content"] for m in messages if m["role"] == "system"), ""
-        )
+        system = next((m["content"] for m in messages if m["role"] == "system"), "")
         non_system = [m for m in messages if m["role"] != "system"]
 
         async def call() -> LLMResponse:
@@ -113,5 +117,6 @@ class AnthropicLLMClient(LLMClient):
 
         # temperature is accepted for interface compatibility but never sent: newer
         # Anthropic API versions reject sampling parameters.
-        return await instrument_call(provider="anthropic", model=model,
-                                     max_tokens=max_tokens, temperature=None, call=call)
+        return await instrument_call(
+            provider="anthropic", model=model, max_tokens=max_tokens, temperature=None, call=call
+        )

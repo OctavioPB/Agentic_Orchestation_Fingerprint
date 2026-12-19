@@ -4,6 +4,7 @@ The fakes stand in for the Shadow Agent's LLM so the harness itself can be teste
 judge must pass every check, and each deliberately biased judge must be caught by exactly
 the check designed for it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -77,9 +78,7 @@ class _ScriptedJudge(LLMClient):
         scores = []
         for pos, (eid, text) in enumerate(_PROMPT_RE.findall(messages[-1]["content"])):
             c, s, r = (self._jitter(v) for v in self._scorer(text, pos))
-            scores.append(
-                {"event_id": eid, "clarity": c, "specificity": s, "context_richness": r}
-            )
+            scores.append({"event_id": eid, "clarity": c, "specificity": s, "context_richness": r})
         body = {"prompt_scores": scores, "style_cluster": "debugger", "reasoning_trace": []}
         return LLMResponse(
             content=json.dumps(body),

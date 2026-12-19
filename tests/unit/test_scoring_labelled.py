@@ -1,4 +1,5 @@
 """Labelled-path scoring (scenario v2+): signal detection and survival analysis."""
+
 from __future__ import annotations
 
 import pytest

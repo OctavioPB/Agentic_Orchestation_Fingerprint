@@ -243,9 +243,7 @@ class TestDecompositionScore:
         assert r.n_evidence == 2
 
     def test_interval_spans_heterogeneous_prompts(self) -> None:
-        scores = [
-            {"clarity": c, "specificity": c, "context_richness": c} for c in (2, 4, 6, 8, 10)
-        ]
+        scores = [{"clarity": c, "specificity": c, "context_richness": c} for c in (2, 4, 6, 8, 10)]
         r = decomposition_score(scores, seed="s")
         assert r.ci_low is not None and r.ci_high is not None
         assert r.ci_low < r.value < r.ci_high  # type: ignore[operator]

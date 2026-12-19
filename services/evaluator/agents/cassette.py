@@ -53,8 +53,12 @@ def request_key(
 ) -> str:
     """Stable hash of everything that determines an LLM request."""
     canonical = json.dumps(
-        {"messages": messages, "model": model, "max_tokens": max_tokens,
-         "temperature": temperature},
+        {
+            "messages": messages,
+            "model": model,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+        },
         sort_keys=True,
         ensure_ascii=False,
         separators=(",", ":"),
@@ -171,8 +175,12 @@ class RecordingLLMClient(LLMClient):
                     channel=self._channel,
                     seq=self._seq,
                     key=request_key(messages, model, max_tokens, temperature),
-                    request={"messages": messages, "model": model,
-                             "max_tokens": max_tokens, "temperature": temperature},
+                    request={
+                        "messages": messages,
+                        "model": model,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature,
+                    },
                     response={
                         "content": response.content,
                         "model": response.model,
@@ -185,8 +193,12 @@ class RecordingLLMClient(LLMClient):
             )
             self._seq += 1
         except Exception as exc:  # noqa: BLE001 — recording must never break a session
-            logger.warning("cassette_record_failed", session_id=self._session_id,
-                           channel=self._channel, error=str(exc))
+            logger.warning(
+                "cassette_record_failed",
+                session_id=self._session_id,
+                channel=self._channel,
+                error=str(exc),
+            )
         return response
 
 

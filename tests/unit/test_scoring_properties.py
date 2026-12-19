@@ -5,6 +5,7 @@ hypothesis dependency), applies a transformation whose effect on the score is kn
 direction, and asserts that direction holds for every session. A failure prints the
 generator seed, so it is reproducible.
 """
+
 from __future__ import annotations
 
 import random

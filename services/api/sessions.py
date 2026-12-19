@@ -6,6 +6,7 @@ Authentication:
 - Lifecycle calls (create, end) also accept the orchestrator's ``X-Service-Key``
   (``get_tenant_or_service``). A tenant may only create sessions for itself.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -76,8 +77,9 @@ def _owned_record(session_id: str, tenant_id: str):  # type: ignore[no-untyped-d
     """The in-memory session if it belongs to *tenant_id*, else 404."""
     record = state.session_manager.get(session_id)
     if record is not None and record.tenant_id != tenant_id:
-        logger.warning("cross_tenant_session_access_denied", session_id=session_id,
-                       caller_tenant=tenant_id)
+        logger.warning(
+            "cross_tenant_session_access_denied", session_id=session_id, caller_tenant=tenant_id
+        )
         record = None
     if record is None:
         raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
@@ -197,9 +199,7 @@ async def end_session(
 
     if state.producer and record.started_at:
         duration = int(
-            (record.ended_at - record.started_at).total_seconds()
-            if record.ended_at
-            else 0
+            (record.ended_at - record.started_at).total_seconds() if record.ended_at else 0
         )
         ended = TelemetryEvent.scenario_ended(
             session_id,
@@ -271,8 +271,9 @@ async def get_session_fingerprint(
     else:
         tenant_id = record.tenant_id
     if tenant_id != caller_tenant:
-        logger.warning("cross_tenant_session_access_denied", session_id=session_id,
-                       caller_tenant=caller_tenant)
+        logger.warning(
+            "cross_tenant_session_access_denied", session_id=session_id, caller_tenant=caller_tenant
+        )
         raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
 
     cache_key = f"fp:{tenant_id}:{session_id}"

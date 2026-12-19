@@ -231,8 +231,11 @@ def persist_to_neo4j(params: Params) -> dict:
         store.persist_fingerprint(fp)
     finally:
         store.close()
-    return {"session_id": fp.session_id, "is_complete": fp.is_complete,
-            "style_cluster": fp.style_cluster}
+    return {
+        "session_id": fp.session_id,
+        "is_complete": fp.is_complete,
+        "style_cluster": fp.style_cluster,
+    }
 
 
 def persist_to_postgres(params: Params) -> dict:
@@ -249,10 +252,12 @@ def persist_to_postgres(params: Params) -> dict:
         engine = create_async_engine(_db_url(), pool_pre_ping=True)
         try:
             async with async_sessionmaker(engine, expire_on_commit=False)() as db:
-                row = (await db.execute(
-                    text("SELECT tenant_id FROM sessions WHERE session_id = :sid"),
-                    {"sid": session_id},
-                )).fetchone()
+                row = (
+                    await db.execute(
+                        text("SELECT tenant_id FROM sessions WHERE session_id = :sid"),
+                        {"sid": session_id},
+                    )
+                ).fetchone()
                 tenant_id: str = row[0] if row else "default"
                 await save_fingerprint(db, session_id, tenant_id, fp)
                 await deliver_fingerprint(fp, db)
@@ -284,14 +289,21 @@ def fairness_monitor(params: Params) -> dict:
                     records = await load_audit_records(db, tenant_id, scenario_id)
                     dist = load_distribution(scenario_id)
                     report = fairness_report(
-                        records, tenant_id=tenant_id, scenario_id=scenario_id,
+                        records,
+                        tenant_id=tenant_id,
+                        scenario_id=scenario_id,
                         baseline_runs=dist.runs if dist else [],
                     )
                     await save_report(db, report)
-                    out.append({"tenant_id": tenant_id, "scenario_id": scenario_id,
-                                "n_candidates": report.n_candidates,
-                                "exploratory": report.exploratory,
-                                "flags": len(report.flags)})
+                    out.append(
+                        {
+                            "tenant_id": tenant_id,
+                            "scenario_id": scenario_id,
+                            "n_candidates": report.n_candidates,
+                            "exploratory": report.exploratory,
+                            "flags": len(report.flags),
+                        }
+                    )
         finally:
             await engine.dispose()
         return out
@@ -319,16 +331,22 @@ def psychometric_calibration(params: Params) -> dict:
         try:
             async with async_sessionmaker(engine, expire_on_commit=False)() as db:
                 for tenant_id in await tenants_with_fingerprints(db):
-                    report = build_report(await load_sessions(db, tenant_id),
-                                          tenant_id=tenant_id, variant_radicals=radicals)
+                    report = build_report(
+                        await load_sessions(db, tenant_id),
+                        tenant_id=tenant_id,
+                        variant_radicals=radicals,
+                    )
                     await save_calibration(db, report)
-                    out.append({"tenant_id": tenant_id,
-                                "n_persons": report.mfrm.n_persons,
-                                "mfrm_status": report.mfrm.status,
-                                "linking_design": report.mfrm.linking_design,
-                                "profiles": {sid: m.k for sid, m in report.profiles.items()},
-                                "forms": {tid: f.model.status
-                                          for tid, f in report.forms.items()}})
+                    out.append(
+                        {
+                            "tenant_id": tenant_id,
+                            "n_persons": report.mfrm.n_persons,
+                            "mfrm_status": report.mfrm.status,
+                            "linking_design": report.mfrm.linking_design,
+                            "profiles": {sid: m.k for sid, m in report.profiles.items()},
+                            "forms": {tid: f.model.status for tid, f in report.forms.items()},
+                        }
+                    )
         finally:
             await engine.dispose()
         return out

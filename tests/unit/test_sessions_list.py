@@ -1,4 +1,5 @@
 """Unit tests for GET /sessions list endpoint."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime

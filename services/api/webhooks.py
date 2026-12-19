@@ -1,4 +1,5 @@
 """POST /webhooks — register webhook URLs; deliver fingerprints on assembly."""
+
 from __future__ import annotations
 
 import uuid
@@ -94,10 +95,7 @@ async def deliver_fingerprint(
     tenant_id: str = record[0]
 
     hooks_result = await db.execute(
-        text(
-            "SELECT webhook_id, url FROM webhooks"
-            " WHERE tenant_id = :tid AND active = TRUE"
-        ),
+        text("SELECT webhook_id, url FROM webhooks WHERE tenant_id = :tid AND active = TRUE"),
         {"tid": tenant_id},
     )
     hooks = hooks_result.fetchall()

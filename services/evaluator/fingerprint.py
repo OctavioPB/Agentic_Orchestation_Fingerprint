@@ -188,8 +188,18 @@ class EvidenceItem(BaseModel):
 
     id: str
     kind: Literal[
-        "score", "fault", "false_alarms", "correction", "chaos", "first_response",
-        "verification", "outcome", "prompts", "phases", "session", "judge",
+        "score",
+        "fault",
+        "false_alarms",
+        "correction",
+        "chaos",
+        "first_response",
+        "verification",
+        "outcome",
+        "prompts",
+        "phases",
+        "session",
+        "judge",
     ]
     label: str
     event_ids: list[str] = Field(default_factory=list)
@@ -202,8 +212,14 @@ class RemovedClaim(BaseModel):
     hold exactly the language that was removed."""
 
     rule: Literal[
-        "uncited", "unknown_evidence", "unsupported_number", "protected_attribute",
-        "personality_judgement", "hiring_recommendation", "code_quality", "not_entailed",
+        "uncited",
+        "unknown_evidence",
+        "unsupported_number",
+        "protected_attribute",
+        "personality_judgement",
+        "hiring_recommendation",
+        "code_quality",
+        "not_entailed",
     ]
     cited: list[str] = Field(default_factory=list)
 
@@ -329,21 +345,22 @@ class OrchestraFingerprint(BaseModel):
     def is_complete(self) -> bool:
         """True when every score (six since scoring 3.0.0) and the style cluster are set."""
         s = self.scores
-        return all(
-            v is not None
-            for v in (
-                s.efficiency_ratio,
-                s.trust_calibration,
-                s.correction_velocity,
-                s.decomposition_score,
-                s.chaos_resilience,
-                s.verification,
+        return (
+            all(
+                v is not None
+                for v in (
+                    s.efficiency_ratio,
+                    s.trust_calibration,
+                    s.correction_velocity,
+                    s.decomposition_score,
+                    s.chaos_resilience,
+                    s.verification,
+                )
             )
-        ) and self.style_cluster is not None
+            and self.style_cluster is not None
+        )
 
-    def record_chaos_injection(
-        self, chaos_type: str, injected_at: datetime
-    ) -> None:
+    def record_chaos_injection(self, chaos_type: str, injected_at: datetime) -> None:
         """Called immediately after CHAOS_INJECTED event is emitted."""
         self.chaos_markers = ChaosResilienceMarkers(
             chaos_type=chaos_type,

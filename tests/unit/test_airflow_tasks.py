@@ -48,8 +48,10 @@ def test_every_dag_task_names_a_real_orchid_task(path: Path) -> None:
     called = [
         n.args[0].value
         for n in ast.walk(tree)
-        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "run_orchid"
-        and n.args and isinstance(n.args[0], ast.Constant)
+        if isinstance(n, ast.Call)
+        and getattr(n.func, "id", "") == "run_orchid"
+        and n.args
+        and isinstance(n.args[0], ast.Constant)
     ]
     assert called, f"{path.name} runs no orchid task"
     assert set(called) <= set(TASKS), set(called) - set(TASKS)
@@ -64,7 +66,7 @@ def test_runner_protocol_in_process(capsys: pytest.CaptureFixture[str], monkeypa
     assert airflow_runner.main(["ping"]) == 0
     last = capsys.readouterr().out.strip().splitlines()[-1]
     assert last.startswith(airflow_runner.RESULT_PREFIX)
-    assert json.loads(last[len(airflow_runner.RESULT_PREFIX):]) == {"ok": True, "echo": {"a": 1}}
+    assert json.loads(last[len(airflow_runner.RESULT_PREFIX) :]) == {"ok": True, "echo": {"a": 1}}
 
 
 def test_runner_rejects_unknown_task() -> None:
@@ -88,7 +90,11 @@ def test_run_orchid_through_a_real_subprocess(monkeypatch) -> None:  # noqa: ANN
 def test_runner_module_entrypoint() -> None:
     proc = subprocess.run(
         [sys.executable, "-m", "services.airflow_runner", "ping"],
-        input="{}", capture_output=True, text=True, cwd=ROOT, check=False,
+        input="{}",
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        check=False,
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.strip().splitlines()[-1] == 'ORCHID_RESULT {"ok": true, "echo": {}}'

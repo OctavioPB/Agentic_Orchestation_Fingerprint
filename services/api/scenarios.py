@@ -1,4 +1,5 @@
 """GET /scenarios — list available assessment scenarios from data/scenarios/."""
+
 from __future__ import annotations
 
 import json

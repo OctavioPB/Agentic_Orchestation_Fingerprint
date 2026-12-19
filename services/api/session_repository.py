@@ -1,4 +1,5 @@
 """Postgres persistence for session metadata via SQLAlchemy async."""
+
 from __future__ import annotations
 
 import structlog

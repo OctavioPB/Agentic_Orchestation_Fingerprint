@@ -1,4 +1,5 @@
 """Kafka topic name constants for all orchid telemetry event types."""
+
 from __future__ import annotations
 
 from .models import EventType

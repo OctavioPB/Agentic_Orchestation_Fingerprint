@@ -332,8 +332,9 @@ class _Fit:
 
     def e_step(self) -> None:
         tab = self.table()
-        logtab = {k: [[math.log(max(v, 1e-300)) for v in row] for row in rows]
-                  for k, rows in tab.items()}
+        logtab = {
+            k: [[math.log(max(v, 1e-300)) for v in row] for row in rows] for k, rows in tab.items()
+        }
         total = 0.0
         for p in self.persons:
             logl = [math.log(w) for w in self.prior]
@@ -521,16 +522,16 @@ def calibrate(
         w = fit.post[p]
         mu = sum(a * b for a, b in zip(w, thetas, strict=True))
         eap[p] = mu
-        psd[p] = math.sqrt(max(sum(a * (b - mu) ** 2 for a, b in zip(w, thetas, strict=True)),
-                               0.0))
+        psd[p] = math.sqrt(max(sum(a * (b - mu) ** 2 for a, b in zip(w, thetas, strict=True)), 0.0))
     stats = _element_stats(fit, eap)
 
     def element(tag: str, name: str, measure: float) -> FacetElement:
         info, sq, z2, n = stats.get((tag, name), (0.0, 0.0, 0.0, 0))
         infit = sq / info if info > 0 else None
         outfit = z2 / n if n else None
-        misfit = any(v is not None and not (_MISFIT_LOW <= v <= _MISFIT_HIGH)
-                     for v in (infit, outfit))
+        misfit = any(
+            v is not None and not (_MISFIT_LOW <= v <= _MISFIT_HIGH) for v in (infit, outfit)
+        )
         return FacetElement(
             element=name,
             measure=round(measure, 4),
@@ -550,7 +551,9 @@ def calibrate(
     calibrated = all(n >= MIN_PERSONS_CALIBRATED for n in counts.values())
     return MfrmCalibration(
         status="calibrated" if calibrated else "exploratory",
-        reason=None if calibrated else (
+        reason=None
+        if calibrated
+        else (
             f"fewer than {MIN_PERSONS_CALIBRATED} candidates in at least one scenario; "
             "measures are exploratory"
         ),
@@ -583,16 +586,16 @@ def person_measures(
     return out
 
 
-def _eap(usable: Sequence[tuple[float, int]], calibration: MfrmCalibration
-         ) -> tuple[float, float]:
+def _eap(usable: Sequence[tuple[float, int]], calibration: MfrmCalibration) -> tuple[float, float]:
     """EAP θ and posterior SD given (offset, category) observations; prior N(0, σ²)."""
     nodes, prior = _quadrature()
     sigma = calibration.sigma or 1.0
     logl = [math.log(w) for w in prior]
     for q, x in enumerate(nodes):
         for off, cat in usable:
-            logl[q] += math.log(max(category_probs(sigma * x - off, calibration.thresholds)[cat],
-                                    1e-300))
+            logl[q] += math.log(
+                max(category_probs(sigma * x - off, calibration.thresholds)[cat], 1e-300)
+            )
     m = max(logl)
     ex = [math.exp(v - m) for v in logl]
     z = sum(ex)
@@ -621,8 +624,7 @@ def shapley_contributions(
     if n > _MAX_SHAPLEY_PLAYERS:
         raise ValueError(f"{n} observations: too many for exact Shapley values")
     value = [
-        _eap([(players[i][1], players[i][2]) for i in range(n) if mask >> i & 1],
-             calibration)[0]
+        _eap([(players[i][1], players[i][2]) for i in range(n) if mask >> i & 1], calibration)[0]
         for mask in range(1 << n)
     ]
     fact = [math.factorial(k) for k in range(n + 1)]
@@ -648,8 +650,11 @@ def measure_observations(
     """EAP θ for one person's observations against a fixed calibration, with its Shapley
     attribution across dimensions unless ``attribute`` is False."""
     if calibration.status == "insufficient_data" or calibration.sigma is None:
-        return SessionMeasure(status="not_calibrated", reason=calibration.reason,
-                              calibration_status=calibration.status)
+        return SessionMeasure(
+            status="not_calibrated",
+            reason=calibration.reason,
+            calibration_status=calibration.status,
+        )
     cmap = calibration.category_map
     usable: list[tuple[str, float, int]] = []
     observed: list[int] = []

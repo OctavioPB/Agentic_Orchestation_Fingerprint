@@ -118,8 +118,9 @@ def test_scenario_engine_sends_the_service_key_on_teardown() -> None:
 
     async def go() -> None:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-            await ScenarioEngine(api_base_url="http://api", http_client=http,
-                                 service_key=_KEY).teardown("s1")
+            await ScenarioEngine(
+                api_base_url="http://api", http_client=http, service_key=_KEY
+            ).teardown("s1")
 
     asyncio.run(go())
     assert seen[0].method == "DELETE"
@@ -201,9 +202,7 @@ def test_fingerprint_of_a_live_session_is_owner_only(
     assert fingerprints == [(sid, "tenant-a")]
 
 
-def test_fingerprint_of_a_stored_session_is_owner_only(
-    fingerprints: list[tuple[str, str]]
-) -> None:
+def test_fingerprint_of_a_stored_session_is_owner_only(fingerprints: list[tuple[str, str]]) -> None:
     db = AsyncMock()
     db.execute.return_value = _Rows(("tenant-a",))
     app = FastAPI()

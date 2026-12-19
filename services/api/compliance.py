@@ -100,12 +100,19 @@ async def run_fairness(
     if not records:
         raise HTTPException(status_code=404, detail=f"no fingerprints for {scenario_id!r}")
     report = fairness_report(
-        records, tenant_id=tenant_id, scenario_id=scenario_id,
+        records,
+        tenant_id=tenant_id,
+        scenario_id=scenario_id,
         baseline_runs=_ai_solo_runs(scenario_id),
     )
     await save_report(db, report)
-    logger.info("fairness_report_computed", tenant_id=tenant_id, scenario_id=scenario_id,
-                n=report.n_candidates, flags=len(report.flags))
+    logger.info(
+        "fairness_report_computed",
+        tenant_id=tenant_id,
+        scenario_id=scenario_id,
+        n=report.n_candidates,
+        flags=len(report.flags),
+    )
     return report
 
 

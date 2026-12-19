@@ -4,6 +4,7 @@ Exposes:
   REST  : /sessions  (see sessions.py router)
   WS    : /ws/session/{session_id}/agent/{agent_name}
 """
+
 from __future__ import annotations
 
 import json
@@ -137,9 +138,7 @@ async def agent_websocket(
         await websocket.close(code=4404, reason="session not found")
         return
     if record.state != SessionState.ACTIVE:
-        await websocket.close(
-            code=4409, reason=f"session not active (state={record.state})"
-        )
+        await websocket.close(code=4409, reason=f"session not active (state={record.state})")
         return
 
     # Validate agent name
@@ -189,7 +188,7 @@ async def agent_websocket(
                 user_message: str = data.get("message", "")
             except json.JSONDecodeError:
                 await websocket.send_text(
-                    json.dumps({"error": "invalid JSON — expected {\"message\": \"...\"}"}),
+                    json.dumps({"error": 'invalid JSON — expected {"message": "..."}'}),
                 )
                 continue
 
@@ -209,9 +208,7 @@ async def agent_websocket(
 
             # Call sub-agent
             try:
-                turn = await sub_agent.respond(
-                    session_id=session_id, user_message=user_message
-                )
+                turn = await sub_agent.respond(session_id=session_id, user_message=user_message)
                 response = turn.response
                 fault = turn.injected_fault
             except Exception as exc:
@@ -234,16 +231,12 @@ async def agent_websocket(
                             token_count=response.total_tokens,
                             injected_fault_id=fault.fault_id if fault else None,
                             fault_type=fault.fault_type if fault else None,
-                            fault_script_version=(
-                                fault.fault_script_version if fault else None
-                            ),
+                            fault_script_version=(fault.fault_script_version if fault else None),
                         ),
                     )
                     await state.producer.emit(resp_event)
                 except Exception as exc:
-                    logger.warning(
-                        "kafka_emit_failed", event="AGENT_RESPONSE", error=str(exc)
-                    )
+                    logger.warning("kafka_emit_failed", event="AGENT_RESPONSE", error=str(exc))
 
             # Send response to client
             await websocket.send_text(

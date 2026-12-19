@@ -17,22 +17,33 @@ from services.evaluator.mfrm import (
     shapley_contributions,
 )
 
-_ITEMS = {"trust_calibration": -0.4, "verification": 0.3, "chaos_resilience": 0.8,
-          "correction_velocity": 0.0, "decomposition_score": 0.0}
+_ITEMS = {
+    "trust_calibration": -0.4,
+    "verification": 0.3,
+    "chaos_resilience": 0.8,
+    "correction_velocity": 0.0,
+    "decomposition_score": 0.0,
+}
 
 
 def _calibration() -> MfrmCalibration:
     return MfrmCalibration(
-        status="calibrated", n_persons=300, n_obs=1500,
-        category_map={0: 0, 1: 1, 2: 2, 3: 3}, thresholds=[-1.2, 0.0, 1.2], sigma=1.3,
+        status="calibrated",
+        n_persons=300,
+        n_obs=1500,
+        category_map={0: 0, 1: 1, 2: 2, 3: 3},
+        thresholds=[-1.2, 0.0, 1.2],
+        sigma=1.3,
         scenarios=[FacetElement(element="s1", measure=0.1, se=0.05, n_obs=1500)],
         items=[FacetElement(element=k, measure=v, se=0.05, n_obs=300) for k, v in _ITEMS.items()],
     )
 
 
 def _obs(**cats: int) -> list[Observation]:
-    return [Observation(person="p", scenario="s1", item=k, rater="rules|3.0.0", category=c)
-            for k, c in cats.items()]
+    return [
+        Observation(person="p", scenario="s1", item=k, rater="rules|3.0.0", category=c)
+        for k, c in cats.items()
+    ]
 
 
 def _brute_force(players: list[tuple[str, float, int]], cal: MfrmCalibration) -> list[float]:
@@ -53,24 +64,34 @@ def _brute_force(players: list[tuple[str, float, int]], cal: MfrmCalibration) ->
 def test_contributions_add_up_to_theta() -> None:
     m = measure_observations(
         _obs(trust_calibration=3, verification=1, chaos_resilience=2, correction_velocity=0),
-        _calibration())
+        _calibration(),
+    )
     assert m.status == "measured" and m.attribution_version == ATTRIBUTION_VERSION
     assert [c.dimension for c in m.contributions] == [
-        "trust_calibration", "verification", "chaos_resilience", "correction_velocity"]
+        "trust_calibration",
+        "verification",
+        "chaos_resilience",
+        "correction_velocity",
+    ]
     assert math.isclose(sum(c.logits for c in m.contributions), m.theta, abs_tol=1e-3)
 
 
 def test_matches_the_permutation_definition() -> None:
     cal = _calibration()
-    players = [("trust_calibration", 0.1 - 0.4, 3), ("verification", 0.4, 0),
-               ("chaos_resilience", 0.9, 2), ("correction_velocity", 0.1, 1)]
+    players = [
+        ("trust_calibration", 0.1 - 0.4, 3),
+        ("verification", 0.4, 0),
+        ("chaos_resilience", 0.9, 2),
+        ("correction_velocity", 0.1, 1),
+    ]
     exact = [c.logits for c in shapley_contributions(players, cal)]
     assert exact == pytest.approx(_brute_force(players, cal), abs=1e-4)
 
 
 def test_identical_information_gets_identical_credit() -> None:
-    m = measure_observations(_obs(correction_velocity=2, decomposition_score=2,
-                                  trust_calibration=0), _calibration())
+    m = measure_observations(
+        _obs(correction_velocity=2, decomposition_score=2, trust_calibration=0), _calibration()
+    )
     by = {c.dimension: c.logits for c in m.contributions}
     assert by["correction_velocity"] == pytest.approx(by["decomposition_score"], abs=1e-9)
 
@@ -102,8 +123,9 @@ def test_unmeasured_sessions_have_no_attribution() -> None:
     cal_missing = cal.model_copy(update={"sigma": None, "status": "insufficient_data"})
     assert measure_observations(_obs(verification=3), cal_missing).contributions == []
     nothing = measure_observations(
-        [Observation(person="p", scenario="unknown", item="verification", rater="r",
-                     category=2)], cal)
+        [Observation(person="p", scenario="unknown", item="verification", rater="r", category=2)],
+        cal,
+    )
     assert nothing.status == "insufficient_evidence" and nothing.contributions == []
 
 
@@ -115,7 +137,8 @@ def test_too_many_players_is_refused() -> None:
 def test_reports_the_observed_band_when_categories_were_collapsed() -> None:
     # Calibration never saw category 1: observed 0 and 1 both map to model category 0.
     cal = _calibration().model_copy(
-        update={"category_map": {0: 0, 2: 1, 3: 2}, "thresholds": [-0.5, 0.8]})
+        update={"category_map": {0: 0, 2: 1, 3: 2}, "thresholds": [-0.5, 0.8]}
+    )
     m = measure_observations(_obs(verification=1, trust_calibration=3), cal)
     by = {c.dimension: c.category for c in m.contributions}
     assert by == {"verification": 1, "trust_calibration": 3}

@@ -61,9 +61,7 @@ class EmbeddingETL:
     # Public API
     # ------------------------------------------------------------------
 
-    async def process_session(
-        self, session_id: str, events: list[dict]
-    ) -> ETLResult:
+    async def process_session(self, session_id: str, events: list[dict]) -> ETLResult:
         import time
 
         t0 = time.monotonic()

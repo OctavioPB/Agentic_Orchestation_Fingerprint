@@ -171,13 +171,9 @@ def build_interaction_graph(events: list[dict]) -> InteractionGraph:
             rec = edge_data.setdefault(key, {"messages": 0, "corrections": 0, "latencies": []})
             rec["corrections"] += 1
 
-    nodes: list[GraphNode] = [
-        GraphNode(id=human_id, label="Candidate", node_type="human")
-    ]
+    nodes: list[GraphNode] = [GraphNode(id=human_id, label="Candidate", node_type="human")]
     for name in sorted(agent_names):
-        nodes.append(
-            GraphNode(id=name, label=name, node_type="agent", agent_name=name)
-        )
+        nodes.append(GraphNode(id=name, label=name, node_type="agent", agent_name=name))
 
     edges: list[GraphEdge] = []
     for (source, target), rec in edge_data.items():
@@ -413,9 +409,7 @@ def _report_view(result: DimensionResult) -> dict:  # type: ignore[type-arg]
     """What the report writer sees per dimension: value, interval, status, trust profile."""
     view: dict = {  # type: ignore[type-arg]
         "value": result.value,
-        "interval_90": (
-            [result.ci_low, result.ci_high] if result.ci_low is not None else None
-        ),
+        "interval_90": ([result.ci_low, result.ci_high] if result.ci_low is not None else None),
         "status": result.status,
         "reason": result.reason,
         "legacy_method": result.method.startswith("legacy_"),

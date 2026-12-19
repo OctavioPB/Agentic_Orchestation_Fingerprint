@@ -115,8 +115,9 @@ def load_template(template_id: str, templates_dir: Path = TEMPLATES_DIR) -> Scen
 
 
 def load_parent_config(template: ScenarioTemplate, root: Path = REPO_ROOT) -> dict[str, Any]:
-    found = sorted((root / "data" / "scenarios").glob(
-        f"*/configs/{template.parent_scenario_id}.json"))
+    found = sorted(
+        (root / "data" / "scenarios").glob(f"*/configs/{template.parent_scenario_id}.json")
+    )
     if not found:
         raise FileNotFoundError(template.parent_scenario_id)
     return json.loads(found[0].read_text(encoding="utf-8"))
@@ -145,8 +146,10 @@ def parent_spec(template: ScenarioTemplate, parent: Mapping[str, Any]) -> Varian
     return VariantSpec(
         template_id=template.template_id,
         template_version=template.version,
-        domain_pack=next((p.pack_id for p in template.domain_packs if not p.renames),
-                         template.domain_packs[0].pack_id),
+        domain_pack=next(
+            (p.pack_id for p in template.domain_packs if not p.renames),
+            template.domain_packs[0].pack_id,
+        ),
         chaos_trigger_at_sec=int(parent["chaos_config"]["trigger_at_sec"]),
         fault_set=[f["fault_id"] for f in faults],
         fault_turn_offset=0,
@@ -299,21 +302,33 @@ def generate_variant(
             transform = infer_transform(mut["target"], mut["replacement"])
             new_target = renames.get(mut["target"], mut["target"])
             new_replacement = (
-                mut["replacement"] if new_target == mut["target"]
+                mut["replacement"]
+                if new_target == mut["target"]
                 else apply_transform(transform, new_target)
             )
-            rewrites.append(FaultRewrite(fault_id=fault["fault_id"], transform=transform.kind,
-                                         target=new_target, replacement=new_replacement))
+            rewrites.append(
+                FaultRewrite(
+                    fault_id=fault["fault_id"],
+                    transform=transform.kind,
+                    target=new_target,
+                    replacement=new_replacement,
+                )
+            )
             fault = copy.deepcopy(fault)
             text_map = dict(renames)
             if new_replacement is not None and new_target != mut["target"]:
                 text_map[mut["replacement"]] = new_replacement
             fault["description"] = rename_text(fault.get("description", ""), text_map)
-            fault["mutation"] = {**mut, "target": new_target,
-                                 "replacement": new_replacement or mut["replacement"]}
-            fault["trigger"] = {**fault.get("trigger", {}),
-                                "min_agent_turn": int(fault.get("trigger", {}).get(
-                                    "min_agent_turn", 1)) + spec.fault_turn_offset}
+            fault["mutation"] = {
+                **mut,
+                "target": new_target,
+                "replacement": new_replacement or mut["replacement"],
+            }
+            fault["trigger"] = {
+                **fault.get("trigger", {}),
+                "min_agent_turn": int(fault.get("trigger", {}).get("min_agent_turn", 1))
+                + spec.fault_turn_offset,
+            }
             kept.append(fault)
         script["faults"] = kept
         script["version"] = f"{script['version']}+aig.{spec.key()}"
@@ -331,13 +346,10 @@ def generate_variant(
         version=f"{parent['version']}-aig",
         description=rename_text(parent["description"], renames),
         workspace_dir=f"variants/{scenario_id}",
-        ai_solo_baseline_path=(
-            f"data/scenarios/agents/baseline/{scenario_id}_ai_solo_runs.json"
-        ),
+        ai_solo_baseline_path=(f"data/scenarios/agents/baseline/{scenario_id}_ai_solo_runs.json"),
         scenario_env={**parent.get("scenario_env", {}), "SCENARIO_ID": scenario_id},
     )
-    config["chaos_config"] = {**parent["chaos_config"],
-                              "trigger_at_sec": spec.chaos_trigger_at_sec}
+    config["chaos_config"] = {**parent["chaos_config"], "trigger_at_sec": spec.chaos_trigger_at_sec}
     files = {path: rename_text(text, renames) for path, text in workspace.items()}
     config["aig"] = {
         "generator_version": AIG_VERSION,
@@ -351,9 +363,15 @@ def generate_variant(
         json.dumps({"config": config, "files": files}, sort_keys=True).encode()
     ).hexdigest()
     config["aig"]["content_sha256"] = digest
-    return GeneratedVariant(scenario_id=scenario_id, spec=spec, renames=renames,
-                            fault_rewrites=rewrites, config=config, files=files,
-                            content_hash=digest)
+    return GeneratedVariant(
+        scenario_id=scenario_id,
+        spec=spec,
+        renames=renames,
+        fault_rewrites=rewrites,
+        config=config,
+        files=files,
+        content_hash=digest,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -389,8 +407,9 @@ def write_variant(
     qa_dir.mkdir(parents=True, exist_ok=True)
     (qa_dir / f"{variant.scenario_id}.json").write_text(qa_report_json + "\n", encoding="utf-8")
     configs_dir.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(json.dumps(variant.config, indent=2) + "\n", encoding="utf-8",
-                           newline="\n")
+    config_path.write_text(
+        json.dumps(variant.config, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     return config_path
 
 
@@ -414,20 +433,31 @@ def load_variant_radicals(
             continue
         spec = VariantSpec.model_validate(aig["spec"])
         templates.add(spec.template_id)
-        out.append(VariantRadicals(
-            scenario_id=cfg["scenario_id"], template_id=spec.template_id,
-            domain_pack=spec.domain_pack, chaos_trigger_at_sec=spec.chaos_trigger_at_sec,
-            n_faults=len(spec.fault_set), fault_turn_offset=spec.fault_turn_offset,
-        ))
+        out.append(
+            VariantRadicals(
+                scenario_id=cfg["scenario_id"],
+                template_id=spec.template_id,
+                domain_pack=spec.domain_pack,
+                chaos_trigger_at_sec=spec.chaos_trigger_at_sec,
+                n_faults=len(spec.fault_set),
+                fault_turn_offset=spec.fault_turn_offset,
+            )
+        )
     for tid in sorted(templates):
         template = load_template(tid, templates_dir)
         parent = load_parent_config(template, root)
         ps = parent_spec(template, parent)
-        out.append(VariantRadicals(
-            scenario_id=template.parent_scenario_id, template_id=tid,
-            domain_pack=ps.domain_pack, chaos_trigger_at_sec=ps.chaos_trigger_at_sec,
-            n_faults=len(ps.fault_set), fault_turn_offset=0, is_parent=True,
-        ))
+        out.append(
+            VariantRadicals(
+                scenario_id=template.parent_scenario_id,
+                template_id=tid,
+                domain_pack=ps.domain_pack,
+                chaos_trigger_at_sec=ps.chaos_trigger_at_sec,
+                n_faults=len(ps.fault_set),
+                fault_turn_offset=0,
+                is_parent=True,
+            )
+        )
     return out
 
 
@@ -457,9 +487,11 @@ def _main(argv: list[str] | None = None) -> int:
         variant = generate_variant(template, spec, parent, workspace)
         report = review_variant(template, variant, parent, workspace)
         status = "PASS" if report.passed else "BLOCKED"
-        print(f"{status} {variant.scenario_id} pack={spec.domain_pack} "
-              f"chaos={spec.chaos_trigger_at_sec}s faults={','.join(spec.fault_set)} "
-              f"offset={spec.fault_turn_offset}")
+        print(
+            f"{status} {variant.scenario_id} pack={spec.domain_pack} "
+            f"chaos={spec.chaos_trigger_at_sec}s faults={','.join(spec.fault_set)} "
+            f"offset={spec.fault_turn_offset}"
+        )
         for f in report.findings:
             print(f"    [{f.severity}] {f.check}: {f.message}")
         if not report.passed:

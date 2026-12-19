@@ -1,4 +1,5 @@
 """Unit tests for services/api/webhooks.py."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -70,9 +71,7 @@ class TestDeliverFingerprint:
         from services.api.webhooks import deliver_fingerprint
 
         db = AsyncMock()
-        db.execute = AsyncMock(
-            return_value=MagicMock(fetchone=MagicMock(return_value=None))
-        )
+        db.execute = AsyncMock(return_value=MagicMock(fetchone=MagicMock(return_value=None)))
         # Should not raise
         await deliver_fingerprint({"session_id": "ghost-session"}, db)
 

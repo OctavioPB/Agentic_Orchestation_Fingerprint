@@ -1,4 +1,5 @@
 """Demo tenant fixture (data/synthetic/demo): current, synthetic and complete."""
+
 from __future__ import annotations
 
 import json

@@ -156,9 +156,7 @@ Return ONLY a JSON object with this exact schema (no markdown, no preamble):
 }
 """
 
-_SYSTEM_PROMPT = _BASE_PROMPT.replace(
-    "{rubric}", _RUBRIC_PATH.read_text(encoding="utf-8").strip()
-)
+_SYSTEM_PROMPT = _BASE_PROMPT.replace("{rubric}", _RUBRIC_PATH.read_text(encoding="utf-8").strip())
 
 # ---------------------------------------------------------------------------
 # Shadow Agent
@@ -217,9 +215,7 @@ class ShadowAgent:
             samples_used=len(parsed),
             transcript_events=len(transcript_events),
             judge_alpha=(
-                aggregated.judge_reliability.alpha_ordinal
-                if aggregated.judge_reliability
-                else None
+                aggregated.judge_reliability.alpha_ordinal if aggregated.judge_reliability else None
             ),
         )
         return aggregated
@@ -239,8 +235,7 @@ class ShadowAgent:
         with llm_purpose("shadow_judge", override=False):
             outcomes = await asyncio.gather(
                 *(
-                    self._client.acomplete(messages=messages, model=self._model,
-                                           max_tokens=4096)
+                    self._client.acomplete(messages=messages, model=self._model, max_tokens=4096)
                     for _ in range(self._samples)
                 ),
                 return_exceptions=True,

@@ -1,4 +1,5 @@
 """Sub-agent: loads a versioned persona system prompt and wraps the LLM client."""
+
 from __future__ import annotations
 
 import dataclasses
@@ -76,9 +77,7 @@ class SubAgent:
         "accept corrections" behaviour applies to the injected error.
         """
         self._history.append({"role": "user", "content": user_message})
-        messages = [
-            {"role": "system", "content": self._system_prompt}
-        ] + self._history
+        messages = [{"role": "system", "content": self._system_prompt}] + self._history
         with llm_purpose("sub_agent"), agent_span(self._name.value, self._persona_version):
             response = await self._client.acomplete(
                 messages=messages,

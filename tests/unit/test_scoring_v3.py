@@ -123,17 +123,22 @@ def test_too_few_baseline_runs_is_insufficient(tmp_path: Path, scenario_root: Pa
         (lambda: SessionBuilder().end(100).events, "not run"),
         (lambda: SessionBuilder().outcome(90, "a", True).end(100).events, "missing: b"),
         (
-            lambda: SessionBuilder()
-            .outcome(90, "a", True, version="old-1")
-            .outcome(90, "b", True, version="old-1")
-            .end(100)
-            .events,
+            lambda: (
+                SessionBuilder()
+                .outcome(90, "a", True, version="old-1")
+                .outcome(90, "b", True, version="old-1")
+                .end(100)
+                .events
+            ),
             "old-1",
         ),
     ],
 )
 def test_unusable_session_outcome_is_insufficient(
-    tmp_path: Path, scenario_root: Path, events_fn, reason: str  # noqa: ANN001
+    tmp_path: Path,
+    scenario_root: Path,
+    events_fn,
+    reason: str,  # noqa: ANN001
 ) -> None:
     _write_dist(tmp_path / "b", [(2000, True, True)] * 20)
     r = _eff(events_fn(), tmp_path / "b", scenario_root)

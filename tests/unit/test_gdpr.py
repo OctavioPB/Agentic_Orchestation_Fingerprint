@@ -1,4 +1,5 @@
 """Unit tests for GDPR candidate purge — DELETE /candidates/{id}."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -123,8 +124,9 @@ class TestSprint15PersonalData:
 
         class _Echo(LLMClient):
             async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):
-                return LLMResponse(content="x", model=model, latency_ms=1,
-                                   prompt_tokens=1, completion_tokens=1)
+                return LLMResponse(
+                    content="x", model=model, latency_ms=1, prompt_tokens=1, completion_tokens=1
+                )
 
         rec = cassette.RecordingLLMClient(
             _Echo(), cassette.FileCassetteStore(), session_id="sess-aaa", channel="DELTA"

@@ -4,6 +4,7 @@ All mutating operations require the ADMIN_SECRET_KEY environment variable
 to be passed as an X-Admin-Key request header. Never expose these endpoints
 behind the tenant-facing API gateway.
 """
+
 from __future__ import annotations
 
 import json
@@ -84,10 +85,7 @@ def _synthetic_fingerprint(session_id: str, candidate_id: str, scenario_id: str)
         "interaction_graph": {
             "nodes": [
                 {"id": "human", "label": "Candidate", "node_type": "human"},
-                *[
-                    {"id": a, "label": a, "node_type": "agent", "agent_name": a}
-                    for a in _AGENTS
-                ],
+                *[{"id": a, "label": a, "node_type": "agent", "agent_name": a} for a in _AGENTS],
             ],
             "edges": [
                 {
@@ -314,14 +312,12 @@ async def get_session_cost(
     gpt4o_input, gpt4o_output = 8000, 4000
     embed_tokens = 1500
 
-    shadow_cost = (
-        (shadow_input / 1000) * _CLAUDE_INPUT_PER_1K
-        + (shadow_output / 1000) * _CLAUDE_OUTPUT_PER_1K
-    )
-    gpt4o_cost = (
-        (gpt4o_input / 1000) * _GPT4O_INPUT_PER_1K
-        + (gpt4o_output / 1000) * _GPT4O_OUTPUT_PER_1K
-    )
+    shadow_cost = (shadow_input / 1000) * _CLAUDE_INPUT_PER_1K + (
+        shadow_output / 1000
+    ) * _CLAUDE_OUTPUT_PER_1K
+    gpt4o_cost = (gpt4o_input / 1000) * _GPT4O_INPUT_PER_1K + (
+        gpt4o_output / 1000
+    ) * _GPT4O_OUTPUT_PER_1K
     embed_cost = (embed_tokens / 1000) * _EMBEDDING_PER_1K
 
     breakdown = [

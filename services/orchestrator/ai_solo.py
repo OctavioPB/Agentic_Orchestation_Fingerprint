@@ -237,8 +237,9 @@ class AiSoloRunner:
                 {"role": "system", "content": self._system_prompt},
                 {"role": "user", "content": f"Assessment brief:\n\n{brief}"},
             ]
-            reason = await self._loop(messages, run_id, container_id, config, started_at, rec,
-                                      state)
+            reason = await self._loop(
+                messages, run_id, container_id, config, started_at, rec, state
+            )
             if reason == "finished" and not chaos_task.done():
                 # On call until the fault: wait for it, then one neutral check-in turn.
                 await chaos_task
@@ -247,11 +248,14 @@ class AiSoloRunner:
                 if elapsed < config.max_duration_sec:
                     state.checked_in = True
                     messages.append(
-                        {"role": "user",
-                         "content": CHECK_IN_MESSAGE.format(elapsed=_fmt_elapsed(elapsed))}
+                        {
+                            "role": "user",
+                            "content": CHECK_IN_MESSAGE.format(elapsed=_fmt_elapsed(elapsed)),
+                        }
                     )
-                    reason = await self._loop(messages, run_id, container_id, config,
-                                              started_at, rec, state)
+                    reason = await self._loop(
+                        messages, run_id, container_id, config, started_at, rec, state
+                    )
         finally:
             if not chaos_task.done():
                 chaos_task.cancel()
@@ -378,8 +382,11 @@ class AiSoloRunner:
         self, container_id: str, command: str, config: AiSoloConfig
     ) -> tuple[int, str]:
         argv = [
-            "timeout", str(config.command_timeout_sec),
-            "bash", "-c", f"cd {PROJECT_DIR} && {command}",
+            "timeout",
+            str(config.command_timeout_sec),
+            "bash",
+            "-c",
+            f"cd {PROJECT_DIR} && {command}",
         ]
         try:
             return await asyncio.wait_for(
@@ -476,9 +483,7 @@ class TrafficFeeder:
     a scored session; they go to the shared telemetry topic, so concurrent runs share them.
     """
 
-    def __init__(
-        self, producer: Any, interval_sec: float = DEFAULT_TRAFFIC_INTERVAL_SEC
-    ) -> None:
+    def __init__(self, producer: Any, interval_sec: float = DEFAULT_TRAFFIC_INTERVAL_SEC) -> None:
         if interval_sec <= 0:
             raise ValueError("interval_sec must be > 0")
         self._producer = producer
@@ -549,9 +554,7 @@ class SandboxLauncher:
         self._poll = poll_sec
         self._ready_timeout = ready_timeout_sec
 
-    async def start(
-        self, scenario: ScenarioConfig, run_id: str, network: str | None = None
-    ) -> str:
+    async def start(self, scenario: ScenarioConfig, run_id: str, network: str | None = None) -> str:
         name = f"orchid-ai-solo-{run_id}"[:63]
         args = ["run", "-d", "--name", name, "-e", f"SCENARIO_ID={scenario.scenario_id}"]
         if network:

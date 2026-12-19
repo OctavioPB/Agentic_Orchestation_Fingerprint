@@ -1,4 +1,5 @@
 """Unit tests for services/telemetry/models.py — no Kafka, no Docker."""
+
 from __future__ import annotations
 
 import json

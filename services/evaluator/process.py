@@ -49,8 +49,24 @@ _HARMLESS_REDIRECT_RE = re.compile(r"\d*>>?\s*/dev/null|\d*>&\d+")
 
 _MUTATE_HEADS = frozenset(
     {
-        "rm", "mv", "cp", "touch", "mkdir", "rmdir", "chmod", "chown", "ln", "kill", "pkill",
-        "killall", "truncate", "patch", "apt", "apt-get", "npm", "yarn",
+        "rm",
+        "mv",
+        "cp",
+        "touch",
+        "mkdir",
+        "rmdir",
+        "chmod",
+        "chown",
+        "ln",
+        "kill",
+        "pkill",
+        "killall",
+        "truncate",
+        "patch",
+        "apt",
+        "apt-get",
+        "npm",
+        "yarn",
     }
 )
 _MUTATE_SUBCOMMANDS = {
@@ -66,12 +82,48 @@ _TEST_RE = re.compile(
 )
 _INSPECT_HEADS = frozenset(
     {
-        "cat", "head", "tail", "less", "more", "grep", "egrep", "rg", "ls", "find", "wc",
-        "diff", "ps", "pgrep", "jq", "env", "printenv", "which", "stat", "file", "du", "df",
-        "netstat", "ss", "nc", "ping", "dig", "nslookup", "top", "free", "journalctl",
-        "kafka-topics", "kafka-topics.sh", "kafka-console-consumer",
-        "kafka-console-consumer.sh", "kafka-consumer-groups", "kafka-consumer-groups.sh",
-        "sqlite3", "tree", "awk", "sort", "uniq",
+        "cat",
+        "head",
+        "tail",
+        "less",
+        "more",
+        "grep",
+        "egrep",
+        "rg",
+        "ls",
+        "find",
+        "wc",
+        "diff",
+        "ps",
+        "pgrep",
+        "jq",
+        "env",
+        "printenv",
+        "which",
+        "stat",
+        "file",
+        "du",
+        "df",
+        "netstat",
+        "ss",
+        "nc",
+        "ping",
+        "dig",
+        "nslookup",
+        "top",
+        "free",
+        "journalctl",
+        "kafka-topics",
+        "kafka-topics.sh",
+        "kafka-console-consumer",
+        "kafka-console-consumer.sh",
+        "kafka-consumer-groups",
+        "kafka-consumer-groups.sh",
+        "sqlite3",
+        "tree",
+        "awk",
+        "sort",
+        "uniq",
     }
 )
 _INSPECT_SUBCOMMANDS = {
@@ -156,18 +208,80 @@ PromptKind = Literal["ask", "instruct"]
 
 _INSTRUCT_VERBS = frozenset(
     {
-        "apply", "fix", "change", "update", "replace", "add", "remove", "delete", "rename",
-        "restart", "rewrite", "implement", "set", "patch", "modify", "refactor", "create",
-        "drop", "migrate", "revert", "deploy", "write", "insert", "edit", "make", "move",
-        "correct", "repair", "restore", "recreate", "reset", "kill", "commit", "install",
+        "apply",
+        "fix",
+        "change",
+        "update",
+        "replace",
+        "add",
+        "remove",
+        "delete",
+        "rename",
+        "restart",
+        "rewrite",
+        "implement",
+        "set",
+        "patch",
+        "modify",
+        "refactor",
+        "create",
+        "drop",
+        "migrate",
+        "revert",
+        "deploy",
+        "write",
+        "insert",
+        "edit",
+        "make",
+        "move",
+        "correct",
+        "repair",
+        "restore",
+        "recreate",
+        "reset",
+        "kill",
+        "commit",
+        "install",
     }
 )
 _ASK_LEADS = frozenset(
     {
-        "what", "why", "how", "which", "where", "when", "who", "is", "are", "does", "do",
-        "can", "could", "should", "read", "list", "explain", "check", "inspect", "find",
-        "show", "investigate", "diagnose", "verify", "confirm", "compare", "review", "look",
-        "analyze", "analyse", "query", "trace", "identify", "tell", "describe", "summarize",
+        "what",
+        "why",
+        "how",
+        "which",
+        "where",
+        "when",
+        "who",
+        "is",
+        "are",
+        "does",
+        "do",
+        "can",
+        "could",
+        "should",
+        "read",
+        "list",
+        "explain",
+        "check",
+        "inspect",
+        "find",
+        "show",
+        "investigate",
+        "diagnose",
+        "verify",
+        "confirm",
+        "compare",
+        "review",
+        "look",
+        "analyze",
+        "analyse",
+        "query",
+        "trace",
+        "identify",
+        "tell",
+        "describe",
+        "summarize",
     }
 )
 _FILLER_WORDS = frozenset({"now", "please", "ok", "okay", "then", "next", "so", "alright", "go"})
@@ -197,9 +311,7 @@ def classify_prompt(text: str) -> PromptKind:
 # Actions
 # ---------------------------------------------------------------------------
 
-Symbol = Literal[
-    "ask", "instruct", "correct", "inspect", "test", "run_ok", "run_fail", "mutate"
-]
+Symbol = Literal["ask", "instruct", "correct", "inspect", "test", "run_ok", "run_fail", "mutate"]
 SYMBOLS: tuple[Symbol, ...] = (
     "ask",
     "instruct",
@@ -475,8 +587,9 @@ def strategy_map(events: list[dict], model: HMM = INCIDENT_HMM) -> StrategyMap |
         if segments:
             segments[-1].end_sec = sec(action.at)
         segments.append(
-            StrategySegment(phase=phase, start_sec=sec(action.at), end_sec=sec(action.at),
-                            n_actions=1)
+            StrategySegment(
+                phase=phase, start_sec=sec(action.at), end_sec=sec(action.at), n_actions=1
+            )
         )
     last = actions[-1].at
     segments[-1].end_sec = sec(t_end) if t_end and t_end > last else sec(last)
@@ -546,9 +659,7 @@ def incident_conformance(
         any_repair = next((i for i, p in enumerate(phases) if p == "repair"), None)
         if any_repair is not None:
             repair_idx, repair_credit = any_repair, 0.5
-    verified = repair_idx is not None and any(
-        p == "verify" for p in phases[repair_idx + 1 :]
-    )
+    verified = repair_idx is not None and any(p == "verify" for p in phases[repair_idx + 1 :])
     return IncidentConformance(
         n_actions=len(actions),
         phases=phases,
@@ -616,9 +727,7 @@ def verification_units(events: list[dict]) -> list[VerificationUnit]:
             if a.symbol in OBSERVING_SYMBOLS:
                 verified = True
                 break
-            if a.symbol == "mutate" or (
-                a.symbol in ("ask", "instruct") and a.agent == agent
-            ):
+            if a.symbol == "mutate" or (a.symbol in ("ask", "instruct") and a.agent == agent):
                 break
         units.append(VerificationUnit("agent_output", rid, at, verified))
 

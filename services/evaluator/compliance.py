@@ -49,12 +49,12 @@ DIMENSION_CARD: dict[str, dict[str, str]] = {
     "efficiency_ratio": {
         "construct": "Whether the human+AI team beats the AI working alone on the same incident.",
         "method": "Probability of superiority over >= 20 AI-solo runs: incident checks passed"
-                  " first, then time; bootstrap interval (superiority_over_ai_solo).",
+        " first, then time; bootstrap interval (superiority_over_ai_solo).",
     },
     "trust_calibration": {
         "construct": "Catching agent errors without rejecting correct answers.",
         "method": "Signal detection on scripted, labelled agent faults (single-point AUC,"
-                  " d', criterion).",
+        " d', criterion).",
     },
     "correction_velocity": {
         "construct": "How quickly agent errors are detected.",
@@ -63,17 +63,17 @@ DIMENSION_CARD: dict[str, dict[str, str]] = {
     "decomposition_score": {
         "construct": "Clarity, specificity and context of instructions to agents.",
         "method": "Shadow Agent BARS rubric, median of k samples per prompt; judge reliability"
-                  " (Krippendorff alpha) reported per session.",
+        " (Krippendorff alpha) reported per session.",
     },
     "chaos_resilience": {
         "construct": "Diagnose, repair and verify after an unscheduled failure.",
         "method": "Hidden Markov model of incident phases; conformance credit"
-                  " (hmm_incident_conformance).",
+        " (hmm_incident_conformance).",
     },
     "verification": {
         "construct": "Checking agent output and one's own changes before moving on.",
         "method": "Share of agent outputs and own changes followed by a check within 10 minutes"
-                  " (checked_before_moving_on).",
+        " (checked_before_moving_on).",
     },
 }
 
@@ -314,8 +314,9 @@ def annex_iv_outline(card: ModelCard) -> list[AnnexSection]:
 
 
 def candidate_notice_markdown(card: ModelCard) -> str:
-    dims = "\n".join(f"- **{k.replace('_', ' ').title()}**: {v['construct']}"
-                     for k, v in card.dimensions.items())
+    dims = "\n".join(
+        f"- **{k.replace('_', ' ').title()}**: {v['construct']}" for k, v in card.dimensions.items()
+    )
     return f"""# Notice: use of an automated assessment tool
 
 *Template for the employer to adapt. Confirm timing and wording with counsel. Under NYC
@@ -402,9 +403,14 @@ def render_markdown(pack: CompliancePack) -> str:
             "|---|---|---|---:|---:|---:|---|",
         ]
         for r in b.rows:
-            note = "excluded (<2%)" if r.excluded_small else (
-                "below 4/5" + (", unstable" if r.unstable else "") if r.below_four_fifths
-                else ("unstable" if r.unstable else "")
+            note = (
+                "excluded (<2%)"
+                if r.excluded_small
+                else (
+                    "below 4/5" + (", unstable" if r.unstable else "")
+                    if r.below_four_fifths
+                    else ("unstable" if r.unstable else "")
+                )
             )
             out.append(
                 f"| {r.dimension} | {r.axis} | {r.category} | {r.n} | {r.scoring_rate:.2f}"
@@ -432,8 +438,11 @@ def render_markdown(pack: CompliancePack) -> str:
     out += ["", "**Known limitations:**", ""] + [f"- {x}" for x in c.limitations]
     out += ["", f"**Human oversight:** {c.human_oversight}", ""]
     out += ["## 3. EU AI Act technical documentation (Annex IV outline)", ""]
-    label = {"filled": "", "provider_input": " *(orchid to complete)*",
-             "deployer_input": " *(employer to complete)*"}
+    label = {
+        "filled": "",
+        "provider_input": " *(orchid to complete)*",
+        "deployer_input": " *(employer to complete)*",
+    }
     for s in pack.annex_iv:
         out += [f"**{s.heading}**{label[s.status]}", "", s.content, ""]
     out += ["## 4. Candidate notice template", "", pack.candidate_notice_markdown]

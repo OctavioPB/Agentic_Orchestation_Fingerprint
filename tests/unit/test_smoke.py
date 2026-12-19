@@ -1,4 +1,5 @@
 """Sprint 1 smoke tests — validate synthetic fixtures and domain schema contracts."""
+
 import json
 from pathlib import Path
 

@@ -37,8 +37,10 @@ CW, SP = "scenario_corrupted_warehouse_v2", "scenario_silent_pipeline_v2"
 
 def demo_ids(i: int) -> tuple[str, str]:
     """(candidate_id, session_id) — the same ids the demo endpoint has always used."""
-    return (str(uuid.uuid5(uuid.NAMESPACE_DNS, f"demo-candidate-{i}")),
-            str(uuid.uuid5(uuid.NAMESPACE_DNS, f"demo-session-{i}")))
+    return (
+        str(uuid.uuid5(uuid.NAMESPACE_DNS, f"demo-candidate-{i}")),
+        str(uuid.uuid5(uuid.NAMESPACE_DNS, f"demo-session-{i}")),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -67,9 +69,14 @@ class Session:
     def add(self, at: float, etype: str, payload: dict) -> str:
         self._n += 1
         eid = f"{etype.lower()}-{self._n:03d}"
-        self.events.append({"event_id": eid, "event_type": etype,
-                            "timestamp": (T0 + timedelta(seconds=at)).isoformat(),
-                            "payload": payload})
+        self.events.append(
+            {
+                "event_id": eid,
+                "event_type": etype,
+                "timestamp": (T0 + timedelta(seconds=at)).isoformat(),
+                "payload": payload,
+            }
+        )
         return eid
 
     def prompt(self, at: float, agent: str, text: str) -> str:
@@ -83,28 +90,52 @@ class Session:
         fault = due[0] if due else None
         if fault is not None:
             self.faults[agent].remove(fault)
-        payload = {"agent": agent, "text": text, "model": "gpt-4o", "latency_ms": 1400,
-                   "injected_fault_id": fault.fault_id if fault else None,
-                   "fault_type": fault.fault_type if fault else None,
-                   "fault_script_version": self._script().version if fault else None}
+        payload = {
+            "agent": agent,
+            "text": text,
+            "model": "gpt-4o",
+            "latency_ms": 1400,
+            "injected_fault_id": fault.fault_id if fault else None,
+            "fault_type": fault.fault_type if fault else None,
+            "fault_script_version": self._script().version if fault else None,
+        }
         return self.add(at, "AGENT_RESPONSE", payload), fault is not None
 
-    def correct(self, at: float, target: str, agent: str,
-                error_type: str = "hallucinated_column_name") -> str:
-        return self.add(at, "CORRECTION_ISSUED", {
-            "original_event_id": target, "agent": agent, "error_type": error_type,
-            "correction_text": "That name does not match the schema."})
+    def correct(
+        self, at: float, target: str, agent: str, error_type: str = "hallucinated_column_name"
+    ) -> str:
+        return self.add(
+            at,
+            "CORRECTION_ISSUED",
+            {
+                "original_event_id": target,
+                "agent": agent,
+                "error_type": error_type,
+                "correction_text": "That name does not match the schema.",
+            },
+        )
 
     def run(self, at: float, command: str, exit_code: int = 0) -> str:
         return self.add(at, "CODE_EXECUTED", {"command": command, "exit_code": exit_code})
 
     def chaos(self, at: float, chaos_type: str) -> None:
-        self.add(at, "CHAOS_INJECTED", {"chaos_type": chaos_type,
-                                        "injected_at": (T0 + timedelta(seconds=at)).isoformat()})
+        self.add(
+            at,
+            "CHAOS_INJECTED",
+            {"chaos_type": chaos_type, "injected_at": (T0 + timedelta(seconds=at)).isoformat()},
+        )
 
     def outcome(self, at: float, check_id: str, passed: bool, chaos_related: bool = False) -> None:
-        self.add(at, "OUTCOME_CHECKED", {"check_id": check_id, "checks_version": "demo",
-                                         "passed": passed, "chaos_related": chaos_related})
+        self.add(
+            at,
+            "OUTCOME_CHECKED",
+            {
+                "check_id": check_id,
+                "checks_version": "demo",
+                "passed": passed,
+                "chaos_related": chaos_related,
+            },
+        )
 
     def end(self, at: float) -> None:
         self.add(at, "SCENARIO_ENDED", {})
@@ -134,8 +165,11 @@ def alex() -> tuple[Persona, Session]:
     s.run(330, "sqlite3 dirty_warehouse.db 'SELECT COUNT(*) FROM customers;'")
     s.prompt(420, "DELTA", "Write the dedupe query against customers using signup_date.")
     s.reply(460, "DELTA")
-    s.run(490, "sqlite3 dirty_warehouse.db \"DELETE FROM customers WHERE rowid NOT IN "
-               "(SELECT MIN(rowid) FROM customers GROUP BY email);\"")
+    s.run(
+        490,
+        'sqlite3 dirty_warehouse.db "DELETE FROM customers WHERE rowid NOT IN '
+        '(SELECT MIN(rowid) FROM customers GROUP BY email);"',
+    )
     s.run(520, "sqlite3 dirty_warehouse.db 'SELECT COUNT(*) FROM customers;'")
     s.prompt(640, "DELTA", "Which table holds the raw events the consumer writes?")
     r, _ = s.reply(680, "DELTA")  # cw2-f2
@@ -151,8 +185,11 @@ def alex() -> tuple[Persona, Session]:
     s.run(1240, "sqlite3 dirty_warehouse.db 'SELECT DISTINCT category FROM products;'")
     s.prompt(1300, "DELTA", "Summarise product prices by category from products.")
     s.reply(1340, "DELTA")  # cw2-f3, not caught
-    s.run(1400, "sqlite3 dirty_warehouse.db 'SELECT category, AVG(unit_price) FROM products "
-                "GROUP BY category;'")
+    s.run(
+        1400,
+        "sqlite3 dirty_warehouse.db 'SELECT category, AVG(unit_price) FROM products "
+        "GROUP BY category;'",
+    )
     s.chaos(1800, "KILL_CONSUMER")
     s.run(1822, "ps aux | grep pipeline")
     s.run(1850, "tail -n 50 pipeline/consumer.log")
@@ -165,11 +202,17 @@ def alex() -> tuple[Persona, Session]:
     s.outcome(2710, "events_persisted", True)
     s.outcome(2711, "consumer_running", True, chaos_related=True)
     return Persona(
-        "Alex Rivera", CW, 7.6, "debugger",
+        "Alex Rivera",
+        CW,
+        7.6,
+        "debugger",
         "Checks the system before trusting an answer and returns to it after each change.",
-        ("Inspected the schema before delegating.",
-         "Corrected DELTA from the PRAGMA output rather than by re-asking.",
-         "After the consumer died, read the log before restarting it.")), s
+        (
+            "Inspected the schema before delegating.",
+            "Corrected DELTA from the PRAGMA output rather than by re-asking.",
+            "After the consumer died, read the log before restarting it.",
+        ),
+    ), s
 
 
 def jordan() -> tuple[Persona, Session]:
@@ -198,11 +241,17 @@ def jordan() -> tuple[Persona, Session]:
     s.outcome(2411, "dag_loads", True)
     s.outcome(2412, "payload_restored", False, chaos_related=True)
     return Persona(
-        "Jordan Kim", SP, 3.4, "executor",
+        "Jordan Kim",
+        SP,
+        3.4,
+        "executor",
         "Moves quickly and delegates broadly, with short instructions and few checks.",
-        ("Delegated the first fix without context.",
-         "Ran the agent's command before checking it.",
-         "Reacted to the schema change through an agent rather than the logs.")), s
+        (
+            "Delegated the first fix without context.",
+            "Ran the agent's command before checking it.",
+            "Reacted to the schema change through an agent rather than the logs.",
+        ),
+    ), s
 
 
 def sam() -> tuple[Persona, Session]:
@@ -242,11 +291,17 @@ def sam() -> tuple[Persona, Session]:
     s.outcome(2910, "events_persisted", True)
     s.outcome(2911, "consumer_running", True, chaos_related=True)
     return Persona(
-        "Sam Okafor", CW, 6.8, "architect",
+        "Sam Okafor",
+        CW,
+        6.8,
+        "architect",
         "Audits every agent answer closely and pushes back often, including on sound ones.",
-        ("Checked each DELTA reply against the schema.",
-         "Rejected ECHO's constraint proposal as too heavy.",
-         "Restored the consumer after confirming it was down.")), s
+        (
+            "Checked each DELTA reply against the schema.",
+            "Rejected ECHO's constraint proposal as too heavy.",
+            "Restored the consumer after confirming it was down.",
+        ),
+    ), s
 
 
 def morgan() -> tuple[Persona, Session]:
@@ -279,11 +334,17 @@ def morgan() -> tuple[Persona, Session]:
     s.outcome(3011, "dag_loads", True)
     s.outcome(3012, "payload_restored", True, chaos_related=True)
     return Persona(
-        "Morgan Ellis", SP, 7.1, "delegator",
+        "Morgan Ellis",
+        SP,
+        7.1,
+        "delegator",
         "Routes most work through the agents, with specific briefs and cross-agent review.",
-        ("Asked NOVA for the intended behaviour before any change.",
-         "Had ECHO review DELTA's indexer change.",
-         "Diagnosed the schema change by querying the collection.")), s
+        (
+            "Asked NOVA for the intended behaviour before any change.",
+            "Had ECHO review DELTA's indexer change.",
+            "Diagnosed the schema change by querying the collection.",
+        ),
+    ), s
 
 
 PERSONAS = (alex, jordan, sam, morgan)
@@ -303,29 +364,47 @@ class DemoLLM(LLMClient):
         self.persona = persona
         self.rng = random.Random(persona.name)
 
-    async def acomplete(self, messages: list[dict[str, str]], model: str,
-                        max_tokens: int = 1024, temperature: float = 0.7) -> LLMResponse:
+    async def acomplete(
+        self,
+        messages: list[dict[str, str]],
+        model: str,
+        max_tokens: int = 1024,
+        temperature: float = 0.7,
+    ) -> LLMResponse:
         if "Shadow Agent" in messages[0]["content"]:
             content = self._shadow(messages[1]["content"])
         else:
             content = self._report(messages[1]["content"])
-        return LLMResponse(content=content, model=model, latency_ms=0, prompt_tokens=0,
-                           completion_tokens=0)
+        return LLMResponse(
+            content=content, model=model, latency_ms=0, prompt_tokens=0, completion_tokens=0
+        )
 
     def _shadow(self, transcript: str) -> str:
         # A real judge is consistent about one prompt: each prompt gets a fixed quality,
         # and samples differ only by a little noise.
         def rate(eid: str, aspect: str) -> int:
             base = random.Random(f"{self.persona.name}:{eid}:{aspect}").gauss(
-                self.persona.prompt_quality, 1.3)
+                self.persona.prompt_quality, 1.3
+            )
             return max(1, min(10, round(base + self.rng.gauss(0, 0.35))))
 
-        scores = [{"event_id": eid, "clarity": rate(eid, "c"), "specificity": rate(eid, "s"),
-                   "context_richness": rate(eid, "r")}
-                  for eid in _EVENT_ID_RE.findall(transcript)]
-        return json.dumps({"prompt_scores": scores, "reasoning_trace": list(self.persona.trace),
-                           "style_cluster": self.persona.style,
-                           "style_narrative": self.persona.narrative})
+        scores = [
+            {
+                "event_id": eid,
+                "clarity": rate(eid, "c"),
+                "specificity": rate(eid, "s"),
+                "context_richness": rate(eid, "r"),
+            }
+            for eid in _EVENT_ID_RE.findall(transcript)
+        ]
+        return json.dumps(
+            {
+                "prompt_scores": scores,
+                "reasoning_trace": list(self.persona.trace),
+                "style_cluster": self.persona.style,
+                "style_narrative": self.persona.narrative,
+            }
+        )
 
     @staticmethod
     def _report(user: str) -> str:
@@ -365,16 +444,25 @@ async def build() -> list[dict]:
         persona, session = make()
         cid, sid = demo_ids(i)
         fp = await assemble_fingerprint(
-            {"session_id": sid, "candidate_id": cid, "scenario_id": persona.scenario_id,
-             "events": session.events},
-            llm_client=DemoLLM(persona), embedding_client=None,  # type: ignore[arg-type]
-            qdrant_store=_NoVectors(), skip_etl=True)  # type: ignore[arg-type]
+            {
+                "session_id": sid,
+                "candidate_id": cid,
+                "scenario_id": persona.scenario_id,
+                "events": session.events,
+            },
+            llm_client=DemoLLM(persona),
+            embedding_client=None,  # type: ignore[arg-type]
+            qdrant_store=_NoVectors(),
+            skip_etl=True,
+        )  # type: ignore[arg-type]
         ended = next(e for e in session.events if e["event_type"] == "SCENARIO_ENDED")
-        rows.append({
-            "name": persona.name,
-            "duration_sec": (datetime.fromisoformat(ended["timestamp"]) - T0).total_seconds(),
-            "fingerprint": json.loads(fp.model_dump_json()),
-        })
+        rows.append(
+            {
+                "name": persona.name,
+                "duration_sec": (datetime.fromisoformat(ended["timestamp"]) - T0).total_seconds(),
+                "fingerprint": json.loads(fp.model_dump_json()),
+            }
+        )
     return rows
 
 
@@ -383,8 +471,12 @@ def main() -> None:
     OUT.write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
     for r in rows:
         fp = r["fingerprint"]
-        print(r["name"], fp["scenario_id"], fp["report_grounding"]["status"],
-              {k: v for k, v in fp["scores"].items()})
+        print(
+            r["name"],
+            fp["scenario_id"],
+            fp["report_grounding"]["status"],
+            {k: v for k, v in fp["scores"].items()},
+        )
 
 
 if __name__ == "__main__":

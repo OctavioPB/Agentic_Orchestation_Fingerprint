@@ -132,9 +132,7 @@ class ChaosEngine:
     # Dispatcher
     # ------------------------------------------------------------------
 
-    async def _dispatch(
-        self, session_id: str, chaos_config: ChaosConfig, container_id: str
-    ) -> str:
+    async def _dispatch(self, session_id: str, chaos_config: ChaosConfig, container_id: str) -> str:
         t = chaos_config.type
         if t == "KILL_CONSUMER":
             return await self._kill_consumer(container_id, chaos_config.params)
@@ -150,9 +148,7 @@ class ChaosEngine:
     # Kafka emit (best-effort — failure logged, not raised)
     # ------------------------------------------------------------------
 
-    async def _emit_chaos_event(
-        self, session_id: str, chaos_config: ChaosConfig
-    ) -> datetime:
+    async def _emit_chaos_event(self, session_id: str, chaos_config: ChaosConfig) -> datetime:
         emitted_at = datetime.now(UTC)
         event = TelemetryEvent.chaos_injected(
             session_id=session_id,
@@ -186,9 +182,7 @@ class ChaosEngine:
             raise RuntimeError(f"pkill exited {rc}: {output.strip()}")
         return f"{signal} delivered to pipeline.py (pkill exit={rc})"
 
-    async def _corrupt_schema(
-        self, container_id: str, target: str, params: dict[str, Any]
-    ) -> str:
+    async def _corrupt_schema(self, container_id: str, target: str, params: dict[str, Any]) -> str:
         """Corrupt schema based on chaos_config.target.
 
         - target=qdrant-collection → patch qdrant_ingest.py to drop a payload field
@@ -198,9 +192,7 @@ class ChaosEngine:
             return await self._corrupt_qdrant_schema(container_id, params)
         return await self._corrupt_sqlite_schema(container_id, params)
 
-    async def _corrupt_qdrant_schema(
-        self, container_id: str, params: dict[str, Any]
-    ) -> str:
+    async def _corrupt_qdrant_schema(self, container_id: str, params: dict[str, Any]) -> str:
         drop_field = params.get("drop_field", "session_id")
         # Use a regex substitution to remove the field from the payload dict literal
         python_code = (
@@ -211,16 +203,12 @@ class ChaosEngine:
             "p.write_text(code); "
             f"print('dropped {drop_field} from qdrant_ingest.py')"
         )
-        rc, output = await self._docker_exec_fn(
-            container_id, ["python3", "-c", python_code]
-        )
+        rc, output = await self._docker_exec_fn(container_id, ["python3", "-c", python_code])
         if rc != 0:
             raise RuntimeError(f"qdrant schema corrupt exited {rc}: {output.strip()}")
         return output.strip()
 
-    async def _corrupt_sqlite_schema(
-        self, container_id: str, params: dict[str, Any]
-    ) -> str:
+    async def _corrupt_sqlite_schema(self, container_id: str, params: dict[str, Any]) -> str:
         table = params.get("table", "orders")
         column = params.get("column", "status")
         db_path = params.get("db_path", "/home/coder/project/dirty_warehouse.db")
@@ -231,9 +219,7 @@ class ChaosEngine:
             f"conn.commit(); conn.close(); "
             f"print('dropped column {column} from {table}')"
         )
-        rc, output = await self._docker_exec_fn(
-            container_id, ["python3", "-c", python_code]
-        )
+        rc, output = await self._docker_exec_fn(container_id, ["python3", "-c", python_code])
         if rc != 0:
             raise RuntimeError(f"sqlite schema corrupt exited {rc}: {output.strip()}")
         return output.strip()

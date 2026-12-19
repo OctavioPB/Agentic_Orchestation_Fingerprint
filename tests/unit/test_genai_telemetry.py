@@ -1,4 +1,5 @@
 """OpenTelemetry GenAI instrumentation of LLM calls (Sprint 21, ADR-017)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -67,8 +68,11 @@ class _FakeAnthropic:
 
     async def _create(self, **kw: Any) -> Any:
         self.kwargs = kw
-        return SimpleNamespace(model="claude-sonnet-4-6", content=[SimpleNamespace(text="ok")],
-                               usage=SimpleNamespace(input_tokens=50, output_tokens=7))
+        return SimpleNamespace(
+            model="claude-sonnet-4-6",
+            content=[SimpleNamespace(text="ok")],
+            usage=SimpleNamespace(input_tokens=50, output_tokens=7),
+        )
 
 
 def _openai(fail: Exception | None = None) -> OpenAILLMClient:
@@ -91,8 +95,9 @@ MESSAGES = [{"role": "system", "content": "persona"}, {"role": "user", "content"
 
 
 def test_openai_call_emits_a_genai_client_span(otel) -> None:  # type: ignore[no-untyped-def]
-    resp = asyncio.run(_openai().acomplete(MESSAGES, model="gpt-4o", max_tokens=256,
-                                           temperature=0.2))
+    resp = asyncio.run(
+        _openai().acomplete(MESSAGES, model="gpt-4o", max_tokens=256, temperature=0.2)
+    )
     assert resp.prompt_tokens == 120
     (span,) = otel.spans.get_finished_spans()
     assert span.name == "chat gpt-4o"
@@ -113,8 +118,9 @@ def test_openai_call_emits_a_genai_client_span(otel) -> None:  # type: ignore[no
 
 def test_anthropic_span_omits_temperature_because_it_is_never_sent(otel) -> None:  # type: ignore[no-untyped-def]
     client, fake = _anthropic()
-    asyncio.run(client.acomplete(MESSAGES, model="claude-sonnet-4-6", max_tokens=64,
-                                 temperature=0.9))
+    asyncio.run(
+        client.acomplete(MESSAGES, model="claude-sonnet-4-6", max_tokens=64, temperature=0.9)
+    )
     assert "temperature" not in fake.kwargs
     (span,) = otel.spans.get_finished_spans()
     assert span.attributes["gen_ai.provider.name"] == "anthropic"
@@ -138,8 +144,9 @@ def test_no_content_or_session_data_reaches_telemetry(otel) -> None:  # type: ig
             asyncio.run(_openai(fail).acomplete(MESSAGES, model="gpt-4o"))
         except RuntimeError:
             pass
-    dumped = [str(dict(s.attributes)) + str(s.events) + s.name
-              for s in otel.spans.get_finished_spans()]
+    dumped = [
+        str(dict(s.attributes)) + str(s.events) + s.name for s in otel.spans.get_finished_spans()
+    ]
     dumped += [str(p.attributes) for pts in _metric_points(otel.reader).values() for p in pts]
     assert dumped
     for text in dumped:
@@ -154,8 +161,9 @@ def test_duration_and_token_usage_metrics(otel) -> None:  # type: ignore[no-unty
     points = _metric_points(otel.reader)
     (dur,) = points["gen_ai.client.operation.duration"]
     assert dur.count == 1 and dur.attributes["gen_ai.provider.name"] == "openai"
-    by_type = {p.attributes["gen_ai.token.type"]: p.sum
-               for p in points["gen_ai.client.token.usage"]}
+    by_type = {
+        p.attributes["gen_ai.token.type"]: p.sum for p in points["gen_ai.client.token.usage"]
+    }
     assert by_type == {"input": 120, "output": 30}
 
 
@@ -176,8 +184,12 @@ def test_purpose_labels_calls_and_inner_override_false_keeps_outer(otel) -> None
 
     asyncio.run(run())
     got = {s.name: s.attributes["orchid.llm.purpose"] for s in otel.spans.get_finished_spans()}
-    assert got == {"chat m1": "judge_audit", "chat m2": "shadow_judge",
-                   "chat m3": "report_review", "chat m4": "unspecified"}
+    assert got == {
+        "chat m1": "judge_audit",
+        "chat m2": "shadow_judge",
+        "chat m3": "report_review",
+        "chat m4": "unspecified",
+    }
 
 
 def test_purpose_reaches_tasks_created_by_gather(otel) -> None:  # type: ignore[no-untyped-def]
@@ -198,8 +210,10 @@ def test_sub_agent_turn_is_an_invoke_agent_span_parenting_the_chat_span(otel) ->
     outer, inner = spans["invoke_agent DELTA"], spans["chat gpt-4o"]
     assert outer.kind is SpanKind.INTERNAL
     assert dict(outer.attributes) == {
-        "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": "DELTA",
-        "gen_ai.agent.version": "v1", "orchid.llm.purpose": "sub_agent",
+        "gen_ai.operation.name": "invoke_agent",
+        "gen_ai.agent.name": "DELTA",
+        "gen_ai.agent.version": "v1",
+        "orchid.llm.purpose": "sub_agent",
     }
     assert inner.parent is not None and inner.parent.span_id == outer.context.span_id
     assert inner.attributes["orchid.llm.purpose"] == "sub_agent"
@@ -222,16 +236,36 @@ def test_attribute_and_metric_names_match_the_installed_semconv() -> None:
     from opentelemetry.semconv._incubating.metrics import gen_ai_metrics as m
     from opentelemetry.semconv.attributes import error_attributes as e
 
-    assert (gt.OPERATION_NAME, gt.PROVIDER_NAME, gt.REQUEST_MODEL, gt.REQUEST_MAX_TOKENS,
-            gt.REQUEST_TEMPERATURE, gt.RESPONSE_MODEL, gt.USAGE_INPUT_TOKENS,
-            gt.USAGE_OUTPUT_TOKENS, gt.AGENT_NAME, gt.AGENT_VERSION, gt.TOKEN_TYPE) == (
-        g.GEN_AI_OPERATION_NAME, g.GEN_AI_PROVIDER_NAME, g.GEN_AI_REQUEST_MODEL,
-        g.GEN_AI_REQUEST_MAX_TOKENS, g.GEN_AI_REQUEST_TEMPERATURE, g.GEN_AI_RESPONSE_MODEL,
-        g.GEN_AI_USAGE_INPUT_TOKENS, g.GEN_AI_USAGE_OUTPUT_TOKENS, g.GEN_AI_AGENT_NAME,
-        g.GEN_AI_AGENT_VERSION, g.GEN_AI_TOKEN_TYPE)
+    assert (
+        gt.OPERATION_NAME,
+        gt.PROVIDER_NAME,
+        gt.REQUEST_MODEL,
+        gt.REQUEST_MAX_TOKENS,
+        gt.REQUEST_TEMPERATURE,
+        gt.RESPONSE_MODEL,
+        gt.USAGE_INPUT_TOKENS,
+        gt.USAGE_OUTPUT_TOKENS,
+        gt.AGENT_NAME,
+        gt.AGENT_VERSION,
+        gt.TOKEN_TYPE,
+    ) == (
+        g.GEN_AI_OPERATION_NAME,
+        g.GEN_AI_PROVIDER_NAME,
+        g.GEN_AI_REQUEST_MODEL,
+        g.GEN_AI_REQUEST_MAX_TOKENS,
+        g.GEN_AI_REQUEST_TEMPERATURE,
+        g.GEN_AI_RESPONSE_MODEL,
+        g.GEN_AI_USAGE_INPUT_TOKENS,
+        g.GEN_AI_USAGE_OUTPUT_TOKENS,
+        g.GEN_AI_AGENT_NAME,
+        g.GEN_AI_AGENT_VERSION,
+        g.GEN_AI_TOKEN_TYPE,
+    )
     assert gt.ERROR_TYPE == e.ERROR_TYPE
     assert (gt.METRIC_DURATION, gt.METRIC_TOKEN_USAGE) == (
-        m.GEN_AI_CLIENT_OPERATION_DURATION, m.GEN_AI_CLIENT_TOKEN_USAGE)
+        m.GEN_AI_CLIENT_OPERATION_DURATION,
+        m.GEN_AI_CLIENT_TOKEN_USAGE,
+    )
     assert g.GenAiProviderNameValues.OPENAI.value == "openai"
     assert g.GenAiProviderNameValues.ANTHROPIC.value == "anthropic"
     assert g.GenAiOperationNameValues.INVOKE_AGENT.value == "invoke_agent"
@@ -256,7 +290,8 @@ def test_configure_can_be_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_embedding_batch_emits_an_embeddings_span_without_text(
-    otel, monkeypatch: pytest.MonkeyPatch  # type: ignore[no-untyped-def]
+    otel,
+    monkeypatch: pytest.MonkeyPatch,  # type: ignore[no-untyped-def]
 ) -> None:
     import openai
 
@@ -264,11 +299,14 @@ def test_embedding_batch_emits_an_embeddings_span_without_text(
 
     class _Emb:
         async def create(self, **kw: Any) -> Any:
-            return SimpleNamespace(data=[SimpleNamespace(embedding=[0.1, 0.2])] * 2,
-                                   usage=SimpleNamespace(total_tokens=17))
+            return SimpleNamespace(
+                data=[SimpleNamespace(embedding=[0.1, 0.2])] * 2,
+                usage=SimpleNamespace(total_tokens=17),
+            )
 
-    monkeypatch.setattr(openai, "AsyncOpenAI", lambda api_key=None: SimpleNamespace(
-        embeddings=_Emb()))
+    monkeypatch.setattr(
+        openai, "AsyncOpenAI", lambda api_key=None: SimpleNamespace(embeddings=_Emb())
+    )
     batch = asyncio.run(OpenAIEmbeddingClient("k").embed_batch([SECRET, "b"]))
     assert batch.token_count == 17
     (span,) = otel.spans.get_finished_spans()

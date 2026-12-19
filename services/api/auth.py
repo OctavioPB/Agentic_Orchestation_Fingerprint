@@ -1,4 +1,5 @@
 """JWT authentication and API key management for the orchid multi-tenant API."""
+
 from __future__ import annotations
 
 import hashlib
@@ -159,9 +160,7 @@ async def get_tenant_or_service(
         if expected and hmac.compare_digest(x_service_key.encode(), expected.encode()):
             return None
         logger.warning("service_key_rejected")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid service key"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid service key")
     if authorization is None or x_tenant_id is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -46,8 +46,12 @@ async def run_calibration(
 
     report = build_report(sessions, tenant_id=tenant_id, variant_radicals=load_variant_radicals())
     await save_calibration(db, report)
-    logger.info("psychometric_calibration", tenant_id=tenant_id,
-                n=report.mfrm.n_persons, status=report.mfrm.status)
+    logger.info(
+        "psychometric_calibration",
+        tenant_id=tenant_id,
+        n=report.mfrm.n_persons,
+        status=report.mfrm.status,
+    )
     return report
 
 

@@ -3,6 +3,7 @@
 No LLM calls, no network I/O. The WebSocket test uses an in-process fake LLM client and
 a fake producer to prove that labels reach telemetry and never reach the candidate.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -219,9 +220,7 @@ class TestFaultInjector:
         assert out == "`signup_date`"
 
     def test_respects_min_agent_turn(self) -> None:
-        inj = FaultInjector(
-            script=_script(_fault("f1", "signup_date", "signup_at", min_turn=3))
-        )
+        inj = FaultInjector(script=_script(_fault("f1", "signup_date", "signup_at", min_turn=3)))
         assert inj.apply(AgentName.DELTA, 2, "`signup_date`")[1] is None
         assert inj.apply(AgentName.DELTA, 3, "`signup_date`")[1] is not None
 

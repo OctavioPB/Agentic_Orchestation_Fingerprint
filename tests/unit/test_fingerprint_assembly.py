@@ -1,4 +1,5 @@
 """End-to-end assemble_fingerprint with in-memory fakes (no LLM, Qdrant or network)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -231,8 +232,13 @@ class _CitingLLM(_FakeLLM):
         for item in summary["evidence"][:4]:
             lines.append(f"{item['text']} [{item['id']}].")
         lines.append("They would be a strong hire [E1].")
-        return LLMResponse(content="\n".join(lines), model=model, latency_ms=1,
-                           prompt_tokens=1, completion_tokens=1)
+        return LLMResponse(
+            content="\n".join(lines),
+            model=model,
+            latency_ms=1,
+            prompt_tokens=1,
+            completion_tokens=1,
+        )
 
 
 class TestGroundedReport:
@@ -251,9 +257,15 @@ class TestGroundedReport:
 
     def test_cited_report_is_kept_minus_the_hiring_line(self) -> None:
         llm = _CitingLLM()
-        fp = asyncio.run(assemble_fingerprint(
-            _v2_session(), llm_client=llm, embedding_client=None,  # type: ignore[arg-type]
-            qdrant_store=_NoVectorsQdrant(), skip_etl=True))  # type: ignore[arg-type]
+        fp = asyncio.run(
+            assemble_fingerprint(
+                _v2_session(),
+                llm_client=llm,
+                embedding_client=None,  # type: ignore[arg-type]
+                qdrant_store=_NoVectorsQdrant(),
+                skip_etl=True,
+            )
+        )  # type: ignore[arg-type]
         g = fp.report_grounding
         assert g is not None and g.status == "grounded"
         assert [r.rule for r in g.removed] == ["hiring_recommendation"]

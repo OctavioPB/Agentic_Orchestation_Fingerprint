@@ -146,7 +146,12 @@ async def upsert_self_id(
             "  sex = EXCLUDED.sex, race_ethnicity = EXCLUDED.race_ethnicity,"
             "  collected_at = EXCLUDED.collected_at"
         ),
-        {"tid": tenant_id, "cid": candidate_id, "sex": sex, "race": race_ethnicity,
-         "now": datetime.now(UTC)},
+        {
+            "tid": tenant_id,
+            "cid": candidate_id,
+            "sex": sex,
+            "race": race_ethnicity,
+            "now": datetime.now(UTC),
+        },
     )
     await db.commit()

@@ -1,4 +1,5 @@
 """POST /candidates — register a candidate for assessment."""
+
 from __future__ import annotations
 
 import uuid
@@ -66,10 +67,7 @@ async def delete_candidate(
     Airflow DAG (orchid_data_retention) for the streaming layer.
     """
     row = await db.execute(
-        text(
-            "SELECT candidate_id FROM candidates"
-            " WHERE candidate_id = :cid AND tenant_id = :tid"
-        ),
+        text("SELECT candidate_id FROM candidates WHERE candidate_id = :cid AND tenant_id = :tid"),
         {"cid": candidate_id, "tid": tenant_id},
     )
     if not row.fetchone():

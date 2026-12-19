@@ -138,10 +138,10 @@ def _checks() -> OutcomeChecks:
     return OutcomeChecks(
         version="t-1",
         checks=[
-            OutcomeCheck(check_id="rows", description="", command=["count"],
-                         expect_stdout_int_min=1),
-            OutcomeCheck(check_id="alive", description="", command=["pgrep"],
-                         chaos_related=True),
+            OutcomeCheck(
+                check_id="rows", description="", command=["count"], expect_stdout_int_min=1
+            ),
+            OutcomeCheck(check_id="alive", description="", command=["pgrep"], chaos_related=True),
             OutcomeCheck(check_id="slow", description="", command=["sleep"], timeout_sec=1),
             OutcomeCheck(check_id="boom", description="", command=["boom"]),
         ],
@@ -236,8 +236,14 @@ def test_add_run_creates_and_appends(tmp_path: Path) -> None:
     root = _scenario_root(tmp_path)
     baselines = tmp_path / "baselines"
     for i in range(3):
-        dist = add_run("scenario_x_v9", _ai_run(1000 + i), run_id=f"r{i}", model_id="m",
-                       baselines_dir=baselines, scenarios_root=root)
+        dist = add_run(
+            "scenario_x_v9",
+            _ai_run(1000 + i),
+            run_id=f"r{i}",
+            model_id="m",
+            baselines_dir=baselines,
+            scenarios_root=root,
+        )
     assert len(dist.runs) == 3
     loaded = load_distribution("scenario_x_v9", baselines)
     assert loaded is not None and loaded.checks_version == "test-outcome-1"
@@ -260,8 +266,13 @@ def test_add_run_refuses_duplicates_and_version_mismatch(tmp_path: Path) -> None
 
 def test_add_run_refuses_scenarios_without_checks(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no outcome checks"):
-        add_run("scenario_corrupted_warehouse_v1", _ai_run(100), run_id="r", model_id="m",
-                baselines_dir=tmp_path)
+        add_run(
+            "scenario_corrupted_warehouse_v1",
+            _ai_run(100),
+            run_id="r",
+            model_id="m",
+            baselines_dir=tmp_path,
+        )
 
 
 def test_no_v2_baseline_distribution_is_shipped_yet() -> None:

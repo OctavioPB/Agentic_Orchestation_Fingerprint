@@ -45,8 +45,15 @@ def mfrm_cohort(
                 else:
                     rater = "rules|3.0.0"
                 eta = theta - TRUE_DELTA[scen] - TRUE_BETA[item] - TRUE_RHO.get(rater, 0.0)
-                obs.append(Observation(person=person, scenario=scen, item=item, rater=rater,
-                                       category=_draw(eta, rng)))
+                obs.append(
+                    Observation(
+                        person=person,
+                        scenario=scen,
+                        item=item,
+                        rater=rater,
+                        category=_draw(eta, rng),
+                    )
+                )
     return obs, truth
 
 

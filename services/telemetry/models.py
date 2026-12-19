@@ -1,4 +1,5 @@
 """Pydantic v2 models for all orchid telemetry events."""
+
 from __future__ import annotations
 
 import uuid
@@ -168,9 +169,7 @@ class TelemetryEvent(BaseModel):
         return cls.make(session_id, EventType.AGENT_RESPONSE, payload)
 
     @classmethod
-    def correction_issued(
-        cls, session_id: str, payload: CorrectionIssuedPayload
-    ) -> TelemetryEvent:
+    def correction_issued(cls, session_id: str, payload: CorrectionIssuedPayload) -> TelemetryEvent:
         return cls.make(session_id, EventType.CORRECTION_ISSUED, payload)
 
     @classmethod
@@ -186,15 +185,11 @@ class TelemetryEvent(BaseModel):
         return cls.make(session_id, EventType.CHAOS_INJECTED, payload)
 
     @classmethod
-    def scenario_started(
-        cls, session_id: str, payload: ScenarioStartedPayload
-    ) -> TelemetryEvent:
+    def scenario_started(cls, session_id: str, payload: ScenarioStartedPayload) -> TelemetryEvent:
         return cls.make(session_id, EventType.SCENARIO_STARTED, payload)
 
     @classmethod
-    def outcome_checked(
-        cls, session_id: str, payload: OutcomeCheckedPayload
-    ) -> TelemetryEvent:
+    def outcome_checked(cls, session_id: str, payload: OutcomeCheckedPayload) -> TelemetryEvent:
         return cls.make(session_id, EventType.OUTCOME_CHECKED, payload)
 
     @classmethod

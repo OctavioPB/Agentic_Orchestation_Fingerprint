@@ -55,8 +55,13 @@ class _ScriptedLLM(LLMClient):
         if self._fail_at is not None and len(self.calls) == self._fail_at:
             raise RuntimeError("API down")
         content = self._replies.pop(0) if self._replies else _finish()
-        return LLMResponse(content=content, model="gpt-4o-2024-08-06", latency_ms=5,
-                           prompt_tokens=100, completion_tokens=20)
+        return LLMResponse(
+            content=content,
+            model="gpt-4o-2024-08-06",
+            latency_ms=5,
+            prompt_tokens=100,
+            completion_tokens=20,
+        )
 
 
 class _Sandbox:
@@ -149,13 +154,15 @@ def test_config_defaults_to_the_sub_agents() -> None:
 
 def test_full_run_produces_a_comparable_session() -> None:
     sandbox = _Sandbox()
-    llm = _ScriptedLLM([
-        _run("cat pipeline.py"),
-        _run("python3 check.py"),
-        _run("sed -i 's/latest/earliest/' pipeline.py"),
-        _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
-        _finish("pipeline fixed"),
-    ])
+    llm = _ScriptedLLM(
+        [
+            _run("cat pipeline.py"),
+            _run("python3 check.py"),
+            _run("sed -i 's/latest/earliest/' pipeline.py"),
+            _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
+            _finish("pipeline fixed"),
+        ]
+    )
     result = _go(llm, sandbox, _scenario(trigger_at_sec=0))
 
     assert result.end_reason == "finished" and result.recordable
@@ -176,7 +183,10 @@ def test_full_run_produces_a_comparable_session() -> None:
     assert [e["payload"]["exit_code"] for e in code] == [0, 1, 0, 0]
     assert all(e["payload"]["stdout"] == "" for e in code)
     assert [a.symbol for a in action_sequence(result.events)] == [
-        "inspect", "run_fail", "mutate", "run_ok",
+        "inspect",
+        "run_fail",
+        "mutate",
+        "run_ok",
     ]
     # The model saw the brief and each command's result.
     first = llm.calls[0]
@@ -204,13 +214,15 @@ def test_killed_command_and_long_output_are_reported() -> None:
 
 def test_finishing_before_the_fault_triggers_one_check_in_after_it() -> None:
     sandbox = _Sandbox()
-    llm = _ScriptedLLM([
-        _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
-        _finish("first pass"),
-        _run("pgrep -f pipeline.py"),
-        _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
-        _finish("restarted after crash"),
-    ])
+    llm = _ScriptedLLM(
+        [
+            _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
+            _finish("first pass"),
+            _run("pgrep -f pipeline.py"),
+            _run("nohup python3 pipeline.py > pipeline.log 2>&1 &"),
+            _finish("restarted after crash"),
+        ]
+    )
     result = _go(llm, sandbox, _scenario(trigger_at_sec=1))
     assert result.checked_in
     assert result.end_reason == "finished" and result.summary == "restarted after crash"
@@ -235,8 +247,9 @@ def test_timeout_ends_the_run_and_cancels_pending_chaos() -> None:
 
     sandbox = _Sandbox()
     config = AiSoloConfig.for_scenario(_scenario(trigger_at_sec=3000), max_duration_sec=2000)
-    runner = AiSoloRunner(_ScriptedLLM([_run("ls")] * 50), docker_exec=sandbox,
-                          clock=clock, system_prompt="S")
+    runner = AiSoloRunner(
+        _ScriptedLLM([_run("ls")] * 50), docker_exec=sandbox, clock=clock, system_prompt="S"
+    )
     result = asyncio.run(runner.run(_scenario(trigger_at_sec=3000), "box", config))
     assert result.end_reason == "timeout"
     ended = next(e for e in result.events if e["event_type"] == "SCENARIO_ENDED")
@@ -303,13 +316,18 @@ def test_recorded_runs_make_efficiency_scoreable(tmp_path: Path) -> None:
     candidate = [
         {"event_type": "SCENARIO_STARTED", "timestamp": t0.isoformat(), "payload": {}},
         *[
-            {"event_type": "OUTCOME_CHECKED",
-             "timestamp": (t0 + timedelta(seconds=600)).isoformat(),
-             "payload": {"check_id": c, "checks_version": "cw2-outcome-1", "passed": True}}
+            {
+                "event_type": "OUTCOME_CHECKED",
+                "timestamp": (t0 + timedelta(seconds=600)).isoformat(),
+                "payload": {"check_id": c, "checks_version": "cw2-outcome-1", "passed": True},
+            }
             for c in ("events_persisted", "consumer_running")
         ],
-        {"event_type": "SCENARIO_ENDED", "timestamp": (t0 + timedelta(seconds=600)).isoformat(),
-         "payload": {}},
+        {
+            "event_type": "SCENARIO_ENDED",
+            "timestamp": (t0 + timedelta(seconds=600)).isoformat(),
+            "payload": {},
+        },
     ]
     r = efficiency_ratio(candidate, _SID, baselines, seed="c")
     assert r.status == "scored" and r.method == "superiority_over_ai_solo"
@@ -378,8 +396,9 @@ def test_launcher_removes_a_container_that_never_gets_ready() -> None:
     async def exec_(cid: str, cmd: list[str]) -> tuple[int, str]:
         return 1, ""
 
-    launcher = SandboxLauncher(docker_cli=cli, docker_exec=exec_, poll_sec=0.01,
-                               ready_timeout_sec=0.03)
+    launcher = SandboxLauncher(
+        docker_cli=cli, docker_exec=exec_, poll_sec=0.01, ready_timeout_sec=0.03
+    )
     with pytest.raises(TimeoutError):
         asyncio.run(launcher.start(_scenario(), "run-x"))
     assert cli_calls[-1] == ["rm", "-f", "abc"]

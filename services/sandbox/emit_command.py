@@ -8,6 +8,7 @@ problems can never break the candidate's terminal.
 
 Usage: emit_command.py <exit_code> <command...>
 """
+
 from __future__ import annotations
 
 import json

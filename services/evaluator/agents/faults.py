@@ -16,6 +16,7 @@ reads as a code hallucination and never garbles the explanation.
 This module is pure Python with zero I/O (like ``SessionManager``) except for the explicit
 ``load_scenario_runtime`` helper, so it is unit-testable without mocks.
 """
+
 from __future__ import annotations
 
 import json
@@ -212,7 +213,5 @@ def load_scenario_runtime(
         scenario_id=scenario_id,
         persona_version=raw.get("agent_persona_version", _DEFAULT_PERSONA_VERSION),
         sub_agent_temperature=raw.get("sub_agent_temperature", _DEFAULT_TEMPERATURE),
-        fault_script=(
-            FaultScript.model_validate(fault_script_raw) if fault_script_raw else None
-        ),
+        fault_script=(FaultScript.model_validate(fault_script_raw) if fault_script_raw else None),
     )

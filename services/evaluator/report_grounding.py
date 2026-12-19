@@ -260,8 +260,11 @@ async def _review(
     if not kept:
         return "applied"
     payload = [
-        {"claim": n, "text": _plain(c.text).strip(),
-         "evidence": [catalogue[i].label for i in c.cited]}
+        {
+            "claim": n,
+            "text": _plain(c.text).strip(),
+            "evidence": [catalogue[i].label for i in c.cited],
+        }
         for n, c in enumerate(kept)
     ]
     with llm_purpose("report_review"):
@@ -273,11 +276,15 @@ async def _review(
             model=REVIEWER_MODEL,
             max_tokens=512,
         )
-    logger.info("report_review_complete", model_version=response.model,
-                latency_ms=response.latency_ms, token_count=response.total_tokens)
+    logger.info(
+        "report_review_complete",
+        model_version=response.model,
+        latency_ms=response.latency_ms,
+        token_count=response.total_tokens,
+    )
     try:
         raw = response.content.strip()
-        raw = raw[raw.index("{"): raw.rindex("}") + 1]
+        raw = raw[raw.index("{") : raw.rindex("}") + 1]
         flagged = {int(n) for n in json.loads(raw).get("unsupported", [])}
     except (ValueError, TypeError, AttributeError):
         logger.warning("report_review_unparseable")
@@ -316,7 +323,7 @@ def _render(lines: list[_Line]) -> str:
     cleaned: list[str] = []
     for i, line in enumerate(out):
         if _HEADING_RE.match(line):
-            nxt = next((x for x in out[i + 1:] if x.strip()), None)
+            nxt = next((x for x in out[i + 1 :] if x.strip()), None)
             if nxt is None or _HEADING_RE.match(nxt):
                 continue
         if not line.strip() and (not cleaned or not cleaned[-1].strip()):

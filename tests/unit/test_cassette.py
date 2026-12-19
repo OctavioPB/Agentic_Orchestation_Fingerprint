@@ -1,4 +1,5 @@
 """Record/replay of LLM calls (Sprint 15, ADR-010): cassettes, audit replay, re-scoring."""
+
 from __future__ import annotations
 
 import asyncio
@@ -35,8 +36,11 @@ class _Counter(LLMClient):
     async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):  # type: ignore[no-untyped-def]
         self.n += 1
         return LLMResponse(
-            content=f"{self.text} {self.n}", model=model, latency_ms=5,
-            prompt_tokens=3, completion_tokens=2,
+            content=f"{self.text} {self.n}",
+            model=model,
+            latency_ms=5,
+            prompt_tokens=3,
+            completion_tokens=2,
         )
 
 
@@ -53,9 +57,18 @@ def _record(store: FileCassetteStore, calls: int, session: str = "s1", channel: 
 def test_request_key_covers_every_request_field() -> None:
     base = request_key(_MSG, "m", 100, 0.2)
     assert base == request_key([dict(m) for m in _MSG], "m", 100, 0.2)
-    assert len({base, request_key(_MSG, "m2", 100, 0.2), request_key(_MSG, "m", 101, 0.2),
+    assert (
+        len(
+            {
+                base,
+                request_key(_MSG, "m2", 100, 0.2),
+                request_key(_MSG, "m", 101, 0.2),
                 request_key(_MSG, "m", 100, 0.3),
-                request_key(_MSG[:1], "m", 100, 0.2)}) == 5
+                request_key(_MSG[:1], "m", 100, 0.2),
+            }
+        )
+        == 5
+    )
 
 
 def test_recording_is_transparent_and_replay_serves_identical_requests_in_order(
@@ -133,12 +146,17 @@ def test_audit_replay_reproduces_exactly_what_the_candidate_saw(tmp_path: Path) 
             self.n += 1
             return LLMResponse(
                 content=f"Step {self.n}: query `signup_date` from `raw_events` (`unit_Price`).",
-                model=model, latency_ms=1, prompt_tokens=1, completion_tokens=1,
+                model=model,
+                latency_ms=1,
+                prompt_tokens=1,
+                completion_tokens=1,
             )
 
     def _agent(client: LLMClient) -> SubAgent:
         return SubAgent(
-            name=AgentName.DELTA, client=client, persona_version=runtime.persona_version,
+            name=AgentName.DELTA,
+            client=client,
+            persona_version=runtime.persona_version,
             temperature=runtime.sub_agent_temperature,
             fault_injector=FaultInjector(script=runtime.fault_script),
         )
@@ -167,14 +185,17 @@ def test_rescoring_from_the_scoring_cassette_matches_without_new_calls(tmp_path:
 
     from .test_fingerprint_assembly import _NoVectorsQdrant
 
-    recorded = asyncio.run(assemble_fingerprint(
-        session, llm_client=rec, embedding_client=None,  # type: ignore[arg-type]
-        qdrant_store=_NoVectorsQdrant(), skip_etl=True,  # type: ignore[arg-type]
-    ))
-    n_live_calls = len(fake.calls)
-    result = asyncio.run(
-        rescore_session(session, store.load(session["session_id"]), old=recorded)
+    recorded = asyncio.run(
+        assemble_fingerprint(
+            session,
+            llm_client=rec,
+            embedding_client=None,  # type: ignore[arg-type]
+            qdrant_store=_NoVectorsQdrant(),
+            skip_etl=True,  # type: ignore[arg-type]
+        )
     )
+    n_live_calls = len(fake.calls)
+    result = asyncio.run(rescore_session(session, store.load(session["session_id"]), old=recorded))
     assert len(fake.calls) == n_live_calls  # no model was called
     assert result.replay_misses == 0 and result.unused_recordings == 0
     assert result.replay_hits == n_live_calls
@@ -207,12 +228,16 @@ def _recorded_scoring_cassette(tmp_path: Path):  # type: ignore[no-untyped-def]
 
     session = _v2_session()
     store = FileCassetteStore(tmp_path)
-    rec = RecordingLLMClient(_FakeLLM(), store, session_id=session["session_id"],
-                             channel="scoring")
-    recorded = asyncio.run(assemble_fingerprint(
-        session, llm_client=rec, embedding_client=None,  # type: ignore[arg-type]
-        qdrant_store=_NoVectorsQdrant(), skip_etl=True,  # type: ignore[arg-type]
-    ))
+    rec = RecordingLLMClient(_FakeLLM(), store, session_id=session["session_id"], channel="scoring")
+    recorded = asyncio.run(
+        assemble_fingerprint(
+            session,
+            llm_client=rec,
+            embedding_client=None,  # type: ignore[arg-type]
+            qdrant_store=_NoVectorsQdrant(),
+            skip_etl=True,  # type: ignore[arg-type]
+        )
+    )
     return session, store.load(session["session_id"]), recorded
 
 

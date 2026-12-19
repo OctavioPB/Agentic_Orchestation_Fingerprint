@@ -47,7 +47,9 @@ class TestBenchmarkProfile:
 
     def test_description_defaults_to_empty(self) -> None:
         p = BenchmarkProfile(
-            profile_id="x", style_cluster="architect", centroid=[1.0]  # type: ignore[arg-type]
+            profile_id="x",
+            style_cluster="architect",
+            centroid=[1.0],  # type: ignore[arg-type]
         )
         assert p.description == ""
 
@@ -134,9 +136,7 @@ class TestKNNClassification:
 class TestFromDirectory:
     def _write_profile(self, dir_path: Path, profile_id: str, cluster: str) -> None:
         p = _profile(profile_id, cluster)
-        (dir_path / f"{profile_id}.json").write_text(
-            p.model_dump_json(), encoding="utf-8"
-        )
+        (dir_path / f"{profile_id}.json").write_text(p.model_dump_json(), encoding="utf-8")
 
     def test_loads_all_json_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -167,10 +167,7 @@ class TestFromDirectory:
     def test_loads_real_benchmark_profiles(self) -> None:
         """Verify the 10 profiles in data/benchmarks/ parse correctly."""
         profiles_dir = (
-            Path(__file__).parent.parent.parent
-            / "data"
-            / "benchmarks"
-            / "senior_engineer_profiles"
+            Path(__file__).parent.parent.parent / "data" / "benchmarks" / "senior_engineer_profiles"
         )
         if not profiles_dir.exists():
             pytest.skip("Benchmark profiles directory not found")
@@ -180,10 +177,7 @@ class TestFromDirectory:
 
     def test_real_profiles_cover_all_four_clusters(self) -> None:
         profiles_dir = (
-            Path(__file__).parent.parent.parent
-            / "data"
-            / "benchmarks"
-            / "senior_engineer_profiles"
+            Path(__file__).parent.parent.parent / "data" / "benchmarks" / "senior_engineer_profiles"
         )
         if not profiles_dir.exists():
             pytest.skip("Benchmark profiles directory not found")

@@ -1,4 +1,5 @@
 """Unit tests for services/api/admin.py."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
@@ -271,12 +272,14 @@ class TestDeleteTenantPurgesCassettes:
 
         class _Echo(LLMClient):
             async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):
-                return LLMResponse(content="x", model=model, latency_ms=1,
-                                   prompt_tokens=1, completion_tokens=1)
+                return LLMResponse(
+                    content="x", model=model, latency_ms=1, prompt_tokens=1, completion_tokens=1
+                )
 
         for sid in ("sess-t1", "sess-t2"):
-            rec = cassette.RecordingLLMClient(_Echo(), cassette.FileCassetteStore(),
-                                              session_id=sid, channel="DELTA")
+            rec = cassette.RecordingLLMClient(
+                _Echo(), cassette.FileCassetteStore(), session_id=sid, channel="DELTA"
+            )
             asyncio.run(rec.acomplete([{"role": "user", "content": "prompt"}], model="m"))
         assert (tmp_path / "sess-t1").exists()
 
@@ -287,7 +290,8 @@ class TestDeleteTenantPurgesCassettes:
                 res = MagicMock()
                 res.fetchall.return_value = (
                     [("sess-t1",), ("sess-t2",)]
-                    if str(stmt).startswith("SELECT session_id FROM sessions") else []
+                    if str(stmt).startswith("SELECT session_id FROM sessions")
+                    else []
                 )
                 return res
 
@@ -298,8 +302,7 @@ class TestDeleteTenantPurgesCassettes:
         app = FastAPI()
         app.include_router(router)
         app.dependency_overrides[get_db] = _db
-        resp = TestClient(app).delete("/admin/tenants/t-abc",
-                                      headers={"X-Admin-Key": _ADMIN_KEY})
+        resp = TestClient(app).delete("/admin/tenants/t-abc", headers={"X-Admin-Key": _ADMIN_KEY})
         assert resp.status_code == 204
         assert not (tmp_path / "sess-t1").exists()
         assert not (tmp_path / "sess-t2").exists()

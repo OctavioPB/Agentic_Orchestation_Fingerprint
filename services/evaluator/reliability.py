@@ -58,9 +58,9 @@ def krippendorff_alpha(
     delta = _delta_fn(level, values, marginals)
 
     observed = sum(o * delta(c, k) for (c, k), o in coincidence.items())
-    expected = sum(
-        marginals[c] * marginals[k] * delta(c, k) for c in values for k in values
-    ) / (n - 1)
+    expected = sum(marginals[c] * marginals[k] * delta(c, k) for c in values for k in values) / (
+        n - 1
+    )
     if expected == 0:
         return None
     return 1.0 - observed / expected

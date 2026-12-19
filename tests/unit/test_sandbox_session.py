@@ -58,14 +58,22 @@ class _Engine:
 
     async def provision(self, scenario_id, candidate_id, tenant_id):  # type: ignore[no-untyped-def]
         _Engine.order.append("provision")
-        return SimpleNamespace(session_id="sess_1", scenario_id=scenario_id, state="ACTIVE",
-                               started_at=datetime(2026, 1, 1, tzinfo=UTC))
+        return SimpleNamespace(
+            session_id="sess_1",
+            scenario_id=scenario_id,
+            state="ACTIVE",
+            started_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
 
     async def teardown(self, session_id, archive_dir=None):  # type: ignore[no-untyped-def]
         _Engine.order.append("teardown")
-        return SimpleNamespace(session_id=session_id, state="COMPLETED",
-                               ended_at=datetime(2026, 1, 1, 1, tzinfo=UTC), duration_sec=3600.0,
-                               archived_log_path=None)
+        return SimpleNamespace(
+            session_id=session_id,
+            state="COMPLETED",
+            ended_at=datetime(2026, 1, 1, 1, tzinfo=UTC),
+            duration_sec=3600.0,
+            archived_log_path=None,
+        )
 
 
 @pytest.fixture
@@ -89,7 +97,8 @@ def engine(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
 
 def test_provision_binds_the_session_to_the_sandbox(engine) -> None:  # type: ignore[no-untyped-def]
     out = airflow_tasks.provision_session(
-        {"scenario_id": "s", "candidate_id": "c", "container_id": "box1"})
+        {"scenario_id": "s", "candidate_id": "c", "container_id": "box1"}
+    )
     assert engine.order == ["provision", "bind:box1:sess_1"]
     assert out["command_telemetry"] == "bound"
     engine.order = []

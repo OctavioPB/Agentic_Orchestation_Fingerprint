@@ -1,4 +1,5 @@
 """Fairness and drift statistics (Sprint 15, ADR-010)."""
+
 from __future__ import annotations
 
 import math
@@ -27,8 +28,14 @@ from services.evaluator.fairness import (
 _NOW = datetime(2026, 12, 1, tzinfo=UTC)
 
 
-def _rec(i: int, score: float | None, sex: str | None = None, race: str | None = None,
-         faults: dict[str, bool] | None = None, days_ago: float = 60) -> AuditRecord:
+def _rec(
+    i: int,
+    score: float | None,
+    sex: str | None = None,
+    race: str | None = None,
+    faults: dict[str, bool] | None = None,
+    days_ago: float = 60,
+) -> AuditRecord:
     return AuditRecord(
         candidate_id=f"c{i:04d}",
         scores={"trust_calibration": score},
@@ -111,17 +118,25 @@ def test_small_categories_are_listed_but_excluded() -> None:
 
 
 def test_small_groups_are_marked_unstable() -> None:
-    rows = {r.category: r for r in impact_table(
-        _two_groups(10, 3, 10, 6), "trust_calibration", "sex").rows}
+    rows = {
+        r.category: r
+        for r in impact_table(_two_groups(10, 3, 10, 6), "trust_calibration", "sex").rows
+    }
     assert rows["female"].below_four_fifths and rows["female"].unstable
-    big = {r.category: r for r in impact_table(
-        _two_groups(400, 120, 400, 240), "trust_calibration", "sex").rows}
+    big = {
+        r.category: r
+        for r in impact_table(_two_groups(400, 120, 400, 240), "trust_calibration", "sex").rows
+    }
     assert big["female"].below_four_fifths and not big["female"].unstable
 
 
 def test_intersectional_categories_need_both_answers() -> None:
-    recs = [_rec(0, 0.9, "female", "asian"), _rec(1, 0.1, "female", None),
-            _rec(2, 0.2, None, "asian"), _rec(3, 0.8, "male", "white")]
+    recs = [
+        _rec(0, 0.9, "female", "asian"),
+        _rec(1, 0.1, "female", None),
+        _rec(2, 0.2, None, "asian"),
+        _rec(3, 0.8, "male", "white"),
+    ]
     t = impact_table(recs, "trust_calibration", "intersectional")
     assert {r.category for r in t.rows} == {"female | asian", "male | white"}
     assert t.n_unknown == 2
@@ -206,10 +221,20 @@ def test_drift_needs_a_real_shift_and_enough_sessions() -> None:
 
 def test_baseline_stats_group_by_model_and_prompt() -> None:
     runs = [
-        AiSoloRun(run_id="a", model_id="gpt-4o", duration_sec=100, checks={"x": True, "y": False},
-                  prompt_version="ai-solo-v1"),
-        AiSoloRun(run_id="b", model_id="gpt-4o", duration_sec=300, checks={"x": True, "y": True},
-                  prompt_version="ai-solo-v1"),
+        AiSoloRun(
+            run_id="a",
+            model_id="gpt-4o",
+            duration_sec=100,
+            checks={"x": True, "y": False},
+            prompt_version="ai-solo-v1",
+        ),
+        AiSoloRun(
+            run_id="b",
+            model_id="gpt-4o",
+            duration_sec=300,
+            checks={"x": True, "y": True},
+            prompt_version="ai-solo-v1",
+        ),
         AiSoloRun(run_id="c", model_id="gpt-5", duration_sec=50, checks={"x": True, "y": True}),
     ]
     stats = {s.model_id: s for s in baseline_stats(runs)}
@@ -222,8 +247,7 @@ def test_baseline_stats_group_by_model_and_prompt() -> None:
 
 
 def test_report_is_exploratory_below_200_and_lists_flags() -> None:
-    report = fairness_report(_two_groups(50, 15, 50, 30), tenant_id="t", scenario_id="s",
-                             now=_NOW)
+    report = fairness_report(_two_groups(50, 15, 50, 30), tenant_id="t", scenario_id="s", now=_NOW)
     assert report.exploratory and report.n_candidates == 100 and report.n_self_identified == 100
     assert any("trust_calibration/sex/female" in f for f in report.flags)
     assert report.notes[0].startswith("Exploratory")

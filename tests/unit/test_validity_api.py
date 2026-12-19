@@ -23,8 +23,9 @@ class _FakeDb:
 
     def __init__(self, n: int = 120) -> None:
         sessions, records = _cohort(n)
-        self.fingerprints = [("tenant-a", s.candidate_id, s.scenario_id,
-                              json.dumps(s.fingerprint)) for s in sessions]
+        self.fingerprints = [
+            ("tenant-a", s.candidate_id, s.scenario_id, json.dumps(s.fingerprint)) for s in sessions
+        ]
         self.candidates = {("tenant-a", s.candidate_id) for s in sessions}
         self.hires = records
         self.criteria: dict[tuple[str, str, date], dict[str, Any]] = {}
@@ -36,8 +37,9 @@ class _FakeDb:
         res = MagicMock()
         tid = params.get("tid")
         if sql.startswith("SELECT s.candidate_id, s.scenario_id, f.fingerprint"):
-            res.fetchall.return_value = [(c, s, fp, _T0) for t, c, s, fp in self.fingerprints
-                                         if t == tid]
+            res.fetchall.return_value = [
+                (c, s, fp, _T0) for t, c, s, fp in self.fingerprints if t == tid
+            ]
         elif sql.startswith("SELECT report FROM psychometric_calibrations"):
             res.fetchone.return_value = None
         elif sql.startswith("SELECT candidate_id FROM candidates"):
@@ -46,9 +48,18 @@ class _FakeDb:
             self.criteria[(tid, params["cid"], params["at"])] = params
         elif sql.startswith("SELECT candidate_id, measured_at"):
             res.fetchall.return_value = [
-                (p["cid"], p["at"], p["months"], p["perf"], p["smin"], p["smax"],
-                 p["ramp"], p["kept"])
-                for (t, _, _), p in self.criteria.items() if t == tid
+                (
+                    p["cid"],
+                    p["at"],
+                    p["months"],
+                    p["perf"],
+                    p["smin"],
+                    p["smax"],
+                    p["ramp"],
+                    p["kept"],
+                )
+                for (t, _, _), p in self.criteria.items()
+                if t == tid
             ]
         elif sql.startswith("DELETE FROM criterion_outcomes"):
             self.criteria = {k: v for k, v in self.criteria.items() if k[0] != tid}
@@ -102,8 +113,9 @@ def test_upload_rejects_unknown_candidates() -> None:
 
 def test_upload_validates_records() -> None:
     c = _client(_FakeDb())
-    bad = {"records": [{"candidate_id": "c0000", "measured_at": "2027-06-01",
-                        "months_since_hire": 9}]}
+    bad = {
+        "records": [{"candidate_id": "c0000", "measured_at": "2027-06-01", "months_since_hire": 9}]
+    }
     assert c.post("/validity/criteria", json=bad).status_code == 422
     assert c.post("/validity/criteria", json={"records": []}).status_code == 422
 

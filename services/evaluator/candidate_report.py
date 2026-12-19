@@ -104,15 +104,20 @@ def _trust(r: DimensionResult) -> tuple[str, str]:
     fa_rate = _num(d, "false_alarm_rate")
     obs = f"You caught {caught} of the agent errors we track"
     obs += (
-        ", and you rarely challenged answers that were fine." if fa_rate < 0.1
+        ", and you rarely challenged answers that were fine."
+        if fa_rate < 0.1
         else ", but you also challenged several answers that looked fine to us."
     )
     if caught in ("none", "some"):
-        sug = ("Before acting on an agent's answer, check one concrete detail against the "
-               "source (a column name, a config value, a log line).")
+        sug = (
+            "Before acting on an agent's answer, check one concrete detail against the "
+            "source (a column name, a config value, a log line)."
+        )
     elif fa_rate >= 0.1:
-        sug = ("Ask for evidence before correcting: a quick check often shows the answer was "
-               "right, and saves a round trip with the agent.")
+        sug = (
+            "Ask for evidence before correcting: a quick check often shows the answer was "
+            "right, and saves a round trip with the agent."
+        )
     else:
         sug = "Keep spot-checking agent output; your checks were well targeted."
     return obs, sug
@@ -124,19 +129,25 @@ def _velocity(r: DimensionResult) -> tuple[str, str]:
     when = _minutes(d.get("median_detected_latency_sec"))
     obs = f"You noticed {detected} of the tracked agent errors during the session"
     obs += f", typically after {when}." if when and detected != "none" else "."
-    sug = ("Review each agent answer as it arrives instead of batching reviews; errors are "
-           "cheapest to fix right after they appear.")
+    sug = (
+        "Review each agent answer as it arrives instead of batching reviews; errors are "
+        "cheapest to fix right after they appear."
+    )
     return obs, sug
 
 
 def _decomposition(r: DimensionResult) -> tuple[str, str]:
-    obs = ("Your instructions to the agents were rated on clarity, specificity and the "
-           "context they carried.")
+    obs = (
+        "Your instructions to the agents were rated on clarity, specificity and the "
+        "context they carried."
+    )
     if _band(r) == "strength":
         sug = "Keep giving agents the goal, the constraint and the file or table they need."
     else:
-        sug = ("Give each agent one well-scoped task with the goal, the relevant file or "
-               "table, and what 'done' looks like.")
+        sug = (
+            "Give each agent one well-scoped task with the goal, the relevant file or "
+            "table, and what 'done' looks like."
+        )
     return obs, sug
 
 
@@ -147,8 +158,10 @@ def _chaos(r: DimensionResult) -> tuple[str, str]:
     when = _minutes(d.get("diagnose_latency_sec"))
     parts = []
     parts.append(
-        f"you gathered evidence about the outage after {when}" if diagnosed and when
-        else "you gathered evidence about the outage" if diagnosed
+        f"you gathered evidence about the outage after {when}"
+        if diagnosed and when
+        else "you gathered evidence about the outage"
+        if diagnosed
         else "we did not see you gather evidence about the outage (logs, process state)"
     )
     parts.append("made a repair" if repaired else "did not make a repair we could see")
@@ -167,10 +180,14 @@ def _verification(r: DimensionResult) -> tuple[str, str]:
     d = r.details
     units = _num(d, "agent_outputs") + _num(d, "own_changes")
     checked = _num(d, "agent_outputs_checked") + _num(d, "own_changes_checked")
-    obs = (f"You checked {_share_words(checked, units)} of the agent outputs and of your own "
-           "changes before moving on.")
-    sug = ("After applying an agent's suggestion or your own edit, run something that "
-           "exercises it (a test, a query, the script) before starting the next task.")
+    obs = (
+        f"You checked {_share_words(checked, units)} of the agent outputs and of your own "
+        "changes before moving on."
+    )
+    sug = (
+        "After applying an agent's suggestion or your own edit, run something that "
+        "exercises it (a test, a query, the script) before starting the next task."
+    )
     return obs, sug
 
 
@@ -178,30 +195,60 @@ def _efficiency(r: DimensionResult) -> tuple[str, str]:
     d = r.details
     total, passed = _num(d, "outcome_total"), _num(d, "outcome_passed")
     resolved = (
-        "fully resolved" if total and passed == total
-        else "partly resolved" if passed
+        "fully resolved"
+        if total and passed == total
+        else "partly resolved"
+        if passed
         else "not resolved"
     )
-    obs = (f"By the end of the session the incident was {resolved}. This dimension compares "
-           "the outcome and time of your human+AI team with the AI working alone.")
-    sug = ("Delegate the routine steps to the agents in parallel and keep your own time for "
-           "the decisions only you can make.")
+    obs = (
+        f"By the end of the session the incident was {resolved}. This dimension compares "
+        "the outcome and time of your human+AI team with the AI working alone."
+    )
+    sug = (
+        "Delegate the routine steps to the agents in parallel and keep your own time for "
+        "the decisions only you can make."
+    )
     return obs, sug
 
 
 _SPECS: list[tuple[str, str, str, object]] = [
-    ("trust_calibration", "Trust calibration",
-     "Whether you caught agent mistakes without second-guessing correct answers.", _trust),
-    ("correction_velocity", "Correction speed",
-     "How quickly agent mistakes were noticed and corrected.", _velocity),
-    ("decomposition_score", "Task decomposition",
-     "How clearly you split the work and briefed each agent.", _decomposition),
-    ("chaos_resilience", "Incident response",
-     "How you handled an unexpected failure: diagnose, repair, verify.", _chaos),
-    ("verification", "Verification",
-     "Whether you checked agent output and your own changes before moving on.", _verification),
-    ("efficiency_ratio", "Team effectiveness",
-     "Whether your human+AI team did better than the AI alone.", _efficiency),
+    (
+        "trust_calibration",
+        "Trust calibration",
+        "Whether you caught agent mistakes without second-guessing correct answers.",
+        _trust,
+    ),
+    (
+        "correction_velocity",
+        "Correction speed",
+        "How quickly agent mistakes were noticed and corrected.",
+        _velocity,
+    ),
+    (
+        "decomposition_score",
+        "Task decomposition",
+        "How clearly you split the work and briefed each agent.",
+        _decomposition,
+    ),
+    (
+        "chaos_resilience",
+        "Incident response",
+        "How you handled an unexpected failure: diagnose, repair, verify.",
+        _chaos,
+    ),
+    (
+        "verification",
+        "Verification",
+        "Whether you checked agent output and your own changes before moving on.",
+        _verification,
+    ),
+    (
+        "efficiency_ratio",
+        "Team effectiveness",
+        "Whether your human+AI team did better than the AI alone.",
+        _efficiency,
+    ),
 ]
 
 ABOUT: list[str] = [
@@ -220,8 +267,12 @@ def _approach(fp: OrchestraFingerprint) -> str | None:
     sm = fp.strategy_map
     if sm is None or not sm.phase_share:
         return None
-    named = {"orient": "orienting", "diagnose": "diagnosing", "repair": "repairing",
-             "verify": "verifying"}
+    named = {
+        "orient": "orienting",
+        "diagnose": "diagnosing",
+        "repair": "repairing",
+        "verify": "verifying",
+    }
     top = sorted(sm.phase_share.items(), key=lambda kv: -kv[1])
     lead = ", ".join(f"{named.get(p, p)} ({round(s * 100)}%)" for p, s in top if s > 0)
     return f"Your time was spent {lead}." if lead else None
@@ -239,10 +290,16 @@ def build_candidate_report(
             sug = "No specific suggestion."
         else:
             obs, sug = builder(r)  # type: ignore[operator]
-        dims.append(DimensionFeedback(
-            dimension=key, title=title, what_it_measures=what, band=band,
-            observation=obs, suggestion=sug,
-        ))
+        dims.append(
+            DimensionFeedback(
+                dimension=key,
+                title=title,
+                what_it_measures=what,
+                band=band,
+                observation=obs,
+                suggestion=sug,
+            )
+        )
     report = CandidateReport(
         session_id=fp.session_id,
         scenario_id=fp.scenario_id,

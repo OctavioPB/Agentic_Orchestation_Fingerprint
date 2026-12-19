@@ -5,6 +5,7 @@ be executed as part of the regular pytest suite without a running server.
 It spins up the FastAPI app in-process via httpx.ASGITransport and fires 50
 concurrent POST /sessions requests.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -55,5 +56,5 @@ async def test_50_concurrent_sessions_p99_under_2s() -> None:
     p99 = latencies_sorted[max(p99_index, 0)]
     median = statistics.median(latencies)
 
-    print(f"\nLoad test results: median={median*1000:.1f}ms  p99={p99*1000:.1f}ms")
-    assert p99 < 2.0, f"p99 latency {p99*1000:.0f}ms exceeds 2000ms threshold"
+    print(f"\nLoad test results: median={median * 1000:.1f}ms  p99={p99 * 1000:.1f}ms")
+    assert p99 < 2.0, f"p99 latency {p99 * 1000:.0f}ms exceeds 2000ms threshold"

@@ -38,15 +38,23 @@ WORKSPACE = read_workspace(TEMPLATE)
 
 
 def _spec(pack: str = "logistics", **kw) -> VariantSpec:  # type: ignore[no-untyped-def]
-    base = {"chaos_trigger_at_sec": 1800, "fault_set": ["cw2-f1", "cw2-f2", "cw2-f3"],
-            "fault_turn_offset": 0}
+    base = {
+        "chaos_trigger_at_sec": 1800,
+        "fault_set": ["cw2-f1", "cw2-f2", "cw2-f3"],
+        "fault_turn_offset": 0,
+    }
     base.update(kw)
-    return VariantSpec(template_id=TEMPLATE.template_id, template_version=TEMPLATE.version,
-                       domain_pack=pack, **base)
+    return VariantSpec(
+        template_id=TEMPLATE.template_id,
+        template_version=TEMPLATE.version,
+        domain_pack=pack,
+        **base,
+    )
 
 
-def _template_with(pack_renames: dict[str, str], extra_columns: tuple[str, ...] = ()
-                   ) -> ScenarioTemplate:
+def _template_with(
+    pack_renames: dict[str, str], extra_columns: tuple[str, ...] = ()
+) -> ScenarioTemplate:
     raw = json.loads(TEMPLATE.model_dump_json())
     raw["identifiers"]["columns"] += list(extra_columns)
     raw["domain_packs"].append({"pack_id": "custom", "renames": pack_renames})
@@ -129,8 +137,10 @@ def test_sampling_covers_every_pack_and_skips_the_parent() -> None:
     assert len(specs) == len({s.key() for s in specs}) == 8
     assert {s.domain_pack for s in specs} == {p.pack_id for p in TEMPLATE.domain_packs}
     assert parent_spec(TEMPLATE, PARENT) not in specs
-    assert sample_specs(TEMPLATE, 8, seed=1, exclude=None)[0] == sample_specs(
-        TEMPLATE, 8, seed=1, exclude=None)[0]
+    assert (
+        sample_specs(TEMPLATE, 8, seed=1, exclude=None)[0]
+        == sample_specs(TEMPLATE, 8, seed=1, exclude=None)[0]
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -143,23 +153,34 @@ def test_generation_is_deterministic() -> None:
     b = generate_variant(TEMPLATE, _spec(), PARENT, WORKSPACE)
     assert a.content_hash == b.content_hash
     assert a.scenario_id == f"scenario_corrupted_warehouse_v2_aig_{_spec().key()}"
-    assert a.scenario_id != generate_variant(
-        TEMPLATE, _spec(chaos_trigger_at_sec=1200), PARENT, WORKSPACE).scenario_id
+    assert (
+        a.scenario_id
+        != generate_variant(
+            TEMPLATE, _spec(chaos_trigger_at_sec=1200), PARENT, WORKSPACE
+        ).scenario_id
+    )
 
 
 def test_parent_spec_reproduces_parent_workspace_and_faults() -> None:
     v = generate_variant(TEMPLATE, parent_spec(TEMPLATE, PARENT), PARENT, WORKSPACE)
     assert v.files == dict(WORKSPACE)
-    got = [(f["fault_id"], f["mutation"], f["trigger"])
-           for f in v.config["agent_fault_script"]["faults"]]
-    want = [(f["fault_id"], f["mutation"], f["trigger"])
-            for f in PARENT["agent_fault_script"]["faults"]]
+    got = [
+        (f["fault_id"], f["mutation"], f["trigger"])
+        for f in v.config["agent_fault_script"]["faults"]
+    ]
+    want = [
+        (f["fault_id"], f["mutation"], f["trigger"]) for f in PARENT["agent_fault_script"]["faults"]
+    ]
     assert got == want
 
 
 def test_logistics_variant_rewrites_everything_consistently() -> None:
-    v = generate_variant(TEMPLATE, _spec(fault_set=["cw2-f1", "cw2-f2"], fault_turn_offset=2,
-                                         chaos_trigger_at_sec=2400), PARENT, WORKSPACE)
+    v = generate_variant(
+        TEMPLATE,
+        _spec(fault_set=["cw2-f1", "cw2-f2"], fault_turn_offset=2, chaos_trigger_at_sec=2400),
+        PARENT,
+        WORKSPACE,
+    )
     faults = {f["fault_id"]: f for f in v.config["agent_fault_script"]["faults"]}
     assert set(faults) == {"cw2-f1", "cw2-f2"}
     assert faults["cw2-f1"]["mutation"]["target"] == "onboard_date"
@@ -206,11 +227,13 @@ def test_invalid_identifiers_are_blocked() -> None:
 
 def test_duplicate_and_colliding_names_are_blocked() -> None:
     t = _template_with({"customers": "things", "products": "things"})
-    assert "identifiers" in _blocking(_qa(t, generate_variant(t, _spec("custom"), PARENT,
-                                                             WORKSPACE)))
+    assert "identifiers" in _blocking(
+        _qa(t, generate_variant(t, _spec("custom"), PARENT, WORKSPACE))
+    )
     t = _template_with({"customers": "orders"})  # orders is kept
-    assert "identifiers" in _blocking(_qa(t, generate_variant(t, _spec("custom"), PARENT,
-                                                             WORKSPACE)))
+    assert "identifiers" in _blocking(
+        _qa(t, generate_variant(t, _spec("custom"), PARENT, WORKSPACE))
+    )
 
 
 def test_fault_that_cannot_be_replayed_is_blocked() -> None:
@@ -221,23 +244,27 @@ def test_fault_that_cannot_be_replayed_is_blocked() -> None:
 
 def test_hallucination_that_exists_in_the_workspace_is_blocked() -> None:
     # email → onboard_at makes cw2-f1's hallucination a real column.
-    t = _template_with({"signup_date": "onboard_date", "email": "onboard_at"},
-                       extra_columns=("email",))
+    t = _template_with(
+        {"signup_date": "onboard_date", "email": "onboard_at"}, extra_columns=("email",)
+    )
     report = _qa(t, generate_variant(t, _spec("custom"), PARENT, WORKSPACE))
     assert any("would be correct" in f.message for f in report.findings)
 
 
 def test_timing_and_fault_coverage() -> None:
-    early = _qa(TEMPLATE, generate_variant(TEMPLATE, _spec(chaos_trigger_at_sec=300), PARENT,
-                                           WORKSPACE))
+    early = _qa(
+        TEMPLATE, generate_variant(TEMPLATE, _spec(chaos_trigger_at_sec=300), PARENT, WORKSPACE)
+    )
     assert "timing" in _blocking(early)
-    late = _qa(TEMPLATE, generate_variant(TEMPLATE, _spec(chaos_trigger_at_sec=3300), PARENT,
-                                          WORKSPACE))
+    late = _qa(
+        TEMPLATE, generate_variant(TEMPLATE, _spec(chaos_trigger_at_sec=3300), PARENT, WORKSPACE)
+    )
     assert "timing" in _blocking(late)
     none = _qa(TEMPLATE, generate_variant(TEMPLATE, _spec(fault_set=[]), PARENT, WORKSPACE))
     assert "fault_coverage" in _blocking(none)
-    unknown = _qa(TEMPLATE, generate_variant(TEMPLATE, _spec(fault_set=["cw2-f1", "nope"]),
-                                             PARENT, WORKSPACE))
+    unknown = _qa(
+        TEMPLATE, generate_variant(TEMPLATE, _spec(fault_set=["cw2-f1", "nope"]), PARENT, WORKSPACE)
+    )
     assert "fault_coverage" in _blocking(unknown)
 
 
@@ -247,16 +274,29 @@ def test_residue_compile_and_seed_failures_are_blocked() -> None:
     assert "residue" in _blocking(_qa(TEMPLATE, leaked))
     broken = v.model_copy(update={"files": {**v.files, "pipeline.py": "def (:\n"}})
     assert "compiles" in _blocking(_qa(TEMPLATE, broken))
-    failing = v.model_copy(update={"files": {
-        **v.files, "seed_db.py": v.files["seed_db.py"].replace(
-            "def main() -> None:", "def main() -> None:\n    raise SystemExit(3)")}})
+    failing = v.model_copy(
+        update={
+            "files": {
+                **v.files,
+                "seed_db.py": v.files["seed_db.py"].replace(
+                    "def main() -> None:", "def main() -> None:\n    raise SystemExit(3)"
+                ),
+            }
+        }
+    )
     assert "seed_dry_run" in _blocking(_qa(TEMPLATE, failing))
 
 
 def test_seed_must_create_the_renamed_tables() -> None:
     v = generate_variant(TEMPLATE, _spec(), PARENT, WORKSPACE)
-    stale = v.model_copy(update={"files": {
-        **v.files, "seed_db.py": v.files["seed_db.py"].replace("parcels", "parcel_list")}})
+    stale = v.model_copy(
+        update={
+            "files": {
+                **v.files,
+                "seed_db.py": v.files["seed_db.py"].replace("parcels", "parcel_list"),
+            }
+        }
+    )
     report = _qa(TEMPLATE, stale)
     assert any("did not create" in f.message for f in report.findings)
 
@@ -274,8 +314,9 @@ class _FakeLLM(LLMClient):
 
     async def acomplete(self, messages, model, max_tokens=1024, temperature=0.7):  # type: ignore[no-untyped-def]
         self.calls.append({"messages": messages, "model": model})
-        return LLMResponse(content=self.answer, model=model, latency_ms=1, prompt_tokens=10,
-                           completion_tokens=5)
+        return LLMResponse(
+            content=self.answer, model=model, latency_ms=1, prompt_tokens=10, completion_tokens=5
+        )
 
 
 def test_llm_reviewer_is_advisory() -> None:
@@ -284,8 +325,9 @@ def test_llm_reviewer_is_advisory() -> None:
     reviewer = LLMVariantReviewer(fake)
     notes = asyncio.run(reviewer.review(TEMPLATE, v))
     assert "README.md" in fake.calls[0]["messages"][1]["content"]
-    report = review_variant(TEMPLATE, v, PARENT, WORKSPACE, reviewer_notes=notes,
-                            reviewer_model=reviewer.model)
+    report = review_variant(
+        TEMPLATE, v, PARENT, WORKSPACE, reviewer_notes=notes, reviewer_model=reviewer.model
+    )
     assert report.passed
     assert any(f.check == "llm_review" and f.severity == "warning" for f in report.findings)
     clean = review_variant(TEMPLATE, v, PARENT, WORKSPACE, reviewer_notes="NO ISSUES")
@@ -299,8 +341,11 @@ def test_llm_reviewer_is_advisory() -> None:
 
 
 def test_write_is_immutable_and_idempotent(tmp_path: Path) -> None:
-    dirs = {"configs_dir": tmp_path / "cfg", "qa_dir": tmp_path / "qa",
-            "workspaces_dir": tmp_path / "ws"}
+    dirs = {
+        "configs_dir": tmp_path / "cfg",
+        "qa_dir": tmp_path / "qa",
+        "workspaces_dir": tmp_path / "ws",
+    }
     v = generate_variant(TEMPLATE, _spec(), PARENT, WORKSPACE)
     path = write_variant(v, "{}", **dirs)
     assert json.loads(path.read_text(encoding="utf-8"))["scenario_id"] == v.scenario_id
@@ -314,11 +359,17 @@ def test_write_is_immutable_and_idempotent(tmp_path: Path) -> None:
 def test_published_variants_are_found_with_their_parent(tmp_path: Path) -> None:
     root = tmp_path
     (root / "data" / "scenarios" / "v2" / "configs").mkdir(parents=True)
-    (root / "data" / "scenarios" / "v2" / "configs" /
-     "scenario_corrupted_warehouse_v2.json").write_text(json.dumps(PARENT), encoding="utf-8")
+    (
+        root / "data" / "scenarios" / "v2" / "configs" / "scenario_corrupted_warehouse_v2.json"
+    ).write_text(json.dumps(PARENT), encoding="utf-8")
     v = generate_variant(TEMPLATE, _spec(fault_set=["cw2-f1"]), PARENT, WORKSPACE)
-    write_variant(v, "{}", configs_dir=root / "data" / "scenarios" / "aig" / "configs",
-                  qa_dir=root / "qa", workspaces_dir=root / "ws")
+    write_variant(
+        v,
+        "{}",
+        configs_dir=root / "data" / "scenarios" / "aig" / "configs",
+        qa_dir=root / "qa",
+        workspaces_dir=root / "ws",
+    )
     radicals = load_variant_radicals(root)
     by_id = {r.scenario_id: r for r in radicals}
     assert by_id[v.scenario_id].n_faults == 1
@@ -332,8 +383,13 @@ def test_runtime_loaders_find_a_published_variant(tmp_path: Path) -> None:
     from services.evaluator.outcome import load_outcome_checks
 
     v = generate_variant(TEMPLATE, _spec(), PARENT, WORKSPACE)
-    write_variant(v, "{}", configs_dir=tmp_path / "aig" / "configs", qa_dir=tmp_path / "qa",
-                  workspaces_dir=tmp_path / "ws")
+    write_variant(
+        v,
+        "{}",
+        configs_dir=tmp_path / "aig" / "configs",
+        qa_dir=tmp_path / "qa",
+        workspaces_dir=tmp_path / "ws",
+    )
     runtime = load_scenario_runtime(v.scenario_id, scenarios_root=tmp_path)
     assert runtime.fault_script is not None
     assert runtime.fault_script.faults[0].mutation.target == "onboard_date"

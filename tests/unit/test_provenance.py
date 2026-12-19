@@ -1,4 +1,5 @@
 """Unit tests for fingerprint scoring provenance (Sprint 11, ADR-005)."""
+
 from __future__ import annotations
 
 import pytest

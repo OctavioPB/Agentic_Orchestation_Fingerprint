@@ -1,4 +1,5 @@
 """Unit tests for services/api/candidates.py."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
@@ -53,9 +54,7 @@ class TestRegisterCandidate:
         assert resp.json()["tenant_id"] == "test-tenant"
 
     def test_email_and_name_forwarded(self):
-        resp = self.client.post(
-            "/candidates", json={"email": "a@b.com", "name": "Alice"}
-        )
+        resp = self.client.post("/candidates", json={"email": "a@b.com", "name": "Alice"})
         data = resp.json()
         assert data["email"] == "a@b.com"
         assert data["name"] == "Alice"

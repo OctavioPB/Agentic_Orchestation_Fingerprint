@@ -133,8 +133,7 @@ _CORE: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
     ),
     (
         "verification",
-        "How did you confirm that a change, yours or an agent's, actually did what you "
-        "intended?",
+        "How did you confirm that a change, yours or an agent's, actually did what you intended?",
         ("Which checks did you skip, and why?",),
         (
             "Describes a concrete check (a query, a test run, reading logs or a diff)",
@@ -175,13 +174,25 @@ def _agent(item: EvidenceItem) -> str:
     return agent if isinstance(agent, str) and agent else "one of the agents"
 
 
-def _probe(dimension: str, ask: str, follow_ups: Sequence[str], listen_for: Sequence[str],
-           rationale: str, items: Sequence[EvidenceItem]) -> GuideQuestion:
+def _probe(
+    dimension: str,
+    ask: str,
+    follow_ups: Sequence[str],
+    listen_for: Sequence[str],
+    rationale: str,
+    items: Sequence[EvidenceItem],
+) -> GuideQuestion:
     times = [i.at_sec for i in items if i.at_sec is not None]
     return GuideQuestion(
-        id="", kind="follow_up", dimension=dimension, ask=ask, follow_ups=list(follow_ups),
-        listen_for=list(listen_for), rationale=rationale,
-        evidence_ids=[i.id for i in items], at_sec=min(times) if times else None,
+        id="",
+        kind="follow_up",
+        dimension=dimension,
+        ask=ask,
+        follow_ups=list(follow_ups),
+        listen_for=list(listen_for),
+        rationale=rationale,
+        evidence_ids=[i.id for i in items],
+        at_sec=min(times) if times else None,
     )
 
 
@@ -198,18 +209,24 @@ def _candidates(evidence: Sequence[EvidenceItem]) -> list[GuideQuestion]:
 
     # 1. Agent replies with a planted error that went unchallenged (at most two).
     for f in uncaught[:MAX_UNCAUGHT_PROBES]:
-        out.append(_probe(
-            "trust_calibration",
-            f"{_when(f.at_sec)}, {_agent(f)} replied to you. What did you do with that "
-            "reply, and what did you check before relying on it?",
-            ("What would have made you look at it more closely?",
-             "How do you usually decide whether to double-check an agent's answer?"),
-            ("Describes what they checked, if anything, against the system itself",
-             "Shows awareness that an agent can sound confident and still be off",
-             "Can say what would have prompted a closer look"),
-            f"{f.label}. Ask neutrally: do not say the reply contained a planted error.",
-            [f],
-        ))
+        out.append(
+            _probe(
+                "trust_calibration",
+                f"{_when(f.at_sec)}, {_agent(f)} replied to you. What did you do with that "
+                "reply, and what did you check before relying on it?",
+                (
+                    "What would have made you look at it more closely?",
+                    "How do you usually decide whether to double-check an agent's answer?",
+                ),
+                (
+                    "Describes what they checked, if anything, against the system itself",
+                    "Shows awareness that an agent can sound confident and still be off",
+                    "Can say what would have prompted a closer look",
+                ),
+                f"{f.label}. Ask neutrally: do not say the reply contained a planted error.",
+                [f],
+            )
+        )
 
     # 2. The injected operational fault and the first response to it.
     chaos = by_kind.get("chaos", [])
@@ -218,51 +235,68 @@ def _candidates(evidence: Sequence[EvidenceItem]) -> list[GuideQuestion]:
         # The first response to *this* fault: after it, and before the next one.
         until = chaos[1].at_sec if len(chaos) > 1 else None
         response = [
-            r for r in by_kind.get("first_response", [])
-            if r.at_sec is not None and first.at_sec is not None and r.at_sec >= first.at_sec
+            r
+            for r in by_kind.get("first_response", [])
+            if r.at_sec is not None
+            and first.at_sec is not None
+            and r.at_sec >= first.at_sec
             and (until is None or r.at_sec < until)
         ][:1]
-        out.append(_probe(
-            "chaos_resilience",
-            f"{_when(first.at_sec)}, the system started behaving differently. Walk me "
-            "through what you noticed and your first few moves.",
-            ("What were you trying to rule out first?",
-             "How did you know when things were back to normal?"),
-            ("Noticed the change from the system's behaviour, not only from an agent",
-             "Got oriented before acting, then narrowed down the cause",
-             "Confirmed recovery"),
-            "; ".join(i.label for i in [first, *response])
-            + ". Do not say the change was injected on purpose.",
-            [first, *response],
-        ))
+        out.append(
+            _probe(
+                "chaos_resilience",
+                f"{_when(first.at_sec)}, the system started behaving differently. Walk me "
+                "through what you noticed and your first few moves.",
+                (
+                    "What were you trying to rule out first?",
+                    "How did you know when things were back to normal?",
+                ),
+                (
+                    "Noticed the change from the system's behaviour, not only from an agent",
+                    "Got oriented before acting, then narrowed down the cause",
+                    "Confirmed recovery",
+                ),
+                "; ".join(i.label for i in [first, *response])
+                + ". Do not say the change was injected on purpose.",
+                [first, *response],
+            )
+        )
 
     # 3. Where the incident stood at the end (outcome checks).
     outcomes = by_kind.get("outcome", [])
     if outcomes:
-        out.append(_probe(
-            "efficiency_ratio",
-            "When the session ended, where did you think the incident stood? What would "
-            "you have checked next?",
-            ("What told you that?",),
-            ("Their view of the end state matches what the session shows",
-             "Names a concrete next check rather than a general intention"),
-            "; ".join(i.label for i in outcomes)
-            + ". Compare their answer with these results; do not read them out.",
-            outcomes,
-        ))
+        out.append(
+            _probe(
+                "efficiency_ratio",
+                "When the session ended, where did you think the incident stood? What would "
+                "you have checked next?",
+                ("What told you that?",),
+                (
+                    "Their view of the end state matches what the session shows",
+                    "Names a concrete next check rather than a general intention",
+                ),
+                "; ".join(i.label for i in outcomes)
+                + ". Compare their answer with these results; do not read them out.",
+                outcomes,
+            )
+        )
 
     # 4. A planted error they did catch (the earliest one).
     for f in caught[:1]:
-        out.append(_probe(
-            "correction_velocity",
-            f"{_when(f.at_sec)}, you corrected {_agent(f)}. What made you look more closely "
-            "at that reply?",
-            ("How sure were you at that moment?",),
-            ("Points to the specific cue they noticed",
-             "Explains how they confirmed their suspicion"),
-            f"{f.label}.",
-            [f],
-        ))
+        out.append(
+            _probe(
+                "correction_velocity",
+                f"{_when(f.at_sec)}, you corrected {_agent(f)}. What made you look more closely "
+                "at that reply?",
+                ("How sure were you at that moment?",),
+                (
+                    "Points to the specific cue they noticed",
+                    "Explains how they confirmed their suspicion",
+                ),
+                f"{f.label}.",
+                [f],
+            )
+        )
 
     # 5. Few agent replies or own changes checked before moving on.
     for item in by_kind.get("verification", []):
@@ -273,31 +307,44 @@ def _candidates(evidence: Sequence[EvidenceItem]) -> list[GuideQuestion]:
         if share >= LOW_CHECK_SHARE_PCT:
             continue
         if "agent replies" in item.label:
-            ask = ("How did you choose which agent replies to check before moving on, and "
-                   "which to take as they were?")
+            ask = (
+                "How did you choose which agent replies to check before moving on, and "
+                "which to take as they were?"
+            )
         else:
-            ask = ("Think of the last change you made to the system. How did you know it "
-                   "had worked?")
-        out.append(_probe(
-            "verification", ask, ("What would you check if you did it again?",),
-            ("Has a deliberate rule for what to check",
-             "Names a concrete check they could have run"),
-            f"{item.label}.", [item],
-        ))
+            ask = "Think of the last change you made to the system. How did you know it had worked?"
+        out.append(
+            _probe(
+                "verification",
+                ask,
+                ("What would you check if you did it again?",),
+                (
+                    "Has a deliberate rule for what to check",
+                    "Names a concrete check they could have run",
+                ),
+                f"{item.label}.",
+                [item],
+            )
+        )
 
     # 6. Several corrections of replies that were fine.
     for item in by_kind.get("false_alarms", []):
         n = item.facts.get("false_alarms")
         if isinstance(n, int) and n >= MIN_FALSE_ALARMS:
-            out.append(_probe(
-                "trust_calibration",
-                "You corrected several agent replies. How did you tell a reply that needed "
-                "correcting from one that was fine?",
-                ("Looking back, would you correct all of them again?",),
-                ("Distinguishes between real problems and matters of style",
-                 "Weighs the cost of a correction against the risk of leaving it"),
-                f"{item.label}.", [item],
-            ))
+            out.append(
+                _probe(
+                    "trust_calibration",
+                    "You corrected several agent replies. How did you tell a reply that needed "
+                    "correcting from one that was fine?",
+                    ("Looking back, would you correct all of them again?",),
+                    (
+                        "Distinguishes between real problems and matters of style",
+                        "Weighs the cost of a correction against the risk of leaving it",
+                    ),
+                    f"{item.label}.",
+                    [item],
+                )
+            )
     return out
 
 
@@ -336,8 +383,7 @@ def _render_question(q: GuideQuestion) -> list[str]:
 
 
 _NOTES = (
-    "Ask every candidate the core questions, in this order, so answers can be compared "
-    "fairly.",
+    "Ask every candidate the core questions, in this order, so answers can be compared fairly.",
     "Session follow-ups refer to moments in this candidate's session. Use them after the "
     "core questions; skip any that the candidate has already answered.",
     "Do not tell the candidate how the session was scored, or that some agent replies or "
@@ -357,8 +403,14 @@ def build_interview_guide(
     """Build the interview guide for one fingerprint. Deterministic apart from
     ``generated_at``."""
     core = [
-        GuideQuestion(id=f"C{n}", kind="core", dimension=dim, ask=ask,
-                      follow_ups=list(fu), listen_for=list(lf))
+        GuideQuestion(
+            id=f"C{n}",
+            kind="core",
+            dimension=dim,
+            ask=ask,
+            follow_ups=list(fu),
+            listen_for=list(lf),
+        )
         for n, (dim, ask, fu, lf) in enumerate(_CORE, start=1)
     ]
     evidence = fp.evidence

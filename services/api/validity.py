@@ -83,8 +83,9 @@ async def post_criteria(
     rejected = sorted({r.candidate_id for r in body.records} - known)
     n = await upsert_criteria(db, tenant_id, accepted) if accepted else 0
     # Counts only: criterion values and candidate ids stay out of the logs.
-    logger.info("criterion_records_uploaded", tenant_id=tenant_id, accepted=n,
-                rejected=len(rejected))
+    logger.info(
+        "criterion_records_uploaded", tenant_id=tenant_id, accepted=n, rejected=len(rejected)
+    )
     return CriterionUploadResult(accepted=n, rejected_unknown_candidates=rejected)
 
 
@@ -116,8 +117,9 @@ async def analyze(
         calibration=calibration.mfrm if calibration else None,
     )
     await save_report(db, report)
-    logger.info("validity_study_run", tenant_id=tenant_id, n=report.n_with_criteria,
-                design=report.design)
+    logger.info(
+        "validity_study_run", tenant_id=tenant_id, n=report.n_with_criteria, design=report.design
+    )
     return report
 
 

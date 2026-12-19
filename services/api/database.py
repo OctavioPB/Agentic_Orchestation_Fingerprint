@@ -3,6 +3,7 @@
 Uses asyncpg driver. Connection URL is read from TENANT_DB_URL env var.
 Call init_db() once at application startup to create all tables.
 """
+
 from __future__ import annotations
 
 import os

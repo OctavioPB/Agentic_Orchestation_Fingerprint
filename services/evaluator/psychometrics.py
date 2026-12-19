@@ -67,8 +67,11 @@ def scored_values(fp: dict[str, Any]) -> dict[str, float | None]:
     scores = fp.get("scores") or {}
     details = fp.get("score_details") or {}
     return {
-        d: (None if (details.get(d) or {}).get("status") == "insufficient_evidence"
-            else scores.get(d))
+        d: (
+            None
+            if (details.get(d) or {}).get("status") == "insufficient_evidence"
+            else scores.get(d)
+        )
         for d in DIMENSIONS
     }
 
@@ -119,8 +122,7 @@ def measure_session(
     profile = (
         membership(scored_values(fingerprint), model)
         if model is not None
-        else Membership(status="not_calibrated",
-                        reason=f"no profile model for {scenario_id}")
+        else Membership(status="not_calibrated", reason=f"no profile model for {scenario_id}")
     )
     return SessionMeasurement(
         session_id=session_id,

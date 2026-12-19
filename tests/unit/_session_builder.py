@@ -2,6 +2,7 @@
 
 Times are seconds from session start. Not a test module (leading underscore).
 """
+
 from __future__ import annotations
 
 import copy

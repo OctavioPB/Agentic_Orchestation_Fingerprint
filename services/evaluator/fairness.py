@@ -306,9 +306,8 @@ def impact_table(records: Sequence[AuditRecord], dimension: str, axis: Axis) -> 
                     4,
                 )
                 row.below_four_fifths = row.impact_ratio < FOUR_FIFTHS
-                straddles = (
-                    row.ratio_ci_low is not None
-                    and row.ratio_ci_low < FOUR_FIFTHS < (row.ratio_ci_high or 0)
+                straddles = row.ratio_ci_low is not None and row.ratio_ci_low < FOUR_FIFTHS < (
+                    row.ratio_ci_high or 0
                 )
                 row.unstable = min(row.n, ref.n) < UNSTABLE_BELOW_N or straddles
     assert known + unknown == len(scored)
@@ -359,8 +358,14 @@ def mantel_haenszel_dif(
             n_f += 1
             cell[2 if caught else 3] += 1
 
-    base = {"fault_id": fault_id, "axis": axis, "focal": focal, "reference": reference,
-            "n_focal": n_f, "n_reference": n_r}
+    base = {
+        "fault_id": fault_id,
+        "axis": axis,
+        "focal": focal,
+        "reference": reference,
+        "n_focal": n_f,
+        "n_reference": n_r,
+    }
     if n_f < MIN_DIF_GROUP or n_r < MIN_DIF_GROUP:
         return DifResult(**base, status="insufficient_sample")
 
@@ -470,8 +475,7 @@ def score_drift(
     if pooled > 0:
         out.smd = round((m_rec - m_ref) / pooled, 3)
         out.flagged = (
-            abs(out.smd) > DRIFT_SMD_FLAG
-            and min(len(ref), len(recent)) >= UNSTABLE_BELOW_N
+            abs(out.smd) > DRIFT_SMD_FLAG and min(len(ref), len(recent)) >= UNSTABLE_BELOW_N
         )
     return out
 

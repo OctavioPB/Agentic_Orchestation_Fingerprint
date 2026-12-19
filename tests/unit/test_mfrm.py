@@ -65,8 +65,12 @@ def test_category_probs_are_a_distribution_increasing_in_eta() -> None:
 
 def test_observations_skip_missing_and_insufficient_and_name_raters() -> None:
     fp = fingerprint(
-        {"efficiency_ratio": None, "trust_calibration": 0.8, "decomposition_score": 0.3,
-         "verification": 0.9},
+        {
+            "efficiency_ratio": None,
+            "trust_calibration": 0.8,
+            "decomposition_score": 0.3,
+            "verification": 0.9,
+        },
         insufficient=("verification",),
     )
     obs = {o.item: o for o in observations_from_fingerprint("c1", "scenario_a", fp)}
@@ -77,8 +81,9 @@ def test_observations_skip_missing_and_insufficient_and_name_raters() -> None:
 
 
 def _obs(person: str, scenario: str) -> Observation:
-    return Observation(person=person, scenario=scenario, item="verification",
-                       rater="rules|3.0.0", category=1)
+    return Observation(
+        person=person, scenario=scenario, item="verification", rater="rules|3.0.0", category=1
+    )
 
 
 def test_linking_designs() -> None:
@@ -86,8 +91,9 @@ def test_linking_designs() -> None:
     disconnected = [_obs("p1", "a"), _obs("p2", "b")]
     assert linking(disconnected)[0] == "equivalent_groups"
     assert linking(disconnected)[2] == [["a"], ["b"]]
-    few = [o for i in range(MIN_LINKING_PERSONS - 1) for o in (_obs(f"p{i}", "a"),
-                                                               _obs(f"p{i}", "b"))]
+    few = [
+        o for i in range(MIN_LINKING_PERSONS - 1) for o in (_obs(f"p{i}", "a"), _obs(f"p{i}", "b"))
+    ]
     assert linking(few)[0] == "equivalent_groups"  # connected, but too few linking persons
     many = few + [_obs("pz", "a"), _obs("pz", "b")]
     design, linkers, comps = linking(many)
@@ -103,8 +109,10 @@ def test_too_few_candidates_is_not_fitted() -> None:
 
 
 def test_one_category_is_not_fitted() -> None:
-    obs = [Observation(person=f"p{i}", scenario="a", item="verification", rater="r",
-                       category=2) for i in range(60)]
+    obs = [
+        Observation(person=f"p{i}", scenario="a", item="verification", rater="r", category=2)
+        for i in range(60)
+    ]
     assert calibrate(obs).status == "insufficient_data"
 
 
@@ -171,9 +179,13 @@ def test_report_holds_no_candidate_ids(cohort) -> None:  # noqa: ANN001
 
 def _session(scenario: str, cat: int, rater: str = "shadow-m1|bars-1") -> list[Observation]:
     return [
-        Observation(person="new", scenario=scenario, item=item,
-                    rater=rater if item == "decomposition_score" else "rules|3.0.0",
-                    category=cat)
+        Observation(
+            person="new",
+            scenario=scenario,
+            item=item,
+            rater=rater if item == "decomposition_score" else "rules|3.0.0",
+            category=cat,
+        )
         for item in TRUE_BETA
     ]
 

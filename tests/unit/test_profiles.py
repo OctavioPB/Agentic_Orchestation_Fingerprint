@@ -30,12 +30,14 @@ def test_bic_recovers_the_number_of_profiles(fitted) -> None:  # noqa: ANN001
 def test_profile_means_and_shares_are_recovered(fitted) -> None:  # noqa: ANN001
     _, _, model = fitted
     assert [p.profile_id for p in model.profiles] == [1, 2, 3]
-    assert [p.share for p in model.profiles] == sorted((p.share for p in model.profiles),
-                                                       reverse=True)
+    assert [p.share for p in model.profiles] == sorted(
+        (p.share for p in model.profiles), reverse=True
+    )
     for p in model.profiles:
         est = [p.means[d] for d in DIMENSIONS]
-        best = min(PROFILE_MEANS, key=lambda t, e=est: sum((a - b) ** 2
-                                                          for a, b in zip(t, e, strict=True)))
+        best = min(
+            PROFILE_MEANS, key=lambda t, e=est: sum((a - b) ** 2 for a, b in zip(t, e, strict=True))
+        )
         assert all(abs(a - b) < 0.05 for a, b in zip(est, best, strict=True))
 
 

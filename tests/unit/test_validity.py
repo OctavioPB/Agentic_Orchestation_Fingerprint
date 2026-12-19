@@ -34,8 +34,9 @@ _D0 = date(2027, 6, 1)
 
 
 def _coef(report, predictor=COMPOSITE, criterion="performance_rating"):  # type: ignore[no-untyped-def]
-    return next(c for c in report.coefficients
-                if c.predictor == predictor and c.criterion == criterion)
+    return next(
+        c for c in report.coefficients if c.predictor == predictor and c.criterion == criterion
+    )
 
 
 def _cohort(
@@ -66,15 +67,23 @@ def _cohort(
         y = rho * x + math.sqrt(1 - rho * rho) * rng.gauss(0, 1)
         y_obs = y + (rng.gauss(0, math.sqrt(rating_noise_var)) if rating_noise_var else 0.0)
         scores = {d: 0.5 + 0.1 * v for d, v in zip(DIMENSIONS, dims, strict=True)}
-        sessions.append(ScoredSession(candidate_id=cid, scenario_id="scenario_a",
-                                      fingerprint=fingerprint(scores)))
+        sessions.append(
+            ScoredSession(
+                candidate_id=cid, scenario_id="scenario_a", fingerprint=fingerprint(scores)
+            )
+        )
         scored.append((cid, x, y_obs))
     k = round(n * hire_share)
-    hired = (sorted(scored, key=lambda t: -t[1])[:k] if select_on_score
-             else rng.sample(scored, k))
+    hired = sorted(scored, key=lambda t: -t[1])[:k] if select_on_score else rng.sample(scored, k)
     records = [
-        CriterionRecord(candidate_id=cid, measured_at=_D0, months_since_hire=9,
-                        performance_rating=y, rating_scale_min=-10, rating_scale_max=10)
+        CriterionRecord(
+            candidate_id=cid,
+            measured_at=_D0,
+            months_since_hire=9,
+            performance_rating=y,
+            rating_scale_min=-10,
+            rating_scale_max=10,
+        )
         for cid, _, y in hired
     ]
     return sessions, records
@@ -123,32 +132,52 @@ def test_criterion_record_validation() -> None:
     with pytest.raises(ValidationError):
         CriterionRecord(candidate_id="c", measured_at=_D0, months_since_hire=6)
     with pytest.raises(ValidationError):
-        CriterionRecord(candidate_id="c", measured_at=_D0, months_since_hire=6,
-                        performance_rating=6)
+        CriterionRecord(
+            candidate_id="c", measured_at=_D0, months_since_hire=6, performance_rating=6
+        )
     with pytest.raises(ValidationError):
-        CriterionRecord(candidate_id="c", measured_at=_D0, months_since_hire=6,
-                        performance_rating=3, rating_scale_min=5, rating_scale_max=1)
+        CriterionRecord(
+            candidate_id="c",
+            measured_at=_D0,
+            months_since_hire=6,
+            performance_rating=3,
+            rating_scale_min=5,
+            rating_scale_max=1,
+        )
 
 
 def test_criterion_values_normalise_and_quality_of_hire_needs_two_parts() -> None:
-    full = CriterionRecord(candidate_id="c", measured_at=_D0, months_since_hire=12,
-                           performance_rating=4, ramp_achieved=True, retained_12m=False)
+    full = CriterionRecord(
+        candidate_id="c",
+        measured_at=_D0,
+        months_since_hire=12,
+        performance_rating=4,
+        ramp_achieved=True,
+        retained_12m=False,
+    )
     v = full.values()
     assert v["performance_rating"] == pytest.approx(0.75)
     assert v["quality_of_hire"] == pytest.approx((0.75 + 1 + 0) / 3)
-    only = CriterionRecord(candidate_id="c", measured_at=_D0, months_since_hire=12,
-                           retained_12m=True).values()
+    only = CriterionRecord(
+        candidate_id="c", measured_at=_D0, months_since_hire=12, retained_12m=True
+    ).values()
     assert only["quality_of_hire"] is None
 
 
 def test_select_criteria_keeps_latest_mature_record() -> None:
     recs = [
-        CriterionRecord(candidate_id="a", measured_at=_D0, months_since_hire=6,
-                        performance_rating=2),
-        CriterionRecord(candidate_id="a", measured_at=_D0 + timedelta(days=180),
-                        months_since_hire=12, performance_rating=4),
-        CriterionRecord(candidate_id="b", measured_at=_D0, months_since_hire=3,
-                        performance_rating=5),
+        CriterionRecord(
+            candidate_id="a", measured_at=_D0, months_since_hire=6, performance_rating=2
+        ),
+        CriterionRecord(
+            candidate_id="a",
+            measured_at=_D0 + timedelta(days=180),
+            months_since_hire=12,
+            performance_rating=4,
+        ),
+        CriterionRecord(
+            candidate_id="b", measured_at=_D0, months_since_hire=3, performance_rating=5
+        ),
     ]
     chosen, early = select_criteria(recs, min_months=6)
     assert set(chosen) == {"a"}
@@ -158,9 +187,11 @@ def test_select_criteria_keeps_latest_mature_record() -> None:
 
 def test_predictors_are_z_scored_within_scenario() -> None:
     sessions = [
-        ScoredSession(candidate_id=f"c{i}", scenario_id=sid,
-                      fingerprint=fingerprint({d: base + 0.1 * i for d in DIMENSIONS},
-                                              scenario_id=sid))
+        ScoredSession(
+            candidate_id=f"c{i}",
+            scenario_id=sid,
+            fingerprint=fingerprint({d: base + 0.1 * i for d in DIMENSIONS}, scenario_id=sid),
+        )
         for sid, base in (("scenario_a", 0.2), ("scenario_b", 0.5))
         for i in range(5)
     ]
@@ -212,9 +243,12 @@ def test_criterion_unreliability_correction_recovers_true_validity() -> None:
 
 def test_concurrent_design_skips_range_correction_and_says_so() -> None:
     sessions, records = _cohort(1000, rho=0.5, hire_share=0.3, select_on_score=True)
-    report = run_study(sessions, records,
-                       StudyConfig(design="concurrent", criterion_reliability=None),
-                       tenant_id="t")
+    report = run_study(
+        sessions,
+        records,
+        StudyConfig(design="concurrent", criterion_reliability=None),
+        tenant_id="t",
+    )
     c = _coef(report)
     assert c.range_restriction_u is None
     assert c.r_operational == pytest.approx(c.r)
@@ -236,9 +270,11 @@ def test_dimension_correlations_reflect_shared_factor() -> None:
 
 @pytest.mark.parametrize(
     ("hires", "status"),
-    [(MIN_N_REPORTED - 1, "insufficient_data"),
-     (MIN_N_REPORTED, "underpowered"),
-     (MIN_N_POWERED, "reported")],
+    [
+        (MIN_N_REPORTED - 1, "insufficient_data"),
+        (MIN_N_REPORTED, "underpowered"),
+        (MIN_N_POWERED, "reported"),
+    ],
 )
 def test_sample_size_gates(hires: int, status: str) -> None:
     sessions, records = _cohort(400)
@@ -256,12 +292,18 @@ def test_sample_size_gates(hires: int, status: str) -> None:
 def test_counts_unlinked_and_too_early_records() -> None:
     sessions, records = _cohort(100)
     extra = [
-        CriterionRecord(candidate_id="stranger", measured_at=_D0, months_since_hire=9,
-                        performance_rating=3),
-        CriterionRecord(candidate_id="c0000", measured_at=_D0 + timedelta(days=1),
-                        months_since_hire=2, performance_rating=3),
-        CriterionRecord(candidate_id="newbie", measured_at=_D0, months_since_hire=1,
-                        retained_12m=True),
+        CriterionRecord(
+            candidate_id="stranger", measured_at=_D0, months_since_hire=9, performance_rating=3
+        ),
+        CriterionRecord(
+            candidate_id="c0000",
+            measured_at=_D0 + timedelta(days=1),
+            months_since_hire=2,
+            performance_rating=3,
+        ),
+        CriterionRecord(
+            candidate_id="newbie", measured_at=_D0, months_since_hire=1, retained_12m=True
+        ),
     ]
     report = run_study(sessions, records + extra, StudyConfig(), tenant_id="t")
     assert report.n_assessed == 100
@@ -302,8 +344,9 @@ def test_composite_uses_mfrm_theta_when_calibrated() -> None:
 
 def test_utility_uses_operational_validity_of_the_composite() -> None:
     sessions, records = _cohort(800, rho=0.5, hire_share=0.5)
-    inputs = UtilityInputs(sd_y=60_000, selection_ratio=0.5, tenure_years=2.5, n_hired=10,
-                           cost_per_assessment=40)
+    inputs = UtilityInputs(
+        sd_y=60_000, selection_ratio=0.5, tenure_years=2.5, n_hired=10, cost_per_assessment=40
+    )
     report = run_study(sessions, records, StudyConfig(utility=inputs), tenant_id="t")
     u = report.utility
     assert u is not None
@@ -318,7 +361,8 @@ def test_utility_uses_operational_validity_of_the_composite() -> None:
 
 def test_no_utility_without_a_reportable_composite() -> None:
     sessions, records = _cohort(100)
-    inputs = UtilityInputs(sd_y=1, selection_ratio=0.5, tenure_years=1, n_hired=1,
-                           cost_per_assessment=0)
+    inputs = UtilityInputs(
+        sd_y=1, selection_ratio=0.5, tenure_years=1, n_hired=1, cost_per_assessment=0
+    )
     report = run_study(sessions, records[:10], StudyConfig(utility=inputs), tenant_id="t")
     assert report.utility is None

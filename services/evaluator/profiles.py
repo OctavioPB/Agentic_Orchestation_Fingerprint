@@ -115,8 +115,9 @@ def _logsumexp(vals: Sequence[float]) -> float:
 def _kmeanspp(data: list[list[float]], k: int, rng: random.Random) -> list[list[float]]:
     centers = [list(rng.choice(data))]
     while len(centers) < k:
-        d2 = [min(sum((a - b) ** 2 for a, b in zip(x, c, strict=True)) for c in centers)
-              for x in data]
+        d2 = [
+            min(sum((a - b) ** 2 for a, b in zip(x, c, strict=True)) for c in centers) for x in data
+        ]
         total = sum(d2)
         if total <= 0:
             centers.append(list(rng.choice(data)))
@@ -146,8 +147,9 @@ def _em(
         resp = []
         ll = 0.0
         for x in data:
-            logs = [math.log(max(weights[j], 1e-300)) + _log_density(x, mu[j], var[j])
-                    for j in range(k)]
+            logs = [
+                math.log(max(weights[j], 1e-300)) + _log_density(x, mu[j], var[j]) for j in range(k)
+            ]
             z = _logsumexp(logs)
             ll += z
             resp.append([math.exp(v - z) for v in logs])
@@ -163,11 +165,15 @@ def _em(
                 weights[j] = 1e-3
                 continue
             weights[j] = nj / n
-            mu[j] = [sum(r[j] * x[i] for r, x in zip(resp, data, strict=True)) / nj
-                     for i in range(d)]
+            mu[j] = [
+                sum(r[j] * x[i] for r, x in zip(resp, data, strict=True)) / nj for i in range(d)
+            ]
             var[j] = [
-                max(sum(r[j] * (x[i] - mu[j][i]) ** 2 for r, x in zip(resp, data, strict=True))
-                    / nj, _VAR_FLOOR)
+                max(
+                    sum(r[j] * (x[i] - mu[j][i]) ** 2 for r, x in zip(resp, data, strict=True))
+                    / nj,
+                    _VAR_FLOOR,
+                )
                 for i in range(d)
             ]
         s = sum(weights)
@@ -220,8 +226,10 @@ def fit_profiles(
     if n < MIN_PERSONS_EXPLORATORY or len(dims) < 2:
         return ProfileModel(
             status="insufficient_data",
-            reason=(f"{n} candidates with complete scores on {len(dims)} dimensions; at least "
-                    f"{MIN_PERSONS_EXPLORATORY} candidates and 2 dimensions are needed"),
+            reason=(
+                f"{n} candidates with complete scores on {len(dims)} dimensions; at least "
+                f"{MIN_PERSONS_EXPLORATORY} candidates and 2 dimensions are needed"
+            ),
             n_persons=n,
             n_excluded=n_all - n,
             dimensions=dims,
@@ -247,10 +255,16 @@ def fit_profiles(
         min_share = min(w)
         admissible = min_share >= MIN_PROFILE_SHARE
         ent = _entropy(resp, k)
-        choices.append(ModelChoice(k=k, log_likelihood=round(ll, 3), bic=round(bic, 3),
-                                   min_share=round(min_share, 4),
-                                   entropy=round(ent, 4) if ent is not None else None,
-                                   admissible=admissible))
+        choices.append(
+            ModelChoice(
+                k=k,
+                log_likelihood=round(ll, 3),
+                bic=round(bic, 3),
+                min_share=round(min_share, 4),
+                entropy=round(ent, 4) if ent is not None else None,
+                admissible=admissible,
+            )
+        )
         if admissible and (best is None or bic < best[0]):
             best = (bic, k, (w, mu, var, ent))
     assert best is not None  # k = 1 is always admissible
@@ -259,19 +273,22 @@ def fit_profiles(
     profiles = []
     for pid, j in enumerate(order, start=1):
         z = {d: round(mu[j][i], 3) for i, d in enumerate(dims)}
-        profiles.append(Profile(
-            profile_id=pid,
-            label=_label(z),
-            share=round(w[j], 4),
-            means={d: round(center[i] + scale[i] * mu[j][i], 4) for i, d in enumerate(dims)},
-            sds={d: round(scale[i] * math.sqrt(var[j][i]), 4) for i, d in enumerate(dims)},
-            z_means=z,
-        ))
+        profiles.append(
+            Profile(
+                profile_id=pid,
+                label=_label(z),
+                share=round(w[j], 4),
+                means={d: round(center[i] + scale[i] * mu[j][i], 4) for i, d in enumerate(dims)},
+                sds={d: round(scale[i] * math.sqrt(var[j][i]), 4) for i, d in enumerate(dims)},
+                z_means=z,
+            )
+        )
     status: Status = "calibrated" if n >= MIN_PERSONS_CALIBRATED else "exploratory"
     return ProfileModel(
         status=status,
-        reason=None if status == "calibrated" else (
-            f"fewer than {MIN_PERSONS_CALIBRATED} candidates; profiles are exploratory"),
+        reason=None
+        if status == "calibrated"
+        else (f"fewer than {MIN_PERSONS_CALIBRATED} candidates; profiles are exploratory"),
         n_persons=n,
         n_excluded=n_all - n,
         dimensions=dims,
@@ -290,21 +307,26 @@ def fit_profiles(
 
 def membership(scores: Mapping[str, float | None], model: ProfileModel) -> Membership:
     if model.status == "insufficient_data" or not model.profiles:
-        return Membership(status="not_calibrated", reason=model.reason,
-                          model_status=model.status)
+        return Membership(status="not_calibrated", reason=model.reason, model_status=model.status)
     x: list[float | None] = []
     for d in model.dimensions:
         v = scores.get(d)
         x.append(None if v is None else (float(v) - model.center[d]) / model.scale[d])
     used = sum(v is not None for v in x)
     if used == 0:
-        return Membership(status="insufficient_evidence", model_status=model.status,
-                          reason="no score on the profile dimensions")
-    logs = [math.log(w) + _log_density(x, m, v)
-            for w, m, v in zip(model.weights, model.mu, model.var, strict=True)]
+        return Membership(
+            status="insufficient_evidence",
+            model_status=model.status,
+            reason="no score on the profile dimensions",
+        )
+    logs = [
+        math.log(w) + _log_density(x, m, v)
+        for w, m, v in zip(model.weights, model.mu, model.var, strict=True)
+    ]
     z = _logsumexp(logs)
-    probs = {p.profile_id: round(math.exp(lg - z), 4)
-             for p, lg in zip(model.profiles, logs, strict=True)}
+    probs = {
+        p.profile_id: round(math.exp(lg - z), 4) for p, lg in zip(model.profiles, logs, strict=True)
+    }
     top = max(probs, key=lambda pid: probs[pid])
     return Membership(
         status="assigned",

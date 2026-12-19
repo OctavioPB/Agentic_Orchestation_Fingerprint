@@ -1,4 +1,5 @@
 """Calibration Studio API (Sprint 13) with an in-memory fake of the ratings table."""
+
 from __future__ import annotations
 
 from unittest.mock import MagicMock

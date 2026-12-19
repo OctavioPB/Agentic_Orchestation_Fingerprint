@@ -118,15 +118,18 @@ def wls(
 ) -> tuple[list[float], list[list[float]], float] | None:
     """Weighted least squares with known variances (1/w): β, Cov(β), and Q."""
     p = len(x[0])
-    xtwx = [[sum(w[k] * x[k][i] * x[k][j] for k in range(len(y))) for j in range(p)]
-            for i in range(p)]
+    xtwx = [
+        [sum(w[k] * x[k][i] * x[k][j] for k in range(len(y))) for j in range(p)] for i in range(p)
+    ]
     xtwy = [sum(w[k] * x[k][i] * y[k] for k in range(len(y))) for i in range(p)]
     inv = _invert(xtwx)
     if inv is None:
         return None
     beta = [sum(inv[i][j] * xtwy[j] for j in range(p)) for i in range(p)]
-    q = sum(w[k] * (y[k] - sum(b * xv for b, xv in zip(beta, x[k], strict=True))) ** 2
-            for k in range(len(y)))
+    q = sum(
+        w[k] * (y[k] - sum(b * xv for b, xv in zip(beta, x[k], strict=True))) ** 2
+        for k in range(len(y))
+    )
     return beta, inv, q
 
 
@@ -143,8 +146,13 @@ def _packs(radicals: Sequence[VariantRadicals]) -> tuple[str, list[str]]:
 
 
 def feature_names(reference: str, others: Sequence[str]) -> list[str]:  # noqa: ARG001
-    return ["intercept", "chaos_earlier_10min", "n_faults", "fault_turn_offset",
-            *[f"pack:{p}" for p in others]]
+    return [
+        "intercept",
+        "chaos_earlier_10min",
+        "n_faults",
+        "fault_turn_offset",
+        *[f"pack:{p}" for p in others],
+    ]
 
 
 def features(r: VariantRadicals, others: Sequence[str]) -> list[float]:
@@ -173,14 +181,19 @@ def fit_difficulty(
     # Drop features with no variation among calibrated variants (not identified).
     names = feature_names(reference, others)
     xs_full = [features(r, others) for r in used]
-    keep = [0] + [j for j in range(1, len(names))
-                  if len({row[j] for row in xs_full}) > 1]
+    keep = [0] + [j for j in range(1, len(names)) if len({row[j] for row in xs_full}) > 1]
     names = [names[j] for j in keep]
-    base = DifficultyModel(template_id=template_id, status="insufficient_data",
-                           n_variants=len(used), reference_pack=reference)
+    base = DifficultyModel(
+        template_id=template_id,
+        status="insufficient_data",
+        n_variants=len(used),
+        reference_pack=reference,
+    )
     if len(used) < len(names) + MIN_EXTRA_VARIANTS:
-        base.reason = (f"{len(used)} calibrated scenarios; the model needs at least "
-                       f"{len(names) + MIN_EXTRA_VARIANTS}")
+        base.reason = (
+            f"{len(used)} calibrated scenarios; the model needs at least "
+            f"{len(names) + MIN_EXTRA_VARIANTS}"
+        )
         return base
     x = [[row[j] for j in keep] for row in xs_full]
     y = [measures[r.scenario_id][0] for r in used]
@@ -197,8 +210,15 @@ def fit_difficulty(
     coefs = []
     for i, name in enumerate(names):
         se = math.sqrt(max(cov[i][i], 0.0))
-        coefs.append(Coefficient(name=name, estimate=beta[i], se=se,
-                                 ci_low=beta[i] - _Z95 * se, ci_high=beta[i] + _Z95 * se))
+        coefs.append(
+            Coefficient(
+                name=name,
+                estimate=beta[i],
+                se=se,
+                ci_low=beta[i] - _Z95 * se,
+                ci_high=beta[i] + _Z95 * se,
+            )
+        )
     flagged = [
         c.name.removeprefix("pack:")
         for c in coefs
@@ -228,18 +248,23 @@ def predict(model: DifficultyModel, r: VariantRadicals) -> tuple[float, float] |
     packs = {n.removeprefix("pack:") for n in names if n.startswith("pack:")}
     if r.domain_pack != model.reference_pack and r.domain_pack not in packs:
         return None
-    full = dict(zip(feature_names(model.reference_pack, sorted(packs)),
-                    features(r, sorted(packs)), strict=True))
+    full = dict(
+        zip(
+            feature_names(model.reference_pack, sorted(packs)),
+            features(r, sorted(packs)),
+            strict=True,
+        )
+    )
     x = [full[n] for n in names]
     beta = [c.estimate for c in model.coefficients]
     mean = sum(b * v for b, v in zip(beta, x, strict=True))
-    var = sum(x[i] * model.covariance[i][j] * x[j]
-              for i in range(len(x)) for j in range(len(x)))
+    var = sum(x[i] * model.covariance[i][j] * x[j] for i in range(len(x)) for j in range(len(x)))
     return mean, math.sqrt(max(var, 0.0))
 
 
 def compare_forms(
-    radicals: Sequence[VariantRadicals], measures: Mapping[str, tuple[float, float]],
+    radicals: Sequence[VariantRadicals],
+    measures: Mapping[str, tuple[float, float]],
     margin: float = EQUIVALENCE_MARGIN,
 ) -> tuple[str | None, list[FormComparison]]:
     parent = next((r for r in radicals if r.is_parent), None)
@@ -250,9 +275,15 @@ def compare_forms(
             continue
         m = measures.get(r.scenario_id)
         if m is None or p is None:
-            out.append(FormComparison(scenario_id=r.scenario_id, domain_pack=r.domain_pack,
-                                      delta=m[0] if m else None, se=m[1] if m else None,
-                                      status="not_calibrated"))
+            out.append(
+                FormComparison(
+                    scenario_id=r.scenario_id,
+                    domain_pack=r.domain_pack,
+                    delta=m[0] if m else None,
+                    se=m[1] if m else None,
+                    status="not_calibrated",
+                )
+            )
             continue
         diff = m[0] - p[0]
         se = math.sqrt(m[1] ** 2 + p[1] ** 2)
@@ -262,9 +293,17 @@ def compare_forms(
             status = "different"
         else:
             status = "undetermined"
-        out.append(FormComparison(scenario_id=r.scenario_id, domain_pack=r.domain_pack,
-                                  delta=m[0], se=m[1], diff_from_parent=diff, se_diff=se,
-                                  status=status))
+        out.append(
+            FormComparison(
+                scenario_id=r.scenario_id,
+                domain_pack=r.domain_pack,
+                delta=m[0],
+                se=m[1],
+                diff_from_parent=diff,
+                se_diff=se,
+                status=status,
+            )
+        )
     return (parent.scenario_id if parent else None), out
 
 
@@ -275,14 +314,17 @@ def forms_reports(
     if calibration.status == "insufficient_data":
         measures: dict[str, tuple[float, float]] = {}
     else:
-        measures = {e.element: (e.measure, e.se) for e in calibration.scenarios
-                    if e.se is not None}
+        measures = {e.element: (e.measure, e.se) for e in calibration.scenarios if e.se is not None}
     by_template: dict[str, list[VariantRadicals]] = {}
     for r in radicals:
         by_template.setdefault(r.template_id, []).append(r)
     out = {}
     for tid, rs in sorted(by_template.items()):
         parent_id, forms = compare_forms(rs, measures)
-        out[tid] = FormsReport(template_id=tid, parent_scenario_id=parent_id, forms=forms,
-                               model=fit_difficulty(tid, rs, measures))
+        out[tid] = FormsReport(
+            template_id=tid,
+            parent_scenario_id=parent_id,
+            forms=forms,
+            model=fit_difficulty(tid, rs, measures),
+        )
     return out

@@ -57,7 +57,9 @@ class OpenAIEmbeddingClient(EmbeddingClient):
         client = openai.AsyncOpenAI(api_key=self._api_key)
         t0 = time.monotonic()
         response = await instrument_embeddings(
-            provider="openai", model=_MODEL, batch_size=len(texts),
+            provider="openai",
+            model=_MODEL,
+            batch_size=len(texts),
             call=lambda: client.embeddings.create(model=_MODEL, input=texts),
             input_tokens=lambda r: r.usage.total_tokens,
         )

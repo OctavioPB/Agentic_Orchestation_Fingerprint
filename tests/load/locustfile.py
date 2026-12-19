@@ -7,6 +7,7 @@ Run:
 The test passes if no assertion errors appear in the console output.
 Latency assertions are checked in test_session_creation.py using asyncio.
 """
+
 from __future__ import annotations
 
 from locust import HttpUser, between, task
