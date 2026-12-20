@@ -331,6 +331,21 @@ export const CalibrationReportSchema = z.object({
       judge_median: SubScoresSchema.nullable(),
     }),
   ),
+  // Pairwise (Bradley–Terry) audit against the SME consensus, aggregates only (ADR-021).
+  pairwise: z
+    .object({
+      model_id: z.string(),
+      anchor_version: z.string(),
+      run_at: z.string(),
+      n_comparisons: z.number(),
+      position_consistency: z.number().nullable(),
+      vs_sme_spearman: z.number().nullable(),
+      vs_sme_bracket_hit_rate: z.number().nullable(),
+      by_sub_dimension: z.record(z.number().nullable()),
+      flags: z.array(z.string()),
+    })
+    .nullable()
+    .optional(),
 });
 export type CalibrationReport = z.infer<typeof CalibrationReportSchema>;
 

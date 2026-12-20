@@ -189,6 +189,46 @@ function AgreementCard({
   );
 }
 
+function fmtShare(v: number | null | undefined): string {
+  return v === null || v === undefined ? '—' : `${Math.round(v * 100)}%`;
+}
+
+function PairwiseCard({ pairwise }: { pairwise: NonNullable<CalibrationReport['pairwise']> }) {
+  const stats: [string, string][] = [
+    ['Rank agreement with SMEs (ρ)', fmtAlpha(pairwise.vs_sme_spearman)],
+    ['Within the anchor bracket', fmtShare(pairwise.vs_sme_bracket_hit_rate)],
+    ['Same verdict when swapped', fmtShare(pairwise.position_consistency)],
+  ];
+  return (
+    <div style={{ ...card, marginBottom: 20 }}>
+      <div style={label}>Pairwise check against rubric anchors</div>
+      <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', margin: '6px 0 14px' }}>
+        The Shadow Agent compared each prompt with the rubric&apos;s own 2, 5 and 8 examples, in both
+        orders. Comparisons drift less than absolute scores; this shows whether the two agree with
+        your SMEs. {pairwise.model_id} · {pairwise.anchor_version} · {pairwise.n_comparisons}{' '}
+        comparisons.
+      </p>
+      <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+        {stats.map(([name, value]) => (
+          <div key={name}>
+            <div style={{ fontFamily: 'var(--fd)', fontSize: 28, fontWeight: 300, color: 'var(--primary)' }}>
+              {value}
+            </div>
+            <div style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)' }}>{name}</div>
+          </div>
+        ))}
+      </div>
+      {pairwise.flags.length > 0 && (
+        <ul style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--dark)', margin: '14px 0 0', paddingLeft: 18 }}>
+          {pairwise.flags.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ReportView({ report }: { report: CalibrationReport }) {
   const bias = report.judge_minus_sme;
   return (
@@ -252,6 +292,7 @@ function ReportView({ report }: { report: CalibrationReport }) {
               <th style={{ fontWeight: 500 }}>SME ↔ SME α</th>
               <th style={{ fontWeight: 500 }}>Shadow ↔ SME α</th>
               <th style={{ fontWeight: 500 }}>Bias</th>
+              {report.pairwise && <th style={{ fontWeight: 500 }}>Pairwise ↔ SME ρ</th>}
             </tr>
           </thead>
           <tbody>
@@ -267,6 +308,7 @@ function ReportView({ report }: { report: CalibrationReport }) {
                     ? '—'
                     : `${d.judge_minus_sme > 0 ? '+' : ''}${d.judge_minus_sme.toFixed(1)}`}
                 </td>
+                {report.pairwise && <td>{fmtAlpha(report.pairwise.by_sub_dimension[d.sub_dimension])}</td>}
               </tr>
             ))}
           </tbody>
@@ -276,6 +318,8 @@ function ReportView({ report }: { report: CalibrationReport }) {
           {report.thresholds.exploratory ?? 0.667} supports exploratory use only.
         </p>
       </div>
+
+      {report.pairwise && <PairwiseCard pairwise={report.pairwise} />}
 
       <div style={card}>
         <div style={{ ...label, marginBottom: 12 }}>Per item</div>

@@ -158,6 +158,23 @@ class JudgeRunSummary(BaseModel):
     audit: dict = Field(default_factory=dict)  # type: ignore[type-arg]
 
 
+class PairwiseCalibrationSummary(BaseModel):
+    """The pairwise (Bradley-Terry) audit against the SME consensus, aggregates only (ADR-021).
+
+    No per-item values, so it can be shown to a rater who has not finished rating.
+    """
+
+    model_id: str
+    anchor_version: str
+    run_at: str
+    n_comparisons: int
+    position_consistency: float | None
+    vs_sme_spearman: float | None
+    vs_sme_bracket_hit_rate: float | None
+    by_sub_dimension: dict[str, float | None] = Field(default_factory=dict)  # rho vs SMEs
+    flags: list[str] = Field(default_factory=list)
+
+
 class CalibrationReport(BaseModel):
     set_version: str
     status: Literal["collecting", "ready"]
@@ -175,6 +192,23 @@ class CalibrationReport(BaseModel):
         default_factory=lambda: {"decision": ALPHA_DECISION, "exploratory": ALPHA_EXPLORATORY}
     )
     items: list[ItemComparison] = Field(default_factory=list)
+    pairwise: PairwiseCalibrationSummary | None = None
+
+
+def sme_medians(cal: CalibrationSet, sme_ratings: list[SmeRating]) -> dict[str, dict[str, float]]:
+    """item -> sub-dimension -> median SME rating, for items at least one SME rated."""
+    valid = set(cal.item_ids)
+    by_item: dict[str, dict[str, SmeRating]] = {}
+    for r in sme_ratings:
+        if r.item_id in valid:
+            by_item.setdefault(r.item_id, {})[r.rater_id] = r
+    return {
+        item: {
+            d: float(statistics.median(getattr(r, d) for r in raters.values()))
+            for d in SUB_DIMENSIONS
+        }
+        for item, raters in by_item.items()
+    }
 
 
 def _agreement(units: list[list[float | None]]) -> Agreement:
@@ -192,6 +226,7 @@ def calibration_report(
     judge_run: JudgeRun | None,
     *,
     include_items: bool = True,
+    pairwise: PairwiseCalibrationSummary | None = None,
 ) -> CalibrationReport:
     """Agreement among SMEs and between the Shadow Agent and the SME consensus."""
     valid = set(cal.item_ids)
@@ -302,4 +337,5 @@ def calibration_report(
             else None
         ),
         items=items,
+        pairwise=pairwise,
     )

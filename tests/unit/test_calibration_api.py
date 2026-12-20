@@ -149,3 +149,47 @@ class TestReport:
             _rate(c, "sme-01", item)
         done = c.get("/calibration/v1/report", params={"rater_id": "sme-01"}).json()
         assert len(done["items"]) == 30
+
+    def test_no_pairwise_summary_without_a_run(self, db: _FakeRatingsDb) -> None:
+        assert _client(db).get("/calibration/v1/report").json()["pairwise"] is None
+
+    def test_pairwise_summary_is_aggregate_only(
+        self, db: _FakeRatingsDb, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from services.api import calibration as api
+        from services.evaluator.pairwise import Comparison, load_anchor_set, new_run
+
+        anchors = load_anchor_set("v1")
+        comparisons = [
+            Comparison(sub_dimension="clarity", first_id=a, second_id=b, verdict="B")
+            for a, b in (("clarity-2", "clarity-5"), ("clarity-5", "clarity-8"))
+        ]
+        run = new_run(
+            comparisons, set_version="v1", anchors=anchors, model_id="m", length_probe=False
+        )
+        seen: list[tuple[str, str, str]] = []
+
+        def fake_load(set_version: str, model_id: str, anchor_version: str):  # type: ignore[no-untyped-def]
+            seen.append((set_version, model_id, anchor_version))
+            return run
+
+        monkeypatch.setattr(api, "load_pairwise_run", fake_load)
+        c = _client(db)
+        _rate(c, "sme-01", _CAL.item_ids[0])
+        report = c.get("/calibration/v1/report", params={"rater_id": "sme-01"}).json()
+        assert seen == [("v1", api._SHADOW_MODEL, "anchors-v1")]  # noqa: SLF001
+        assert report["items"] == []  # still withheld from the unfinished rater
+        pw = report["pairwise"]
+        assert pw["model_id"] == "m" and pw["anchor_version"] == "anchors-v1"
+        assert pw["n_comparisons"] == 2
+        assert set(pw) == {
+            "model_id",
+            "anchor_version",
+            "run_at",
+            "n_comparisons",
+            "position_consistency",
+            "vs_sme_spearman",
+            "vs_sme_bracket_hit_rate",
+            "by_sub_dimension",
+            "flags",
+        }

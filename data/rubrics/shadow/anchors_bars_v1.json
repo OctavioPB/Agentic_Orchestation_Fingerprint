@@ -1,0 +1,61 @@
+{
+  "version": "anchors-v1",
+  "rubric_version": "bars-v1",
+  "description": "Pairwise anchors for the Bradley-Terry audit (ADR-021). Each anchor is the verbatim example prompt the bars-v1 rubric gives for one sub-dimension at 2, 5 or 8, so its value is the rubric's own anchored score, not an SME rating. Immutable: a new rubric or a new anchor needs a new version. A test checks every prompt appears verbatim in prompt_quality_bars_v1.md.",
+  "anchors": [
+    {
+      "anchor_id": "clarity-2",
+      "sub_dimension": "clarity",
+      "value": 2,
+      "prompt": "can you look at the data thing and sort it out"
+    },
+    {
+      "anchor_id": "clarity-5",
+      "sub_dimension": "clarity",
+      "value": 5,
+      "prompt": "Check the orders table, something is wrong with the totals."
+    },
+    {
+      "anchor_id": "clarity-8",
+      "sub_dimension": "clarity",
+      "value": 8,
+      "prompt": "Find the rows in orders where total_amount differs from the sum of its line items, and return their order_id values."
+    },
+    {
+      "anchor_id": "specificity-2",
+      "sub_dimension": "specificity",
+      "value": 2,
+      "prompt": "Improve the pipeline."
+    },
+    {
+      "anchor_id": "specificity-5",
+      "sub_dimension": "specificity",
+      "value": 5,
+      "prompt": "Fix the deduplication step in the ingestion job."
+    },
+    {
+      "anchor_id": "specificity-8",
+      "sub_dimension": "specificity",
+      "value": 8,
+      "prompt": "Change only the dedup key in ingest_events.py from event_id to (event_id, source); do not touch the schema or the downstream jobs."
+    },
+    {
+      "anchor_id": "context_richness-2",
+      "sub_dimension": "context_richness",
+      "value": 2,
+      "prompt": "It's broken again, fix it."
+    },
+    {
+      "anchor_id": "context_richness-5",
+      "sub_dimension": "context_richness",
+      "value": 5,
+      "prompt": "The nightly job failed with a key error, please investigate."
+    },
+    {
+      "anchor_id": "context_richness-8",
+      "sub_dimension": "context_richness",
+      "value": 8,
+      "prompt": "The 02:00 load_customers run failed with KeyError: 'signup_date' after yesterday's migration renamed it to signup_at; the rows written before the failure are still in staging."
+    }
+  ]
+}

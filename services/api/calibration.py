@@ -28,12 +28,23 @@ from services.api.rate_limiter import check_rate_limit
 from services.evaluator.calibration import (
     CalibrationReport,
     CalibrationSet,
+    PairwiseCalibrationSummary,
     SmeRating,
     calibration_report,
     load_calibration_set,
     load_judge_run,
+    sme_medians,
+)
+from services.evaluator.pairwise import (
+    analyze,
+    calibration_summary,
+    load_anchor_set,
+    load_pairwise_run,
 )
 from services.evaluator.shadow_agent import _SHADOW_MODEL, SHADOW_RUBRIC_VERSION
+
+# Anchors the Calibration Studio's pairwise summary is read for (ADR-021).
+PAIRWISE_ANCHOR_SET = "v1"
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/calibration", tags=["calibration"])
@@ -195,4 +206,22 @@ async def get_report(
         rated = {r.item_id for r in ratings if r.rater_id == rater_id}
         include_items = rated >= set(cal.item_ids)
     judge = load_judge_run(cal.version, _SHADOW_MODEL, SHADOW_RUBRIC_VERSION)
-    return calibration_report(cal, ratings, judge, include_items=include_items)
+    return calibration_report(
+        cal,
+        ratings,
+        judge,
+        include_items=include_items,
+        pairwise=_pairwise_summary(cal, ratings),
+    )
+
+
+def _pairwise_summary(
+    cal: CalibrationSet, ratings: list[SmeRating]
+) -> PairwiseCalibrationSummary | None:
+    """The pairwise audit against this tenant's SME medians, when a run exists."""
+    anchors = load_anchor_set(PAIRWISE_ANCHOR_SET)
+    run = load_pairwise_run(cal.version, _SHADOW_MODEL, anchors.version)
+    if run is None or anchors.rubric_version != cal.rubric_version:
+        return None
+    report = analyze(run, cal.items, anchors, sme=sme_medians(cal, ratings))
+    return calibration_summary(report, run)
