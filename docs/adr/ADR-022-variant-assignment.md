@@ -81,6 +81,8 @@ Each assignment stores an `AssignmentRecord` in `form_assignments` with:
 
 Template ids are matched against the catalogue and never used as a raw path. The tenant and candidate purges delete assignment rows.
 
+**Dashboard (Sprint 27).** The Assignment page previews the pool for a template, optionally for one candidate and with field test on or off. It shows each form's calibration and its outcome in words, and warns when a template request would get a 409. The session page shows the assignment record of a session started from a template: the form, pool, attempt, band size, policy and every form considered. The dashboard does not start sessions. `POST /sessions` makes a session active at once, and only the orchestrator also provisions its sandbox.
+
 ## Consequences
 
 **Enables**

@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
-import type { DimensionResult, Fingerprint, SessionMeasurement } from '@/services/api';
-import { getFingerprint, getSessionMeasurement } from '@/services/api';
+import type { AssignmentRecord, DimensionResult, Fingerprint, SessionMeasurement } from '@/services/api';
+import { getFingerprint, getSessionAssignment, getSessionMeasurement } from '@/services/api';
 import {
   INSUFFICIENT_LABEL,
   SCORE_KEYS,
@@ -30,6 +30,7 @@ import ReasoningTrace from '@/components/charts/ReasoningTrace';
 import InteractionGraph from '@/components/charts/InteractionGraph';
 import MeasureAttribution from '@/components/charts/MeasureAttribution';
 import GroundedReport from '@/components/report/GroundedReport';
+import AssignmentRecordCard from '@/components/assignment/AssignmentRecordCard';
 
 const SCORE_LABELS: Record<string, string> = {
   efficiency_ratio: 'Efficiency Ratio',
@@ -132,6 +133,7 @@ export default function FingerprintPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [measurement, setMeasurement] = useState<SessionMeasurement | null>(null);
+  const [assignment, setAssignment] = useState<AssignmentRecord | null>(null);
 
   useEffect(() => {
     const token = getTokenFromCookie();
@@ -151,6 +153,10 @@ export default function FingerprintPage() {
     getSessionMeasurement(params.sessionId, token, tenantId)
       .then(setMeasurement)
       .catch(() => setMeasurement(null));
+    // Optional: only sessions started from a template have an assignment record.
+    getSessionAssignment(params.sessionId, token, tenantId)
+      .then(setAssignment)
+      .catch(() => setAssignment(null));
   }, [params.sessionId]);
 
   if (loading) {
@@ -379,6 +385,13 @@ export default function FingerprintPage() {
             </h3>
             <MeasureAttribution measurement={measurement} />
           </div>
+        </section>
+      )}
+
+      {/* How the form was chosen (Sprint 27, ADR-022) */}
+      {assignment && (
+        <section style={{ maxWidth: 1200, margin: '0 auto', padding: '24px 48px 0' }}>
+          <AssignmentRecordCard record={assignment} />
         </section>
       )}
 
