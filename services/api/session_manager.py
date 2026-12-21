@@ -1,4 +1,5 @@
 """Session state machine — pure Python, zero I/O. Safe to unit-test without mocks."""
+
 from __future__ import annotations
 
 import logging
@@ -76,15 +77,12 @@ class SessionManager:
         allowed = _VALID_TRANSITIONS[record.state]
         if new_state not in allowed:
             raise InvalidTransitionError(
-                f"Cannot transition {record.state!r} → {new_state!r} "
-                f"for session {session_id!r}"
+                f"Cannot transition {record.state!r} → {new_state!r} for session {session_id!r}"
             )
         record.state = new_state
         if new_state == SessionState.COMPLETED:
             record.ended_at = datetime.now(UTC)
-        logger.info(
-            "session_transitioned session_id=%s state=%s", session_id, new_state
-        )
+        logger.info("session_transitioned session_id=%s state=%s", session_id, new_state)
         return record
 
     def get(self, session_id: str) -> SessionRecord | None:

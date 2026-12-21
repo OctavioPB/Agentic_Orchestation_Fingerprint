@@ -1,4 +1,5 @@
 """In-memory sliding-window rate limiter: 100 requests per minute per tenant."""
+
 from __future__ import annotations
 
 import time

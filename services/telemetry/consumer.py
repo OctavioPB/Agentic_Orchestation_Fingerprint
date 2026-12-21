@@ -1,4 +1,5 @@
 """Base async Kafka consumer with manual commit and DLQ routing for malformed events."""
+
 from __future__ import annotations
 
 import asyncio

@@ -1,4 +1,5 @@
 """Pydantic v2 models for all orchid telemetry events."""
+
 from __future__ import annotations
 
 import uuid
@@ -20,6 +21,8 @@ class EventType(StrEnum):
     CHAOS_INJECTED = "CHAOS_INJECTED"
     SCENARIO_STARTED = "SCENARIO_STARTED"
     SCENARIO_ENDED = "SCENARIO_ENDED"
+    # Sprint 14 (ADR-009): incident-resolution check run by the orchestrator at session end.
+    OUTCOME_CHECKED = "OUTCOME_CHECKED"
 
 
 class AgentName(StrEnum):
@@ -55,6 +58,11 @@ class AgentResponsePayload(BaseModel):
     model: str
     latency_ms: int
     token_count: int
+    # Ground-truth fault label (Sprint 11, ADR-005). Set only when a scripted fault was
+    # injected into this response. Telemetry-only: never sent to the candidate.
+    injected_fault_id: str | None = None
+    fault_type: str | None = None
+    fault_script_version: str | None = None
 
 
 class CorrectionIssuedPayload(BaseModel):
@@ -105,6 +113,17 @@ class ScenarioEndedPayload(BaseModel):
     duration_sec: int
 
 
+class OutcomeCheckedPayload(BaseModel):
+    """Result of one scenario outcome check (system state, never code quality — ADR-009)."""
+
+    check_id: str
+    checks_version: str
+    passed: bool
+    chaos_related: bool = False
+    exit_code: int | None = None
+    detail: str = ""
+
+
 # ─── Envelope ──────────────────────────────────────────────────────────────────
 
 
@@ -150,9 +169,7 @@ class TelemetryEvent(BaseModel):
         return cls.make(session_id, EventType.AGENT_RESPONSE, payload)
 
     @classmethod
-    def correction_issued(
-        cls, session_id: str, payload: CorrectionIssuedPayload
-    ) -> TelemetryEvent:
+    def correction_issued(cls, session_id: str, payload: CorrectionIssuedPayload) -> TelemetryEvent:
         return cls.make(session_id, EventType.CORRECTION_ISSUED, payload)
 
     @classmethod
@@ -168,10 +185,12 @@ class TelemetryEvent(BaseModel):
         return cls.make(session_id, EventType.CHAOS_INJECTED, payload)
 
     @classmethod
-    def scenario_started(
-        cls, session_id: str, payload: ScenarioStartedPayload
-    ) -> TelemetryEvent:
+    def scenario_started(cls, session_id: str, payload: ScenarioStartedPayload) -> TelemetryEvent:
         return cls.make(session_id, EventType.SCENARIO_STARTED, payload)
+
+    @classmethod
+    def outcome_checked(cls, session_id: str, payload: OutcomeCheckedPayload) -> TelemetryEvent:
+        return cls.make(session_id, EventType.OUTCOME_CHECKED, payload)
 
     @classmethod
     def scenario_ended(cls, session_id: str, payload: ScenarioEndedPayload) -> TelemetryEvent:

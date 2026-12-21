@@ -7,6 +7,15 @@ import Link from 'next/link';
 import { decodeTenantId, getTokenFromCookie } from '@/lib/auth';
 import type { Fingerprint, Scores } from '@/services/api';
 import { getFingerprint } from '@/services/api';
+import {
+  INSUFFICIENT_LABEL,
+  type DimensionComparison,
+  comparableAverages,
+  comparabilityIssues,
+  compareDimension,
+  detailOf,
+  pct,
+} from '@/lib/scores';
 import Eyebrow from '@/components/ui/Eyebrow';
 import StyleClusterBadge from '@/components/ui/StyleClusterBadge';
 import ScoreRadar from '@/components/charts/ScoreRadar';
@@ -20,11 +29,20 @@ const SCORE_META: { key: keyof Scores; label: string }[] = [
   { key: 'correction_velocity', label: 'Correction Velocity' },
   { key: 'decomposition_score', label: 'Decomposition' },
   { key: 'chaos_resilience', label: 'Chaos Resilience' },
+  { key: 'verification', label: 'Verification' },
 ];
 
-function avgScore(scores: Scores): number {
-  const vals = Object.values(scores) as number[];
-  return vals.reduce((a, b) => a + b, 0) / vals.length;
+function verdictText(cmp: DimensionComparison, nameA: string, nameB: string): string {
+  switch (cmp.kind) {
+    case 'insufficient':
+      return INSUFFICIENT_LABEL;
+    case 'tied':
+      return 'Tied';
+    case 'overlap':
+      return 'Within uncertainty';
+    case 'lead':
+      return `${cmp.winner === 'A' ? nameA : nameB} +${Math.round(Math.abs(cmp.delta) * 100)} pts`;
+  }
 }
 
 /** Delta summary row comparing each dimension between A and B. */
@@ -39,10 +57,11 @@ function DeltaSummary({
   nameA: string;
   nameB: string;
 }) {
-  const avgA = avgScore(fpA.scores);
-  const avgB = avgScore(fpB.scores);
+  // Averages only over dimensions scored for BOTH candidates: missing evidence ≠ 0.
+  const { avgA, avgB, n: nComparable } = comparableAverages(fpA.scores, fpB.scores);
   const overallWinner = avgA >= avgB ? nameA : nameB;
   const overallDelta = Math.abs(avgA - avgB);
+  const issues = comparabilityIssues(fpA, fpB);
 
   return (
     <div
@@ -56,6 +75,25 @@ function DeltaSummary({
       }}
     >
       <Eyebrow>Head-to-head delta</Eyebrow>
+      {issues.length > 0 && (
+        <div
+          role="note"
+          style={{
+            fontFamily: 'var(--fb)',
+            fontSize: 12,
+            lineHeight: 1.6,
+            color: '#7A4F00',
+            background: '#FFFBF0',
+            borderLeft: '3px solid var(--gold)',
+            borderRadius: 6,
+            padding: '10px 14px',
+            margin: '4px 0 16px',
+          }}
+        >
+          <strong>Read these differences with care:</strong> the two sessions are{' '}
+          {issues.join('; ')}.
+        </div>
+      )}
       <div
         style={{
           display: 'flex',
@@ -65,39 +103,46 @@ function DeltaSummary({
           marginTop: 12,
         }}
       >
-        <div>
-          <span
-            style={{
-              fontFamily: "'Fraunces', Georgia, serif",
-              fontSize: 22,
-              fontWeight: 400,
-              color: 'var(--primary)',
-            }}
-          >
-            {overallWinner}
+        {nComparable === 0 ? (
+          <span style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)' }}>
+            No dimension has enough evidence for both candidates to compare.
           </span>
-          <span
-            style={{
-              fontFamily: 'var(--fb)',
-              fontSize: 12,
-              color: 'var(--mid)',
-              marginLeft: 10,
-            }}
-          >
-            leads overall by {Math.round(overallDelta * 100)} pts avg
-          </span>
-        </div>
+        ) : (
+          <div>
+            <span
+              style={{
+                fontFamily: "'Fraunces', Georgia, serif",
+                fontSize: 22,
+                fontWeight: 400,
+                color: 'var(--primary)',
+              }}
+            >
+              {overallWinner}
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--fb)',
+                fontSize: 12,
+                color: 'var(--mid)',
+                marginLeft: 10,
+              }}
+            >
+              leads by {Math.round(overallDelta * 100)} pts avg across {nComparable} comparable{' '}
+              {nComparable === 1 ? 'dimension' : 'dimensions'}
+            </span>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {SCORE_META.map(({ key, label }) => {
           const vA = fpA.scores[key];
           const vB = fpB.scores[key];
-          const delta = vA - vB;
-          const winner = delta >= 0 ? nameA : nameB;
-          const absDelta = Math.abs(delta);
-          const pctA = Math.round(vA * 100);
-          const pctB = Math.round(vB * 100);
+          const cmp = compareDimension(vA, vB, detailOf(fpA, key), detailOf(fpB, key));
+          const aAhead = cmp.kind === 'lead' && cmp.winner === 'A';
+          const bAhead = cmp.kind === 'lead' && cmp.winner === 'B';
+          const pctA = Math.round((vA ?? 0) * 100);
+          const pctB = Math.round((vB ?? 0) * 100);
 
           return (
             <div key={key}>
@@ -119,13 +164,16 @@ function DeltaSummary({
                     fontFamily: 'var(--fb)',
                     fontSize: 10,
                     fontWeight: 600,
-                    color: absDelta < 0.03 ? 'var(--mid)' : 'var(--primary)',
+                    color: cmp.kind === 'lead' ? 'var(--primary)' : 'var(--mid)',
                     letterSpacing: '0.5px',
                   }}
+                  title={
+                    cmp.kind === 'overlap'
+                      ? 'The 90% intervals overlap: the difference may be noise.'
+                      : undefined
+                  }
                 >
-                  {absDelta < 0.03
-                    ? 'Tied'
-                    : `${winner} +${Math.round(absDelta * 100)} pts`}
+                  {verdictText(cmp, nameA, nameB)}
                 </span>
               </div>
               {/* Dual bar */}
@@ -140,7 +188,7 @@ function DeltaSummary({
                     flexShrink: 0,
                   }}
                 >
-                  {pctA}%
+                  {pct(vA)}
                 </span>
                 <div
                   style={{
@@ -156,7 +204,7 @@ function DeltaSummary({
                   <div
                     style={{
                       width: `${pctA}%`,
-                      background: delta >= 0 ? 'var(--primary)' : 'var(--primary-30)',
+                      background: aAhead ? 'var(--primary)' : 'var(--primary-30)',
                       borderRadius: 4,
                       transition: 'width 0.3s',
                     }}
@@ -177,7 +225,7 @@ function DeltaSummary({
                   <div
                     style={{
                       width: `${pctB}%`,
-                      background: delta < 0 ? 'var(--primary)' : 'var(--primary-30)',
+                      background: bAhead ? 'var(--primary)' : 'var(--primary-30)',
                       borderRadius: 4,
                       transition: 'width 0.3s',
                     }}
@@ -192,7 +240,7 @@ function DeltaSummary({
                     flexShrink: 0,
                   }}
                 >
-                  {pctB}%
+                  {pct(vB)}
                 </span>
               </div>
             </div>
@@ -309,8 +357,11 @@ function FingerprintColumn({ fp, label }: { fp: Fingerprint | null; label: strin
                 }}
               >
                 <span>{scoreLabel}</span>
-                <span style={{ fontWeight: 600, color: 'var(--primary)' }}>
-                  {Math.round(val * 100)}%
+                <span
+                  style={{ fontWeight: 600, color: val == null ? 'var(--primary-30)' : 'var(--primary)' }}
+                  title={val == null ? (detailOf(fp, key)?.reason ?? INSUFFICIENT_LABEL) : undefined}
+                >
+                  {pct(val)}
                 </span>
               </div>
               <div
@@ -324,7 +375,7 @@ function FingerprintColumn({ fp, label }: { fp: Fingerprint | null; label: strin
                 <div
                   style={{
                     height: '100%',
-                    width: `${Math.round(val * 100)}%`,
+                    width: `${Math.round((val ?? 0) * 100)}%`,
                     background: 'var(--primary)',
                     borderRadius: 4,
                   }}
@@ -361,7 +412,10 @@ function FingerprintColumn({ fp, label }: { fp: Fingerprint | null; label: strin
         }}
       >
         <Eyebrow>Efficiency vs AI solo</Eyebrow>
-        <EfficiencyRatioGauge score={fp.scores.efficiency_ratio} />
+        <EfficiencyRatioGauge
+          score={fp.scores.efficiency_ratio}
+          reason={detailOf(fp, 'efficiency_ratio')?.reason}
+        />
       </div>
 
       {/* Interaction graph */}

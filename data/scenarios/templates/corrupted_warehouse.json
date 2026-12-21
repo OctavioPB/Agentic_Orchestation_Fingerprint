@@ -1,0 +1,88 @@
+{
+  "template_id": "corrupted_warehouse",
+  "version": "cw-template-1",
+  "parent_scenario_id": "scenario_corrupted_warehouse_v2",
+  "workspace_source": "services/sandbox/workspace",
+  "seed_script": "seed_db.py",
+  "seed_database": "dirty_warehouse.db",
+  "candidate_facing": ["README.md"],
+  "identifiers": {
+    "tables": ["customers", "orders", "products", "raw_events"],
+    "columns": [
+      "signup_date",
+      "customer_id",
+      "order_id",
+      "amount",
+      "product_id",
+      "ProductName",
+      "unit_Price"
+    ]
+  },
+  "domain_packs": [
+    {
+      "pack_id": "retail",
+      "description": "The parent scenario's own domain (no renames).",
+      "renames": {}
+    },
+    {
+      "pack_id": "logistics",
+      "description": "Freight shipments between shippers.",
+      "renames": {
+        "customers": "shippers",
+        "orders": "shipments",
+        "products": "parcels",
+        "raw_events": "raw_signals",
+        "signup_date": "onboard_date",
+        "customer_id": "shipper_id",
+        "order_id": "shipment_id",
+        "amount": "freight_cost",
+        "product_id": "parcel_id",
+        "ProductName": "ParcelLabel",
+        "unit_Price": "unit_Weight"
+      }
+    },
+    {
+      "pack_id": "streaming",
+      "description": "Video rentals by subscribers.",
+      "renames": {
+        "customers": "subscribers",
+        "orders": "rentals",
+        "products": "titles",
+        "raw_events": "raw_plays",
+        "signup_date": "trial_date",
+        "customer_id": "subscriber_id",
+        "order_id": "rental_id",
+        "amount": "charge",
+        "product_id": "title_id",
+        "ProductName": "TitleName",
+        "unit_Price": "base_Fee"
+      }
+    },
+    {
+      "pack_id": "hospitality",
+      "description": "Hotel bookings by guests.",
+      "renames": {
+        "customers": "guests",
+        "orders": "bookings",
+        "products": "rooms",
+        "raw_events": "raw_stays",
+        "signup_date": "joined_date",
+        "customer_id": "guest_id",
+        "order_id": "booking_id",
+        "amount": "total_due",
+        "product_id": "room_id",
+        "ProductName": "RoomName",
+        "unit_Price": "nightly_Rate"
+      }
+    }
+  ],
+  "radicals": {
+    "chaos_trigger_at_sec": [1200, 1800, 2400],
+    "fault_sets": [
+      ["cw2-f1", "cw2-f2", "cw2-f3"],
+      ["cw2-f1", "cw2-f2"],
+      ["cw2-f1", "cw2-f3"]
+    ],
+    "fault_turn_offsets": [0, 2]
+  }
+}

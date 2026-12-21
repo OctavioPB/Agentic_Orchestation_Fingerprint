@@ -1,4 +1,5 @@
 """Kafka topic name constants for all orchid telemetry event types."""
+
 from __future__ import annotations
 
 from .models import EventType
@@ -15,6 +16,7 @@ TOPIC_MAP: dict[EventType, str] = {
     EventType.CHAOS_INJECTED: f"{_SANDBOX_PREFIX}.chaos_injected",
     EventType.SCENARIO_STARTED: f"{_SANDBOX_PREFIX}.scenario_started",
     EventType.SCENARIO_ENDED: f"{_SANDBOX_PREFIX}.scenario_ended",
+    EventType.OUTCOME_CHECKED: f"{_SANDBOX_PREFIX}.outcome_checked",
 }
 
 DLQ_TOPIC = "orchid.dlq"

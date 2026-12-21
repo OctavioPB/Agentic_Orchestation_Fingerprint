@@ -9,6 +9,11 @@ ignore = [
     "N999",   # module name not lowercase (workspace scripts are intentionally named for candidates)
 ]
 
+[tool.ruff.format]
+# Scenario workspaces are candidate-facing material and immutable per version (Rule 5):
+# the formatter must never rewrite them.
+exclude = ["services/sandbox/workspace*/**", "services/sandbox/variants/**"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["services"]
 

@@ -1,4 +1,5 @@
 """Async Kafka producer with retry logic and structured logging."""
+
 from __future__ import annotations
 
 import asyncio
@@ -94,9 +95,7 @@ class TelemetryProducer:
         retry=retry_if_exception_type(BufferError),
         reraise=True,
     )
-    def _produce_with_retry(
-        self, topic: str, key: bytes, value: bytes, event_id: str
-    ) -> None:
+    def _produce_with_retry(self, topic: str, key: bytes, value: bytes, event_id: str) -> None:
         self._producer.produce(
             topic=topic,
             key=key,
@@ -140,9 +139,7 @@ class DLQProducer:
         try:
             self._producer.produce(topic=DLQ_TOPIC, value=envelope)
             self._producer.poll(0)
-            self._log.warning(
-                "sent_to_dlq", original_topic=original_topic, error=error[:200]
-            )
+            self._log.warning("sent_to_dlq", original_topic=original_topic, error=error[:200])
         except KafkaException as exc:
             self._log.error("dlq_produce_failed", exc=str(exc))
 

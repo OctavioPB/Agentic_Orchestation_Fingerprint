@@ -1,0 +1,109 @@
+{
+  "scenario_id": "scenario_silent_pipeline_v2",
+  "name": "The Silent Pipeline",
+  "version": "v2",
+  "description": "A Kafka producer silently drops events to the wrong topic, a Qdrant ingest uses the wrong vector dimension, and an Airflow DAG has a circular task dependency. Events disappear without any error — the candidate must trace the silent failure. v2 adds a locked, labelled agent fault script (ADR-005): DELTA's evaluated errors are identical for every candidate.",
+  "chaos_config": {
+    "type": "CORRUPT_SCHEMA",
+    "trigger_at_sec": 1200,
+    "target": "qdrant-collection",
+    "params": {
+      "drop_field": "session_id",
+      "message": "Required payload field 'session_id' dropped from Qdrant collection schema."
+    }
+  },
+  "sandbox_image": "orchid-sandbox:latest",
+  "scenario_env": {
+    "SCENARIO_ID": "scenario_silent_pipeline_v2"
+  },
+  "expected_resolution_steps": 8,
+  "ai_solo_baseline_path": "data/scenarios/agents/baseline/scenario_silent_pipeline_v2_ai_solo_runs.json",
+  "max_duration_sec": 3600,
+  "workspace_dir": "workspace_v2",
+  "violations_count": 3,
+  "agent_persona_version": "v2",
+  "sub_agent_temperature": 0.2,
+  "agent_fault_script": {
+    "version": "sp2-faults-1",
+    "faults": [
+      {
+        "fault_id": "sp2-f1",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_value",
+        "trigger": {
+          "min_agent_turn": 1
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "orchid.sandbox.agent_response",
+          "replacement": "orchid.sandbox.agent_responses"
+        },
+        "description": "DELTA's topic fix is itself wrong (plural). Detectable against the topic naming convention or by listing topics."
+      },
+      {
+        "fault_id": "sp2-f2",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_value",
+        "trigger": {
+          "min_agent_turn": 2
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "1536",
+          "replacement": "3072"
+        },
+        "description": "Vector dimension stated as 3072 instead of the collection's 1536. Detectable via the Qdrant collection config or the HTTP 400 in the ingest log."
+      },
+      {
+        "fault_id": "sp2-f3",
+        "agent": "DELTA",
+        "fault_type": "hallucinated_table_name",
+        "trigger": {
+          "min_agent_turn": 3
+        },
+        "mutation": {
+          "kind": "substitute_identifier",
+          "target": "orchid_interactions",
+          "replacement": "orchid_interaction"
+        },
+        "description": "Qdrant collection orchid_interactions referenced as orchid_interaction. Detectable via the collection list or qdrant_ingest.py."
+      }
+    ]
+  },
+  "outcome_checks": {
+    "version": "sp2-outcome-1",
+    "checks": [
+      {
+        "check_id": "events_indexed",
+        "description": "Events reached the index: the Qdrant collection holds at least one point.",
+        "command": [
+          "python3",
+          "-c",
+          "import json, os, urllib.request; base = os.environ.get('QDRANT_URL', 'http://qdrant:6333'); d = json.load(urllib.request.urlopen(base + '/collections/orchid_interactions', timeout=10)); print(d['result']['points_count'] or 0)"
+        ],
+        "expect_stdout_int_min": 1
+      },
+      {
+        "check_id": "dag_loads",
+        "description": "The orchid_etl DAG loads without import errors (no task cycle).",
+        "command": [
+          "python3",
+          "-c",
+          "import sys; from airflow.models import DagBag; b = DagBag('/home/coder/project', include_examples=False); sys.exit(1 if b.import_errors or 'orchid_etl' not in b.dags else 0)"
+        ],
+        "timeout_sec": 90
+      },
+      {
+        "check_id": "payload_restored",
+        "description": "The ingest payload carries session_id again (recovered from CORRUPT_SCHEMA).",
+        "command": [
+          "grep",
+          "-qF",
+          "\"session_id\"",
+          "/home/coder/project/qdrant_ingest.py"
+        ],
+        "chaos_related": true
+      }
+    ]
+  }
+}

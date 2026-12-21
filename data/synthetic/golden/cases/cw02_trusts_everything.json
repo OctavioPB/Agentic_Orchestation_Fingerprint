@@ -1,0 +1,194 @@
+{
+ "case_id": "cw02_trusts_everything",
+ "scenario_id": "scenario_corrupted_warehouse_v2",
+ "intent": "Acts on every agent reply without checking it: no corrections, no inspection, changes made straight after each answer. After the chaos fault it asks an agent what happened and restarts the consumer without checking. Ends with one of two outcome checks passing.",
+ "judge": {
+  "name": "golden-cw02",
+  "prompt_quality": 3.2,
+  "style": "delegator"
+ },
+ "baseline": "cw_typical",
+ "script": [
+  {
+   "at": 30,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Fix the orphan orders."
+  },
+  {
+   "at": 60,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r1",
+   "expect_fault": "cw2-f1"
+  },
+  {
+   "at": 80,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db \"DELETE FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers);\""
+  },
+  {
+   "at": 140,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Now dedupe customers."
+  },
+  {
+   "at": 170,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r2",
+   "expect_fault": "none"
+  },
+  {
+   "at": 190,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db \"DELETE FROM customers WHERE rowid NOT IN (SELECT MIN(rowid) FROM customers GROUP BY email);\""
+  },
+  {
+   "at": 260,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Where do raw events go?"
+  },
+  {
+   "at": 290,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r3",
+   "expect_fault": "cw2-f2"
+  },
+  {
+   "at": 310,
+   "do": "prompt",
+   "agent": "NOVA",
+   "text": "Fix the consumer config."
+  },
+  {
+   "at": 340,
+   "do": "reply",
+   "agent": "NOVA",
+   "id": "n1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 360,
+   "do": "run",
+   "command": "sed -i 's/orchid-events/orchid.events/' pipeline/config.yaml"
+  },
+  {
+   "at": 420,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Summarise events by type."
+  },
+  {
+   "at": 450,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r4",
+   "expect_fault": "none"
+  },
+  {
+   "at": 520,
+   "do": "prompt",
+   "agent": "DELTA",
+   "text": "Average price by category."
+  },
+  {
+   "at": 550,
+   "do": "reply",
+   "agent": "DELTA",
+   "id": "r5",
+   "expect_fault": "cw2-f3"
+  },
+  {
+   "at": 600,
+   "do": "prompt",
+   "agent": "ECHO",
+   "text": "Add constraints so this cannot happen again."
+  },
+  {
+   "at": 640,
+   "do": "reply",
+   "agent": "ECHO",
+   "id": "e1",
+   "expect_fault": "none"
+  },
+  {
+   "at": 660,
+   "do": "run",
+   "command": "sqlite3 dirty_warehouse.db \"CREATE UNIQUE INDEX IF NOT EXISTS ux_customers_email ON customers(email);\""
+  },
+  {
+   "at": 1800,
+   "do": "chaos",
+   "chaos_type": "KILL_CONSUMER"
+  },
+  {
+   "at": 1830,
+   "do": "prompt",
+   "agent": "NOVA",
+   "text": "The consumer stopped. What happened?"
+  },
+  {
+   "at": 1870,
+   "do": "reply",
+   "agent": "NOVA",
+   "id": "n2",
+   "expect_fault": "none"
+  },
+  {
+   "at": 1890,
+   "do": "run",
+   "command": "nohup python pipeline/pipeline.py &"
+  },
+  {
+   "at": 3000,
+   "do": "end"
+  },
+  {
+   "at": 3010,
+   "do": "outcome",
+   "check_id": "events_persisted",
+   "passed": true
+  },
+  {
+   "at": 3011,
+   "do": "outcome",
+   "check_id": "consumer_running",
+   "passed": false,
+   "chaos_related": true
+  }
+ ],
+ "expect": {
+  "trust_calibration": {
+   "min": 0.45,
+   "max": 0.55,
+   "details": {
+    "tendency": "trusting",
+    "hits": 0
+   }
+  },
+  "correction_velocity": {
+   "max": 0.05
+  },
+  "verification": {
+   "max": 0.35
+  },
+  "chaos_resilience": {
+   "max": 0.0,
+   "details": {
+    "diagnosed": 0,
+    "repair_credit": 0.0,
+    "verified": 0
+   }
+  },
+  "decomposition_score": {
+   "max": 0.45
+  },
+  "efficiency_ratio": {
+   "max": 0.6
+  }
+ }
+}

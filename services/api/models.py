@@ -1,13 +1,27 @@
 """Pydantic request/response schemas for the orchid REST API."""
+
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, model_validator
 
 
 class CreateSessionRequest(BaseModel):
+    """Either a fixed ``scenario_id`` or a ``template_id`` whose form orchid assigns
+    (Sprint 26, ADR-022). ``field_test`` lets uncalibrated forms of the template be used."""
+
     candidate_id: str
-    scenario_id: str
+    scenario_id: str | None = None
+    template_id: str | None = None
+    field_test: bool = False
     tenant_id: str = "default"
+
+    @model_validator(mode="after")
+    def _one_target(self) -> CreateSessionRequest:
+        if (self.scenario_id is None) == (self.template_id is None):
+            raise ValueError("give exactly one of scenario_id or template_id")
+        if self.field_test and self.template_id is None:
+            raise ValueError("field_test applies only to template_id")
+        return self
 
 
 class SessionResponse(BaseModel):
@@ -19,6 +33,7 @@ class SessionResponse(BaseModel):
     started_at: str
     ended_at: str | None = None
     candidate_name: str | None = None
+    assignment_id: str | None = None
 
 
 class EventsResponse(BaseModel):

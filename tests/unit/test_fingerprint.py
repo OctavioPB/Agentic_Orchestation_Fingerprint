@@ -35,7 +35,7 @@ class TestScoreSet:
         assert s.chaos_resilience == 0.72
         assert s.trust_calibration is None
 
-    def test_all_five_scores_named_correctly(self) -> None:
+    def test_all_six_scores_named_correctly(self) -> None:
         fields = set(ScoreSet.model_fields.keys())
         assert fields == {
             "efficiency_ratio",
@@ -43,6 +43,7 @@ class TestScoreSet:
             "correction_velocity",
             "decomposition_score",
             "chaos_resilience",
+            "verification",
         }
 
 
@@ -133,9 +134,22 @@ class TestOrchestraFingerprint:
             correction_velocity=0.6,
             decomposition_score=0.8,
             chaos_resilience=0.75,
+            verification=0.65,
         )
         fp.style_cluster = "architect"
         assert fp.is_complete
+
+    def test_is_complete_false_without_verification(self) -> None:
+        fp = self._minimal()
+        fp.scores = ScoreSet(
+            efficiency_ratio=0.9,
+            trust_calibration=0.7,
+            correction_velocity=0.6,
+            decomposition_score=0.8,
+            chaos_resilience=0.75,
+        )
+        fp.style_cluster = "architect"
+        assert not fp.is_complete
 
     def test_is_complete_false_when_cluster_missing(self) -> None:
         fp = self._minimal()

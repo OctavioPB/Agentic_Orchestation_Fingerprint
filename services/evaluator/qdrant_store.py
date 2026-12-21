@@ -109,9 +109,7 @@ class QdrantStore:
         client = self._get_client()
         result, _ = client.scroll(
             collection_name=self._collection,
-            scroll_filter={
-                "must": [{"key": "session_id", "match": {"value": session_id}}]
-            },
+            scroll_filter={"must": [{"key": "session_id", "match": {"value": session_id}}]},
             with_vectors=True,
             limit=10_000,
         )

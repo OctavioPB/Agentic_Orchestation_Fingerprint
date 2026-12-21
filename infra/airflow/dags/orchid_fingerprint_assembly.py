@@ -1,18 +1,13 @@
 """Airflow DAG: orchid_fingerprint_assembly
 
-Triggered after orchid_embedding_etl completes (or manually after SCENARIO_ENDED).
-Runs assemble_fingerprint() and persists the result to Neo4j.
-
-DAG definition only — all logic lives in services/evaluator/.
+Triggered after orchid_embedding_etl (or manually after SCENARIO_ENDED). Assembles the
+fingerprint (recording the Shadow Agent calls to the session cassette, ADR-010) and
+persists it to Neo4j and Postgres. Thin wrapper; logic in services/airflow_tasks.py.
 """
 
-from __future__ import annotations
-
-import asyncio
-import json
-import os
 from datetime import UTC, datetime
 
+from _orchid import run_orchid
 from airflow.decorators import dag, task
 from airflow.models.param import Param
 
@@ -26,110 +21,28 @@ from airflow.models.param import Param
     params={
         "session_id": Param("", type="string", description="Candidate session UUID"),
         "session_data": Param(
-            {},
-            type="object",
-            description="Full session dict (events + metadata)",
+            {}, type="object", description="Full session dict (events + metadata)"
         ),
-        "skip_etl": Param(
-            False,
-            type="boolean",
-            description="Skip embedding ETL if already run",
-        ),
+        "skip_etl": Param(False, type="boolean", description="Skip embedding ETL if run"),
     },
 )
 def orchid_fingerprint_assembly() -> None:
     @task
-    def assemble(*, params: dict | None = None) -> dict:
-        from services.evaluator.agents.llm_client import AnthropicLLMClient
-        from services.evaluator.embeddings import OpenAIEmbeddingClient
-        from services.evaluator.fingerprint_assembler import assemble_fingerprint
-        from services.evaluator.qdrant_store import QdrantStore
-
-        p = params or {}
-        session_data: dict = p["session_data"]
-        skip_etl: bool = p.get("skip_etl", False)
-
-        llm_client = AnthropicLLMClient(
-            api_key=os.environ["ANTHROPIC_API_KEY"]
-        )
-        embedding_client = OpenAIEmbeddingClient(
-            api_key=os.environ.get("OPENAI_API_KEY")
-        )
-        qdrant = QdrantStore(
-            host=os.environ.get("QDRANT_HOST", "localhost"),
-            port=int(os.environ.get("QDRANT_PORT", 6333)),
-            api_key=os.environ.get("QDRANT_API_KEY"),
-        )
-
-        fingerprint = asyncio.run(
-            assemble_fingerprint(
-                session_data=session_data,
-                llm_client=llm_client,
-                embedding_client=embedding_client,
-                qdrant_store=qdrant,
-                skip_etl=skip_etl,
-            )
-        )
-
-        return json.loads(fingerprint.model_dump_json())
+    def assemble(**context: object) -> dict:
+        return run_orchid("assemble_fingerprint", context["params"])
 
     @task
-    def persist_to_neo4j(fingerprint_dict: dict) -> dict:
-        from services.evaluator.fingerprint import OrchestraFingerprint
-        from services.evaluator.neo4j_store import Neo4jStore
-
-        fingerprint = OrchestraFingerprint(**fingerprint_dict)
-        store = Neo4jStore(
-            uri=os.environ.get("NEO4J_URI", "bolt://localhost:7687"),
-            user=os.environ.get("NEO4J_USER", "neo4j"),
-            password=os.environ.get("NEO4J_PASSWORD", "password"),
-        )
-        store.persist_fingerprint(fingerprint)
-        store.close()
-        return {
-            "session_id": fingerprint.session_id,
-            "is_complete": fingerprint.is_complete,
-            "style_cluster": fingerprint.style_cluster,
-        }
+    def persist_to_neo4j(fingerprint: dict) -> dict:
+        return run_orchid("persist_to_neo4j", {"fingerprint": fingerprint})
 
     @task
-    def persist_to_postgres(fingerprint_dict: dict) -> None:
-        """Save the assembled fingerprint to Postgres for API retrieval and webhook delivery."""
-        import asyncio
+    def persist_to_postgres(fingerprint: dict) -> dict:
+        """Save for API retrieval and webhook delivery."""
+        return run_orchid("persist_to_postgres", {"fingerprint": fingerprint})
 
-        from sqlalchemy import text
-        from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-        from services.api.fingerprint_repository import save_fingerprint
-        from services.api.webhooks import deliver_fingerprint
-
-        db_url = os.environ.get(
-            "TENANT_DB_URL",
-            "postgresql+asyncpg://orchid:orchid@localhost:5432/orchid",
-        )
-        engine = create_async_engine(db_url, pool_pre_ping=True)
-        session_factory = async_sessionmaker(engine, expire_on_commit=False)
-
-        session_id: str = fingerprint_dict["session_id"]
-
-        async def _run() -> None:
-            async with session_factory() as db:
-                # Resolve tenant from sessions table
-                row = await db.execute(
-                    text("SELECT tenant_id FROM sessions WHERE session_id = :sid"),
-                    {"sid": session_id},
-                )
-                record = row.fetchone()
-                tenant_id: str = record[0] if record else "default"
-                await save_fingerprint(db, session_id, tenant_id, fingerprint_dict)
-                await deliver_fingerprint(fingerprint_dict, db)
-            await engine.dispose()
-
-        asyncio.run(_run())
-
-    fingerprint_dict = assemble()
-    persist_to_neo4j(fingerprint_dict)
-    persist_to_postgres(fingerprint_dict)
+    fingerprint = assemble()
+    persist_to_neo4j(fingerprint)
+    persist_to_postgres(fingerprint)
 
 
 orchid_fingerprint_assembly()

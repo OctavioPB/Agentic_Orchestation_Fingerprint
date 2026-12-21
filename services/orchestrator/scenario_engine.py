@@ -15,11 +15,14 @@ import httpx
 import structlog
 from pydantic import BaseModel, Field
 
+from services.evaluator.agents.faults import FaultScript
+from services.evaluator.outcome import OutcomeChecks
+
 logger = structlog.get_logger(__name__)
 
-_DEFAULT_SCENARIOS_DIR = (
-    Path(__file__).resolve().parents[2] / "data" / "scenarios" / "v1" / "configs"
-)
+_SCENARIOS_ROOT = Path(__file__).resolve().parents[2] / "data" / "scenarios"
+# Kept for backward compatibility; the engine now searches every version's configs/.
+_DEFAULT_SCENARIOS_DIR = _SCENARIOS_ROOT / "v1" / "configs"
 _DEFAULT_API_BASE_URL = os.getenv("ORCHID_API_BASE_URL", "http://localhost:8000")
 
 
@@ -48,6 +51,12 @@ class ScenarioConfig(BaseModel):
     max_duration_sec: int
     workspace_dir: str
     violations_count: int
+    # Sprint 11 / ADR-005 — absent in v1 configs, which keep v1 behaviour.
+    agent_persona_version: str = "v1"
+    sub_agent_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    agent_fault_script: FaultScript | None = None
+    # Sprint 14 / ADR-009 — incident-resolution checks run at session end (v2+ only).
+    outcome_checks: OutcomeChecks | None = None
 
 
 class ProvisionResult(BaseModel):
@@ -83,9 +92,16 @@ class ScenarioEngine:
         api_base_url: str = _DEFAULT_API_BASE_URL,
         scenarios_dir: Path | None = None,
         http_client: httpx.AsyncClient | None = None,
+        service_key: str | None = None,
     ) -> None:
         self._api_base_url = api_base_url.rstrip("/")
-        self._scenarios_dir = scenarios_dir or _DEFAULT_SCENARIOS_DIR
+        # Orchestrator credential for the session lifecycle (X-Service-Key). Defaults to
+        # ORCHID_SERVICE_KEY; without it the API rejects teardown with 401.
+        self._service_key = (
+            service_key if service_key is not None else os.getenv("ORCHID_SERVICE_KEY", "")
+        )
+        # None → search data/scenarios/*/configs/ (all scenario versions).
+        self._scenarios_dir = scenarios_dir
         self._http_client = http_client
 
     # ------------------------------------------------------------------
@@ -94,7 +110,11 @@ class ScenarioEngine:
 
     def load_config(self, scenario_id: str) -> ScenarioConfig:
         """Load and validate the scenario config JSON for *scenario_id*."""
-        path = self._scenarios_dir / f"{scenario_id}.json"
+        if self._scenarios_dir is not None:
+            path = self._scenarios_dir / f"{scenario_id}.json"
+        else:
+            found = sorted(_SCENARIOS_ROOT.glob(f"*/configs/{scenario_id}.json"))
+            path = found[0] if found else _SCENARIOS_ROOT / f"*/configs/{scenario_id}.json"
         if not path.exists():
             raise FileNotFoundError(f"No config found for scenario '{scenario_id}' at {path}")
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -103,6 +123,12 @@ class ScenarioEngine:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _auth_headers(self) -> dict[str, str]:
+        if not self._service_key:
+            logger.warning("orchid_service_key_missing", env="ORCHID_SERVICE_KEY")
+            return {}
+        return {"X-Service-Key": self._service_key}
 
     def _compute_duration(self, started_at: datetime, ended_at: datetime) -> float:
         """Return elapsed seconds between two UTC-aware datetimes."""
@@ -138,6 +164,7 @@ class ScenarioEngine:
             response = await client.post(
                 f"{self._api_base_url}/sessions",
                 json=payload,
+                headers=self._auth_headers(),
                 timeout=30.0,
             )
             latency_ms = int((time.monotonic() - t0) * 1000)
@@ -160,6 +187,49 @@ class ScenarioEngine:
             config=config,
         )
 
+    async def provision_from_template(
+        self,
+        template_id: str,
+        candidate_id: str,
+        tenant_id: str = "default",
+        field_test: bool = False,
+    ) -> ProvisionResult:
+        """Create a session on a form of *template_id* chosen by the API (ADR-022).
+
+        The API assigns the form; the config is loaded for the scenario it returns, so the
+        sandbox, faults and outcome checks all follow the assigned form."""
+        payload = {
+            "candidate_id": candidate_id,
+            "template_id": template_id,
+            "field_test": field_test,
+            "tenant_id": tenant_id,
+        }
+        log = logger.bind(template_id=template_id, candidate_id=candidate_id)
+        log.info("provisioning_session_from_template")
+        async with self._client_ctx() as client:
+            response = await client.post(
+                f"{self._api_base_url}/sessions",
+                json=payload,
+                headers=self._auth_headers(),
+                timeout=30.0,
+            )
+        response.raise_for_status()
+        data = response.json()
+        scenario_id = data["scenario_id"]
+        log.info(
+            "session_provisioned",
+            session_id=data["session_id"],
+            scenario_id=scenario_id,
+            assignment_id=data.get("assignment_id"),
+        )
+        return ProvisionResult(
+            session_id=data["session_id"],
+            scenario_id=scenario_id,
+            state=data["state"],
+            started_at=datetime.fromisoformat(data["started_at"]),
+            config=self.load_config(scenario_id),
+        )
+
     # ------------------------------------------------------------------
     # Teardown
     # ------------------------------------------------------------------
@@ -180,6 +250,7 @@ class ScenarioEngine:
             t0 = time.monotonic()
             response = await client.delete(
                 f"{self._api_base_url}/sessions/{session_id}",
+                headers=self._auth_headers(),
                 timeout=30.0,
             )
             latency_ms = int((time.monotonic() - t0) * 1000)

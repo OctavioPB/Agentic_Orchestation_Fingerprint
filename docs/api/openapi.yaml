@@ -28,6 +28,13 @@ components:
       type: apiKey
       in: header
       name: X-Tenant-ID
+    ServiceKey:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: |
+        Internal orchestrator (Airflow) credential, accepted only by the session
+        lifecycle. Configured with ORCHID_SERVICE_KEY (at least 32 characters).
 
   schemas:
     CandidateRequest:
@@ -62,12 +69,24 @@ components:
 
     CreateSessionRequest:
       type: object
-      required: [candidate_id, scenario_id]
+      description: |
+        Give exactly one of scenario_id (a fixed form) or template_id (orchid assigns a
+        form of the template, ADR-022). field_test is allowed only with template_id.
+      required: [candidate_id]
       properties:
         candidate_id:
           type: string
         scenario_id:
           type: string
+          nullable: true
+        template_id:
+          type: string
+          nullable: true
+          example: corrupted_warehouse
+        field_test:
+          type: boolean
+          default: false
+          description: Also allow forms not yet calibrated as parallel (bounded share).
         tenant_id:
           type: string
           default: default
@@ -95,6 +114,68 @@ components:
           type: string
           format: date-time
           nullable: true
+        assignment_id:
+          type: string
+          nullable: true
+          description: Set when the form was assigned from a template (ADR-022).
+
+    FormEligibility:
+      type: object
+      required: [scenario_id, domain_pack, calibration]
+      properties:
+        scenario_id: {type: string}
+        domain_pack: {type: string}
+        calibration:
+          type: string
+          enum: [parent, parallel, undetermined, not_calibrated, different]
+        pool:
+          type: string
+          enum: [operational, field_test]
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+          enum:
+            - qa_not_passed
+            - no_ai_solo_baseline
+            - already_taken
+            - seen_domain_pack
+            - different_difficulty
+            - not_yet_parallel
+
+    DimensionResult:
+      type: object
+      required: [value, status, method]
+      properties:
+        value:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 1
+        status:
+          type: string
+          enum: [scored, insufficient_evidence]
+        method:
+          type: string
+          description: >-
+            e.g. signal_detection_auc, km_restricted_mean_detection_time,
+            legacy_weighted_correction_rate (scenario v1, no fault labels).
+        n_evidence:
+          type: integer
+        ci_low:
+          type: number
+          nullable: true
+          description: Lower bound of the 90% bootstrap interval.
+        ci_high:
+          type: number
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+          description: Why the dimension could not be scored (when status is insufficient_evidence).
+        details:
+          type: object
+          description: Method-specific diagnostics (hit/false-alarm counts, d′, RMST seconds, …).
 
     FingerprintResponse:
       type: object
@@ -108,27 +189,90 @@ components:
           type: string
         scores:
           type: object
+          description: >-
+            Since scoring v2.0.0 a score is null when the session produced insufficient
+            evidence for that dimension (e.g. no AI-solo baseline, no chaos event, no
+            delivered agent fault). null means unknown, never zero. See score_details.
+            Since scoring v3.0.0, efficiency_ratio on scenario v2+ is the probability that
+            the human+AI team beat an AI-solo run (outcome checks first, then time) over a
+            distribution of at least 20 AI-solo runs; 0.5 means on par.
           properties:
             efficiency_ratio:
               type: number
               minimum: 0
               maximum: 1
+              nullable: true
             trust_calibration:
               type: number
               minimum: 0
               maximum: 1
+              nullable: true
             correction_velocity:
               type: number
               minimum: 0
               maximum: 1
+              nullable: true
             decomposition_score:
               type: number
               minimum: 0
               maximum: 1
+              nullable: true
             chaos_resilience:
               type: number
               minimum: 0
               maximum: 1
+              nullable: true
+              description: >-
+                Scoring 3.0.0: conformance of the post-fault actions, decoded into incident
+                phases by an HMM, to diagnose → repair → verify.
+            verification:
+              type: number
+              minimum: 0
+              maximum: 1
+              nullable: true
+              description: >-
+                Scoring 3.0.0 (F1): share of checkpoints (agent answers, own changes) where the
+                candidate checked before moving on. Absent on older fingerprints.
+        score_details:
+          type: object
+          description: Per-dimension result keyed by score name (scoring v2.0.0+).
+          additionalProperties:
+            $ref: '#/components/schemas/DimensionResult'
+        provenance:
+          type: object
+          nullable: true
+          description: >-
+            Instrument versions that produced this fingerprint: scoring_version,
+            shadow_model_id, shadow_prompt_sha256, shadow_rubric_version, shadow_samples,
+            scenario_version, fault_script_version, delivered_fault_ids. Compare
+            fingerprints only when these match.
+        judge_reliability:
+          allOf:
+            - $ref: '#/components/schemas/JudgeReliability'
+          nullable: true
+          description: >-
+            Shadow Agent self-consistency on this session (scoring 2.1.0+). Null on
+            fingerprints assembled earlier.
+        strategy_map:
+          allOf:
+            - $ref: '#/components/schemas/StrategyMap'
+          nullable: true
+          description: >-
+            Incident-phase map of the session (scoring 3.0.0+, F8). Null on older
+            fingerprints and on sessions without candidate actions.
+        fault_outcomes:
+          type: array
+          description: >-
+            Caught/missed per delivered scripted fault (Sprint 15), for DIF analysis.
+            Fault ids only, never the injected identifier. Empty on v1 scenarios and older
+            fingerprints.
+          items:
+            type: object
+            required: [fault_id, caught]
+            properties:
+              fault_id: {type: string, example: cw2-f1}
+              caught: {type: boolean}
+              seconds_to_catch: {type: number, nullable: true}
         style_cluster:
           type: string
           enum: [architect, executor, debugger, delegator]
@@ -144,6 +288,62 @@ components:
           nullable: true
         report_markdown:
           type: string
+          description: >-
+            Narrative report for interviewers. Since Sprint 19 every sentence ends with the
+            evidence ids it relies on ([E3]) and an "Evidence" list is appended; sentences
+            the evidence does not support are removed (ADR-015).
+        report_grounding:
+          type: object
+          nullable: true
+          description: >-
+            How report_markdown was checked against session evidence (Sprint 19, ADR-015).
+            Null on older fingerprints and on offline re-scores whose report was not
+            regenerated. Removed sentences are counted by rule, never stored.
+          properties:
+            version: {type: string, example: report-grounding-1}
+            status:
+              type: string
+              enum: [grounded, fallback]
+              description: >-
+                grounded = the writer's report minus unsupported sentences; fallback = too
+                much was removed, so the report is a summary built from the evidence alone.
+            claims_total: {type: integer}
+            claims_kept: {type: integer}
+            removed:
+              type: array
+              items:
+                type: object
+                properties:
+                  rule:
+                    type: string
+                    enum: [uncited, unknown_evidence, unsupported_number, protected_attribute,
+                           personality_judgement, hiring_recommendation, code_quality,
+                           not_entailed]
+                  cited: {type: array, items: {type: string}}
+            reviewer: {type: string, enum: ['off', applied, failed]}
+            evidence:
+              type: array
+              description: The evidence items the final report cites.
+              items:
+                type: object
+                properties:
+                  id: {type: string, example: E3}
+                  kind: {type: string}
+                  label: {type: string}
+                  event_ids: {type: array, items: {type: string}}
+                  at_sec: {type: number, nullable: true}
+                  facts: {type: object}
+        evidence_version:
+          type: string
+          nullable: true
+          example: evidence-1
+        evidence:
+          type: array
+          description: >-
+            The full evidence catalogue (Sprint 20, ADR-016), built from structured event
+            fields only. Rebuilt on every assembly, so it survives an offline re-score.
+            Absent before Sprint 20. Same item shape as report_grounding.evidence.
+          items: {type: object}
         assembled_at:
           type: string
           format: date-time
@@ -191,6 +391,564 @@ components:
         chaos_component:
           type: string
           nullable: true
+
+    FairnessReport:
+      type: object
+      description: >-
+        Fairness and drift statistics for one tenant and scenario version (fairness-1,
+        ADR-010). LL144 scoring-rate impact ratios with Katz intervals and Fisher exact
+        p-values, Mantel-Haenszel DIF per scripted fault, floor/ceiling, drift, AI-solo
+        baseline per model. Exploratory below 200 candidates. Input for an independent
+        bias audit, not the audit.
+      required: [version, tenant_id, scenario_id, generated_at, n_candidates, exploratory]
+      properties:
+        version: {type: string, example: fairness-1}
+        tenant_id: {type: string}
+        scenario_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        n_candidates: {type: integer}
+        n_self_identified: {type: integer}
+        exploratory: {type: boolean}
+        impact:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension: {type: string}
+              axis: {type: string, enum: [sex, race_ethnicity, intersectional]}
+              median: {type: number, nullable: true}
+              n_scored: {type: integer}
+              n_unknown: {type: integer}
+              rows:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    category: {type: string}
+                    n: {type: integer}
+                    n_above_median: {type: integer}
+                    scoring_rate: {type: number}
+                    impact_ratio: {type: number, nullable: true}
+                    ratio_ci_low: {type: number, nullable: true}
+                    ratio_ci_high: {type: number, nullable: true}
+                    fisher_p: {type: number, nullable: true}
+                    role: {type: string, enum: [reference, compared, excluded_small]}
+                    below_four_fifths: {type: boolean}
+                    unstable: {type: boolean}
+        dif:
+          type: array
+          items:
+            type: object
+            properties:
+              fault_id: {type: string}
+              axis: {type: string}
+              focal: {type: string}
+              reference: {type: string}
+              n_focal: {type: integer}
+              n_reference: {type: integer}
+              status: {type: string, enum: [computed, insufficient_sample]}
+              delta_mh: {type: number, nullable: true}
+              p_value: {type: number, nullable: true}
+              ets_class: {type: string, enum: [A, B, C], nullable: true}
+        distribution: {type: array, items: {type: object}}
+        drift: {type: array, items: {type: object}}
+        judge_band_share: {type: object, additionalProperties: {type: number}}
+        baseline: {type: array, items: {type: object}}
+        notes: {type: array, items: {type: string}}
+
+    CompliancePack:
+      type: object
+      description: >-
+        Draft compliance documents for one scenario version (compliance-pack-1, ADR-010):
+        LL144 bias-audit data package, scoring model card, EU AI Act Annex IV outline and
+        a candidate notice template. Not legal advice and not an audit.
+      required: [version, tenant_id, scenario_id, generated_at, disclaimer, bias_audit, model_card]
+      properties:
+        version: {type: string, example: compliance-pack-1}
+        tenant_id: {type: string}
+        scenario_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        disclaimer: {type: string}
+        bias_audit:
+          type: object
+          properties:
+            status: {type: string, enum: [available, no_report]}
+            n_candidates: {type: integer}
+            n_self_identified: {type: integer}
+            exploratory: {type: boolean}
+            unknown_by_dimension: {type: object, additionalProperties: {type: integer}}
+            rows: {type: array, items: {type: object}}
+            flags: {type: array, items: {type: string}}
+        model_card: {type: object}
+        annex_iv:
+          type: array
+          items:
+            type: object
+            properties:
+              heading: {type: string}
+              status: {type: string, enum: [filled, provider_input, deployer_input]}
+              content: {type: string}
+        candidate_notice_markdown: {type: string}
+        markdown: {type: string}
+
+    CandidateReport:
+      type: object
+      description: >-
+        Candidate-facing development feedback (candidate-report-1, F7). Bands use fixed
+        thresholds; no scores, comparisons, hiring signal or test-design details.
+      required: [version, session_id, scenario_id, dimensions, about, markdown]
+      properties:
+        version: {type: string, example: candidate-report-1}
+        session_id: {type: string}
+        scenario_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        dimensions:
+          type: array
+          items:
+            type: object
+            properties:
+              dimension: {type: string}
+              title: {type: string}
+              what_it_measures: {type: string}
+              band: {type: string, enum: [strength, on_track, focus_area, not_assessed]}
+              observation: {type: string}
+              suggestion: {type: string}
+        approach: {type: string, nullable: true}
+        about: {type: array, items: {type: string}}
+        markdown: {type: string}
+
+    GuideQuestion:
+      type: object
+      required: [id, kind, dimension, ask]
+      properties:
+        id: {type: string, example: F2, description: "C1–C6 core, F1–F4 session follow-ups"}
+        kind: {type: string, enum: [core, follow_up]}
+        dimension: {type: string}
+        ask: {type: string, description: Spoken question. Never reveals the test design or scores.}
+        follow_ups: {type: array, items: {type: string}}
+        listen_for: {type: array, items: {type: string}, description: What to take notes on; not a pass mark.}
+        rationale:
+          type: string
+          nullable: true
+          description: Interviewer only, never read aloud. May name planted errors.
+        evidence_ids: {type: array, items: {type: string}}
+        at_sec: {type: number, nullable: true}
+
+    InterviewGuide:
+      type: object
+      description: >-
+        Interview Companion guide (interview-guide-1, F11, ADR-016). Built after the
+        session, deterministically and without an LLM: six core questions identical for
+        every candidate, plus at most four follow-ups chosen by fixed rules from the
+        evidence catalogue. No hiring recommendation.
+      required: [version, session_id, scenario_id, core, follow_ups, notes, markdown]
+      properties:
+        version: {type: string, example: interview-guide-1}
+        session_id: {type: string}
+        scenario_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        evidence_version: {type: string, nullable: true}
+        core: {type: array, items: {$ref: '#/components/schemas/GuideQuestion'}}
+        follow_ups: {type: array, items: {$ref: '#/components/schemas/GuideQuestion'}}
+        notes: {type: array, items: {type: string}}
+        markdown: {type: string}
+
+    FacetElement:
+      type: object
+      description: One scenario, dimension or rater on the MFRM scale (logits; higher = harder or more severe).
+      properties:
+        element: {type: string, example: "decomposition_score@claude-sonnet-4-6|bars-1"}
+        measure: {type: number}
+        se: {type: number, nullable: true}
+        n_obs: {type: integer}
+        infit: {type: number, nullable: true}
+        outfit: {type: number, nullable: true}
+        misfit: {type: boolean, description: Infit or outfit outside 0.5–1.5}
+
+    PsychometricReport:
+      type: object
+      description: >-
+        Tenant calibration (psychometrics-1, ADR-012): a many-facet Rasch scale over every
+        scenario and one latent-profile model per scenario version. Aggregates only, no
+        candidate ids. Below 200 candidates per scenario the status is exploratory; below
+        50 nothing is fitted.
+      properties:
+        version: {type: string}
+        tenant_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        mfrm:
+          type: object
+          properties:
+            status: {type: string, enum: [calibrated, exploratory, insufficient_data]}
+            reason: {type: string, nullable: true}
+            n_persons: {type: integer}
+            n_obs: {type: integer}
+            persons_per_scenario: {type: object, additionalProperties: {type: integer}}
+            linking_design:
+              type: string
+              enum: [single_scenario, common_persons, equivalent_groups, none]
+              description: >-
+                How scenario difficulties are put on one scale. equivalent_groups is an
+                assumption (same candidate population per scenario), not a link.
+            linking_persons: {type: integer}
+            thresholds: {type: array, items: {type: number}}
+            sigma: {type: number, nullable: true, description: Ability SD (logits)}
+            scenarios: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            items: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            raters: {type: array, items: {$ref: '#/components/schemas/FacetElement'}}
+            person_reliability: {type: number, nullable: true}
+            converged: {type: boolean}
+        profiles:
+          type: object
+          description: scenario_id → latent profile model
+          additionalProperties:
+            type: object
+            properties:
+              status: {type: string, enum: [calibrated, exploratory, insufficient_data]}
+              n_persons: {type: integer}
+              k: {type: integer, nullable: true}
+              entropy: {type: number, nullable: true}
+              profiles:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    profile_id: {type: integer}
+                    label: {type: string, example: "high verification, low efficiency_ratio"}
+                    share: {type: number}
+                    means: {type: object, additionalProperties: {type: number}}
+        forms:
+          type: object
+          description: >-
+            template_id → generated variants (ADR-014): parallel-form status of each variant
+            against its parent, and the LLTM difficulty model over the variants' radicals.
+          additionalProperties:
+            type: object
+            properties:
+              template_id: {type: string}
+              parent_scenario_id: {type: string, nullable: true}
+              margin: {type: number, description: Equivalence margin in logits}
+              forms:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    scenario_id: {type: string}
+                    domain_pack: {type: string}
+                    delta: {type: number, nullable: true}
+                    se: {type: number, nullable: true}
+                    diff_from_parent: {type: number, nullable: true}
+                    se_diff: {type: number, nullable: true}
+                    status: {type: string, enum: [parallel, different, undetermined, not_calibrated]}
+              model:
+                type: object
+                properties:
+                  status: {type: string, enum: [fitted, insufficient_data]}
+                  reason: {type: string, nullable: true}
+                  n_variants: {type: integer}
+                  reference_pack: {type: string}
+                  coefficients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: {type: string, example: n_faults}
+                        estimate: {type: number}
+                        se: {type: number}
+                        ci_low: {type: number}
+                        ci_high: {type: number}
+                  flagged_packs: {type: array, items: {type: string}}
+
+    SessionMeasurement:
+      type: object
+      description: >-
+        One session on the tenant's calibrated scale and its soft profile membership.
+        Reported next to the scores, never instead of them; not a hiring signal.
+      properties:
+        version: {type: string}
+        session_id: {type: string}
+        scenario_id: {type: string}
+        calibrated_at: {type: string, format: date-time, nullable: true}
+        scale:
+          type: object
+          properties:
+            status: {type: string, enum: [measured, insufficient_evidence, not_calibrated]}
+            reason: {type: string, nullable: true}
+            calibration_status: {type: string, nullable: true}
+            theta: {type: number, nullable: true, description: EAP ability (logits)}
+            psd: {type: number, nullable: true, description: Posterior SD}
+            percentile: {type: number, nullable: true}
+            uncalibrated_facets: {type: array, items: {type: string}}
+            attribution_version: {type: string, nullable: true, example: shapley-1}
+            contributions:
+              type: array
+              description: >-
+                Exact Shapley values: how much each dimension moved theta away from the
+                average candidate (0), in logits. They add up to theta (Sprint 19, ADR-015).
+              items:
+                type: object
+                properties:
+                  dimension: {type: string}
+                  category: {type: integer, description: Observed score band 0-3}
+                  logits: {type: number}
+        profile:
+          type: object
+          properties:
+            status: {type: string, enum: [assigned, insufficient_evidence, not_calibrated]}
+            probabilities: {type: object, additionalProperties: {type: number}}
+            top_profile: {type: integer, nullable: true}
+            top_label: {type: string, nullable: true}
+
+    StudyConfig:
+      type: object
+      description: Design of the tenant's criterion-validity study (ADR-013).
+      properties:
+        design:
+          type: string
+          enum: [predictive, concurrent]
+          default: predictive
+          description: >-
+            predictive = applicants assessed before hire and hired regardless of orchid
+            scores (range restriction is corrected); concurrent = current employees.
+        criterion_reliability:
+          type: number
+          nullable: true
+          default: 0.52
+          description: Reliability of performance ratings; null = no correction.
+        min_months_since_hire: {type: integer, default: 6}
+        utility:
+          type: object
+          nullable: true
+          description: Brogden–Cronbach–Gleser inputs (optional).
+          properties:
+            sd_y: {type: number, description: SD of job performance per year (currency)}
+            selection_ratio: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
+            tenure_years: {type: number}
+            n_hired: {type: integer}
+            cost_per_assessment: {type: number}
+
+    CriterionRecord:
+      type: object
+      description: One post-hire measurement of one hired candidate (from the HRIS).
+      required: [candidate_id, measured_at, months_since_hire]
+      properties:
+        candidate_id: {type: string}
+        measured_at: {type: string, format: date}
+        months_since_hire: {type: integer, minimum: 0}
+        performance_rating: {type: number, nullable: true}
+        rating_scale_min: {type: number, default: 1}
+        rating_scale_max: {type: number, default: 5}
+        ramp_achieved: {type: boolean, nullable: true}
+        retained_12m: {type: boolean, nullable: true}
+
+    ValidityCoefficient:
+      type: object
+      properties:
+        predictor: {type: string, description: A dimension or "composite"}
+        criterion:
+          type: string
+          enum: [performance_rating, ramp_achieved, retained_12m, quality_of_hire]
+        n: {type: integer}
+        status:
+          type: string
+          enum: [insufficient_data, underpowered, reported]
+          description: <30 hires withheld; 30–84 underpowered for r = .30.
+        r: {type: number, nullable: true}
+        ci_low: {type: number, nullable: true}
+        ci_high: {type: number, nullable: true}
+        p_value: {type: number, nullable: true}
+        p_holm: {type: number, nullable: true, description: Holm-adjusted over every coefficient}
+        r_operational:
+          type: number
+          nullable: true
+          description: Corrected for criterion unreliability (ratings) and range restriction (predictive).
+        operational_ci_low: {type: number, nullable: true}
+        operational_ci_high: {type: number, nullable: true}
+        range_restriction_u: {type: number, nullable: true}
+        corrections: {type: array, items: {type: string}}
+
+    ValidityReport:
+      type: object
+      description: >-
+        Tenant criterion-validity study (validity-1, ADR-013). Aggregates only, no
+        candidate ids. Studies the instrument; never scores or ranks a person.
+      properties:
+        version: {type: string}
+        tenant_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        design: {type: string, enum: [predictive, concurrent]}
+        criterion_reliability: {type: number, nullable: true}
+        min_months_since_hire: {type: integer}
+        n_assessed: {type: integer}
+        n_with_criteria: {type: integer}
+        n_too_early: {type: integer}
+        n_unlinked: {type: integer}
+        composite_source: {type: string, enum: [mfrm_theta, mean_z]}
+        coefficients: {type: array, items: {$ref: '#/components/schemas/ValidityCoefficient'}}
+        dimension_correlations:
+          type: array
+          items:
+            type: object
+            properties:
+              a: {type: string}
+              b: {type: string}
+              n: {type: integer}
+              r: {type: number, nullable: true}
+        utility:
+          type: object
+          nullable: true
+          properties:
+            predictor: {type: string}
+            criterion: {type: string}
+            validity: {type: number}
+            z_selected: {type: number}
+            n_assessed: {type: integer}
+            delta_u: {type: number}
+            delta_u_low: {type: number}
+            delta_u_high: {type: number}
+            per_hire: {type: number}
+        notes: {type: array, items: {type: string}}
+
+    StrategyMap:
+      type: object
+      description: >-
+        Candidate actions (prompts, corrections, terminal commands) decoded into incident
+        phases by a versioned hidden Markov model with expert-set parameters. The reference
+        path is an incident methodology, not a profile of real engineers.
+      required: [model_version, phases, reference_path]
+      properties:
+        model_version:
+          type: string
+          example: incident-hmm-1
+        phases:
+          type: array
+          items:
+            type: string
+          example: [orient, diagnose, repair, verify]
+        reference_path:
+          type: array
+          items:
+            type: string
+          example: [diagnose, repair, verify]
+        segments:
+          type: array
+          items:
+            type: object
+            properties:
+              phase:
+                type: string
+              start_sec:
+                type: number
+              end_sec:
+                type: number
+              n_actions:
+                type: integer
+        transitions:
+          type: object
+          description: transitions[from][to] = count of consecutive-action phase pairs.
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+        phase_share:
+          type: object
+          additionalProperties:
+            type: number
+        n_actions:
+          type: integer
+        session_sec:
+          type: number
+          nullable: true
+        chaos_at_sec:
+          type: number
+          nullable: true
+
+    JudgeReliability:
+      type: object
+      description: >-
+        Agreement between the Shadow Agent's k repeated ratings of one session
+        (Krippendorff's alpha, ordinal). It measures self-consistency only; agreement with
+        human experts is reported by the Calibration Studio.
+      required: [model_id, rubric_version, samples_requested, samples_used, band]
+      properties:
+        model_id: {type: string}
+        rubric_version: {type: string, example: bars-v1}
+        samples_requested: {type: integer, example: 5}
+        samples_used: {type: integer, description: Samples that returned a valid rating.}
+        n_units: {type: integer, description: Number of (prompt, sub-dimension) units compared.}
+        alpha_ordinal: {type: number, nullable: true}
+        band:
+          type: string
+          enum: [high, adequate, low, unknown]
+          description: "high: alpha >= 0.80; adequate: >= 0.667; low: below; unknown: alpha undefined."
+        mean_spread: {type: number, nullable: true, description: Mean max-min range between samples (0-10).}
+        style_agreement: {type: number, nullable: true, description: Share of samples voting for the reported style.}
+
+    CalibrationItem:
+      type: object
+      required: [item_id, scenario, agent, prompt]
+      properties:
+        item_id: {type: string, example: cal-001}
+        scenario: {type: string}
+        agent: {type: string, enum: [DELTA, NOVA, ECHO]}
+        prompt: {type: string}
+
+    CalibrationRating:
+      type: object
+      required: [rater_id, item_id, clarity, specificity, context_richness]
+      properties:
+        rater_id:
+          type: string
+          pattern: '^[A-Za-z0-9_.-]{1,64}$'
+          description: Pseudonym chosen by the tenant (e.g. sme-01). Emails are rejected.
+        item_id: {type: string}
+        clarity: {type: integer, minimum: 0, maximum: 10}
+        specificity: {type: integer, minimum: 0, maximum: 10}
+        context_richness: {type: integer, minimum: 0, maximum: 10}
+
+    Agreement:
+      type: object
+      properties:
+        alpha: {type: number, nullable: true}
+        band: {type: string, enum: [high, adequate, low, unknown]}
+        n_units: {type: integer}
+
+    CalibrationReport:
+      type: object
+      properties:
+        set_version: {type: string}
+        status: {type: string, enum: [collecting, ready]}
+        status_reason: {type: string}
+        n_items: {type: integer}
+        n_raters: {type: integer}
+        n_items_rated: {type: integer}
+        n_items_multi_rated: {type: integer}
+        sme:
+          $ref: '#/components/schemas/Agreement'
+        judge_vs_sme:
+          allOf:
+            - $ref: '#/components/schemas/Agreement'
+          nullable: true
+        judge_minus_sme:
+          type: number
+          nullable: true
+          description: Mean (Shadow Agent median - SME median) on the 0-10 scale.
+        by_sub_dimension:
+          type: array
+          items: {type: object}
+        judge_run:
+          type: object
+          nullable: true
+          description: The offline Shadow Agent run compared against (null if not run yet).
+        thresholds:
+          type: object
+          additionalProperties: {type: number}
+        items:
+          type: array
+          description: >-
+            Per-item SME vs Shadow Agent medians. Empty for a named rater who has not
+            rated every item, so their remaining ratings stay blind.
+          items: {type: object}
 
     ErrorResponse:
       type: object
@@ -286,8 +1044,15 @@ paths:
           description: Rate limit exceeded
     post:
       summary: Create a session
+      description: |
+        A tenant may create sessions only for itself (403 if tenant_id differs). The
+        orchestrator authenticates with X-Service-Key and may create for any tenant.
       operationId: createSession
       tags: [sessions]
+      security:
+        - BearerAuth: []
+          TenantHeader: []
+        - ServiceKey: []
       requestBody:
         required: true
         content:
@@ -304,6 +1069,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionResponse'
+        '404': {description: Unknown template_id}
+        '409':
+          description: |
+            No form of the template is eligible for this candidate. The detail lists every
+            form with its exclusion reason (FormEligibility).
+        '422': {description: Neither or both of scenario_id and template_id}
 
   /sessions/{session_id}:
     get:
@@ -324,7 +1095,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionResponse'
         '404':
-          description: Session not found
+          description: Session not found (or owned by another tenant)
+    delete:
+      summary: End a session
+      description: |
+        A tenant may end only its own sessions; another tenant's session answers 404,
+        like a missing one. The orchestrator authenticates with X-Service-Key instead.
+      operationId: endSession
+      tags: [sessions]
+      security:
+        - BearerAuth: []
+          TenantHeader: []
+        - ServiceKey: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Session ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401':
+          description: Missing or invalid credentials
+        '403':
+          description: X-Tenant-ID does not match the token subject
+        '404':
+          description: Session not found (or owned by another tenant)
+        '409':
+          description: Session cannot be ended from its current state
 
   /sessions/{session_id}/fingerprint:
     get:
@@ -345,7 +1148,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FingerprintResponse'
         '404':
-          description: Session not found or fingerprint not yet assembled
+          description: Session not found or fingerprint not yet assembled (or owned by another tenant)
 
   /webhooks:
     post:
@@ -382,3 +1185,408 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ScenarioSummary'
+
+  /calibration/{version}/items:
+    get:
+      summary: List calibration prompts to rate (blind; no judge scores)
+      operationId: listCalibrationItems
+      tags: [calibration]
+      parameters:
+        - {name: version, in: path, required: true, schema: {type: string, example: v1}}
+      responses:
+        '200':
+          description: Calibration set
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  set_version: {type: string}
+                  rubric_version: {type: string}
+                  sub_dimensions: {type: array, items: {type: string}}
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CalibrationItem'
+        '404':
+          description: Unknown calibration set
+
+  /calibration/{version}/ratings:
+    put:
+      summary: Create or replace one SME rating (latest wins)
+      operationId: putCalibrationRating
+      tags: [calibration]
+      parameters:
+        - {name: version, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalibrationRating'
+      responses:
+        '200':
+          description: Saved rating
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalibrationRating'
+        '404':
+          description: Unknown set or item
+        '422':
+          description: Invalid rater id or score out of range
+    get:
+      summary: One rater's saved ratings (to resume a rating session)
+      operationId: getCalibrationRatings
+      tags: [calibration]
+      parameters:
+        - {name: version, in: path, required: true, schema: {type: string}}
+        - {name: rater_id, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Ratings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  set_version: {type: string}
+                  rater_id: {type: string}
+                  ratings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CalibrationRating'
+
+  /calibration/{version}/report:
+    get:
+      summary: SME-SME and Shadow Agent-SME agreement for this tenant
+      operationId: getCalibrationReport
+      tags: [calibration]
+      parameters:
+        - {name: version, in: path, required: true, schema: {type: string}}
+        - name: rater_id
+          in: query
+          required: false
+          schema: {type: string}
+          description: When set, per-item comparisons are withheld until this rater has rated every item.
+      responses:
+        '200':
+          description: Agreement report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalibrationReport'
+  /candidates/{candidate_id}/self-identification:
+    put:
+      summary: Record a candidate's voluntary sex and race/ethnicity (fairness monitor only)
+      description: >-
+        Write-only by design: no endpoint returns one candidate's answers. Never used in
+        scoring. Latest answer wins; "decline" is the default for both fields.
+      operationId: putSelfIdentification
+      tags: [compliance]
+      parameters:
+        - {name: candidate_id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sex:
+                  type: string
+                  enum: [female, male, another, decline]
+                  default: decline
+                race_ethnicity:
+                  type: string
+                  enum: [hispanic_or_latino, white, black_or_african_american,
+                         native_hawaiian_or_pacific_islander, asian,
+                         american_indian_or_alaska_native, two_or_more_races, decline]
+                  default: decline
+      responses:
+        '204': {description: Stored}
+        '404': {description: Candidate not found for this tenant}
+  /compliance/fairness/{scenario_id}/run:
+    post:
+      summary: Compute and store the fairness and drift report for a scenario version
+      operationId: runFairnessReport
+      tags: [compliance]
+      parameters:
+        - {name: scenario_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The stored report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FairnessReport'
+        '404': {description: No fingerprints for this scenario}
+  /compliance/fairness/{scenario_id}:
+    get:
+      summary: Latest stored fairness report (the weekly DAG refreshes it)
+      operationId: getFairnessReport
+      tags: [compliance]
+      parameters:
+        - {name: scenario_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Latest report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FairnessReport'
+        '404': {description: No report yet}
+  /compliance/pack/{scenario_id}:
+    get:
+      summary: Compliance Pack (JSON, or Markdown with format=markdown)
+      operationId: getCompliancePack
+      tags: [compliance]
+      parameters:
+        - {name: scenario_id, in: path, required: true, schema: {type: string}}
+        - name: format
+          in: query
+          required: false
+          schema: {type: string, enum: [json, markdown], default: json}
+      responses:
+        '200':
+          description: The pack
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompliancePack'
+            text/markdown:
+              schema: {type: string}
+  /sessions/{session_id}/candidate-report:
+    get:
+      summary: Candidate development report (F7), for the employer to release
+      operationId: getCandidateReport
+      tags: [compliance]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+        - name: format
+          in: query
+          required: false
+          schema: {type: string, enum: [json, markdown], default: json}
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateReport'
+            text/markdown:
+              schema: {type: string}
+        '404': {description: No fingerprint for this session and tenant}
+
+  /sessions/{session_id}/interview-guide:
+    get:
+      summary: Interview Companion guide (F11) for the human interview round
+      operationId: getInterviewGuide
+      tags: [interview]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+        - name: format
+          in: query
+          required: false
+          schema: {type: string, enum: [json, markdown], default: json}
+      responses:
+        '200':
+          description: The guide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InterviewGuide'
+            text/markdown:
+              schema: {type: string}
+        '404': {description: No fingerprint for this session and tenant}
+
+  /psychometrics/calibrate:
+    post:
+      summary: Fit and store the tenant's psychometric calibration (MFRM scale + profiles)
+      operationId: runPsychometricCalibration
+      tags: [psychometrics]
+      responses:
+        '200':
+          description: The stored report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PsychometricReport'}
+        '404': {description: No fingerprints for this tenant}
+
+  /psychometrics/calibration:
+    get:
+      summary: Latest psychometric calibration for the tenant
+      operationId: getPsychometricCalibration
+      tags: [psychometrics]
+      responses:
+        '200':
+          description: The latest report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PsychometricReport'}
+        '404': {description: No calibration yet}
+
+  /sessions/{session_id}/measurement:
+    get:
+      summary: One session on the calibrated scale, with soft profile membership
+      operationId: getSessionMeasurement
+      tags: [psychometrics]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The measurement (status not_calibrated when no calibration exists)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SessionMeasurement'}
+        '404': {description: No fingerprint for this session and tenant}
+
+  /validity/study:
+    get:
+      summary: The tenant's validity-study design (defaults when never set)
+      operationId: getValidityStudy
+      tags: [validity]
+      responses:
+        '200':
+          description: The study design
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyConfig'}
+    put:
+      summary: Set the validity-study design
+      operationId: putValidityStudy
+      tags: [validity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudyConfig'}
+      responses:
+        '200':
+          description: The stored design
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudyConfig'}
+
+  /validity/criteria:
+    post:
+      summary: Upload post-hire criterion records (upsert by candidate and date)
+      description: >-
+        Write-only by design: no endpoint returns criterion records. Records for candidates
+        this tenant never assessed are rejected. Never read by scoring.
+      operationId: postCriterionRecords
+      tags: [validity]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items: {$ref: '#/components/schemas/CriterionRecord'}
+      responses:
+        '200':
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted: {type: integer}
+                  rejected_unknown_candidates: {type: array, items: {type: string}}
+        '422': {description: Invalid record}
+    delete:
+      summary: Withdraw every criterion record of the tenant
+      operationId: deleteCriterionRecords
+      tags: [validity]
+      responses:
+        '204': {description: Deleted}
+
+  /validity/analyze:
+    post:
+      summary: Run and store the criterion-validity study
+      operationId: runValidityStudy
+      tags: [validity]
+      responses:
+        '200':
+          description: The stored report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidityReport'}
+        '404': {description: No fingerprints for this tenant}
+
+  /validity/report:
+    get:
+      summary: Latest criterion-validity report for the tenant
+      operationId: getValidityReport
+      tags: [validity]
+      responses:
+        '200':
+          description: The latest report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidityReport'}
+        '404': {description: No report yet}
+
+  /assignment/templates:
+    get:
+      summary: Scenario families a session can be requested by (ADR-022)
+      operationId: listAssignmentTemplates
+      tags: [assignment]
+      responses:
+        '200':
+          description: Templates with their parent and number of published forms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    template_id: {type: string}
+                    parent_scenario_id: {type: string}
+                    n_forms: {type: integer}
+
+  /assignment/templates/{template_id}/pool:
+    get:
+      summary: Forms a candidate could be assigned, and why the others are excluded
+      description: No exposure counts are returned (they are global across tenants).
+      operationId: getAssignmentPool
+      tags: [assignment]
+      parameters:
+        - {name: template_id, in: path, required: true, schema: {type: string}}
+        - {name: candidate_id, in: query, required: false, schema: {type: string}}
+        - {name: field_test, in: query, required: false, schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: Eligibility of every form
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template_id: {type: string}
+                  field_test: {type: boolean}
+                  forms:
+                    type: array
+                    items: {$ref: '#/components/schemas/FormEligibility'}
+        '404': {description: Unknown template}
+
+  /sessions/{session_id}/assignment:
+    get:
+      summary: How the session's form was assigned (assign-1, ADR-022)
+      description: |
+        Policy, attempt, eligibility of every form, drawn pool, band, seed and chosen form:
+        enough to recompute the draw. Global exposure counts are withheld.
+      operationId: getSessionAssignment
+      tags: [assignment]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: The public assignment record}
+        '404': {description: No assignment for this session and tenant}
