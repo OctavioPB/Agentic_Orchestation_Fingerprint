@@ -244,6 +244,7 @@ _TENANT_TABLES = (
     "criterion_outcomes",
     "validity_studies",
     "validity_reports",
+    "form_assignments",
 )
 
 

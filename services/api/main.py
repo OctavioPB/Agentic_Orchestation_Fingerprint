@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from services.api import state
 from services.api.admin import router as admin_router
+from services.api.assignment import router as assignment_router
 from services.api.calibration import router as calibration_router
 from services.api.candidates import router as candidates_router
 from services.api.compliance import router as compliance_router
@@ -114,6 +115,7 @@ app.include_router(compliance_router)
 app.include_router(interview_router)
 app.include_router(psychometrics_router)
 app.include_router(validity_router)
+app.include_router(assignment_router)
 
 
 # ── WebSocket endpoint ─────────────────────────────────────────────────────────

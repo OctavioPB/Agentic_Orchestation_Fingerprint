@@ -69,12 +69,24 @@ components:
 
     CreateSessionRequest:
       type: object
-      required: [candidate_id, scenario_id]
+      description: |
+        Give exactly one of scenario_id (a fixed form) or template_id (orchid assigns a
+        form of the template, ADR-022). field_test is allowed only with template_id.
+      required: [candidate_id]
       properties:
         candidate_id:
           type: string
         scenario_id:
           type: string
+          nullable: true
+        template_id:
+          type: string
+          nullable: true
+          example: corrupted_warehouse
+        field_test:
+          type: boolean
+          default: false
+          description: Also allow forms not yet calibrated as parallel (bounded share).
         tenant_id:
           type: string
           default: default
@@ -102,6 +114,34 @@ components:
           type: string
           format: date-time
           nullable: true
+        assignment_id:
+          type: string
+          nullable: true
+          description: Set when the form was assigned from a template (ADR-022).
+
+    FormEligibility:
+      type: object
+      required: [scenario_id, domain_pack, calibration]
+      properties:
+        scenario_id: {type: string}
+        domain_pack: {type: string}
+        calibration:
+          type: string
+          enum: [parent, parallel, undetermined, not_calibrated, different]
+        pool:
+          type: string
+          enum: [operational, field_test]
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+          enum:
+            - qa_not_passed
+            - no_ai_solo_baseline
+            - already_taken
+            - seen_domain_pack
+            - different_difficulty
+            - not_yet_parallel
 
     DimensionResult:
       type: object
@@ -1029,6 +1069,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SessionResponse'
+        '404': {description: Unknown template_id}
+        '409':
+          description: |
+            No form of the template is eligible for this candidate. The detail lists every
+            form with its exclusion reason (FormEligibility).
+        '422': {description: Neither or both of scenario_id and template_id}
 
   /sessions/{session_id}:
     get:
@@ -1486,3 +1532,61 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ValidityReport'}
         '404': {description: No report yet}
+
+  /assignment/templates:
+    get:
+      summary: Scenario families a session can be requested by (ADR-022)
+      operationId: listAssignmentTemplates
+      tags: [assignment]
+      responses:
+        '200':
+          description: Templates with their parent and number of published forms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    template_id: {type: string}
+                    parent_scenario_id: {type: string}
+                    n_forms: {type: integer}
+
+  /assignment/templates/{template_id}/pool:
+    get:
+      summary: Forms a candidate could be assigned, and why the others are excluded
+      description: No exposure counts are returned (they are global across tenants).
+      operationId: getAssignmentPool
+      tags: [assignment]
+      parameters:
+        - {name: template_id, in: path, required: true, schema: {type: string}}
+        - {name: candidate_id, in: query, required: false, schema: {type: string}}
+        - {name: field_test, in: query, required: false, schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: Eligibility of every form
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template_id: {type: string}
+                  field_test: {type: boolean}
+                  forms:
+                    type: array
+                    items: {$ref: '#/components/schemas/FormEligibility'}
+        '404': {description: Unknown template}
+
+  /sessions/{session_id}/assignment:
+    get:
+      summary: How the session's form was assigned (assign-1, ADR-022)
+      description: |
+        Policy, attempt, eligibility of every form, drawn pool, band, seed and chosen form:
+        enough to recompute the draw. Global exposure counts are withheld.
+      operationId: getSessionAssignment
+      tags: [assignment]
+      parameters:
+        - {name: session_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: The public assignment record}
+        '404': {description: No assignment for this session and tenant}

@@ -187,6 +187,49 @@ class ScenarioEngine:
             config=config,
         )
 
+    async def provision_from_template(
+        self,
+        template_id: str,
+        candidate_id: str,
+        tenant_id: str = "default",
+        field_test: bool = False,
+    ) -> ProvisionResult:
+        """Create a session on a form of *template_id* chosen by the API (ADR-022).
+
+        The API assigns the form; the config is loaded for the scenario it returns, so the
+        sandbox, faults and outcome checks all follow the assigned form."""
+        payload = {
+            "candidate_id": candidate_id,
+            "template_id": template_id,
+            "field_test": field_test,
+            "tenant_id": tenant_id,
+        }
+        log = logger.bind(template_id=template_id, candidate_id=candidate_id)
+        log.info("provisioning_session_from_template")
+        async with self._client_ctx() as client:
+            response = await client.post(
+                f"{self._api_base_url}/sessions",
+                json=payload,
+                headers=self._auth_headers(),
+                timeout=30.0,
+            )
+        response.raise_for_status()
+        data = response.json()
+        scenario_id = data["scenario_id"]
+        log.info(
+            "session_provisioned",
+            session_id=data["session_id"],
+            scenario_id=scenario_id,
+            assignment_id=data.get("assignment_id"),
+        )
+        return ProvisionResult(
+            session_id=data["session_id"],
+            scenario_id=scenario_id,
+            state=data["state"],
+            started_at=datetime.fromisoformat(data["started_at"]),
+            config=self.load_config(scenario_id),
+        )
+
     # ------------------------------------------------------------------
     # Teardown
     # ------------------------------------------------------------------

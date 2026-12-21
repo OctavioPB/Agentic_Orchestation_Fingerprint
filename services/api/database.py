@@ -155,6 +155,22 @@ CREATE TABLE IF NOT EXISTS validity_reports (
 );
 """
 
+# Sprint 26 (ADR-022). One row per form assignment (template → scenario). The record holds
+# the eligibility of every form, the draw band and the seed, so the choice can be verified.
+_DDL_FORM_ASSIGNMENTS = """
+CREATE TABLE IF NOT EXISTS form_assignments (
+    assignment_id TEXT        PRIMARY KEY,
+    tenant_id     TEXT        NOT NULL,
+    candidate_id  TEXT        NOT NULL,
+    session_id    TEXT        NOT NULL,
+    template_id   TEXT        NOT NULL,
+    scenario_id   TEXT        NOT NULL,
+    version       TEXT        NOT NULL,
+    assigned_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    record        TEXT        NOT NULL
+);
+"""
+
 _ALL_DDL = [
     _DDL_SESSIONS,
     _DDL_CANDIDATES,
@@ -168,6 +184,7 @@ _ALL_DDL = [
     _DDL_CRITERION_OUTCOMES,
     _DDL_VALIDITY_STUDIES,
     _DDL_VALIDITY_REPORTS,
+    _DDL_FORM_ASSIGNMENTS,
 ]
 
 

@@ -110,6 +110,12 @@ async def delete_candidate(
         {"cid": candidate_id, "tid": tenant_id},
     )
 
+    # Sprint 26: form assignments name the candidate (ADR-022).
+    await db.execute(
+        text("DELETE FROM form_assignments WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
+
     await db.execute(
         text("DELETE FROM sessions WHERE candidate_id = :cid AND tenant_id = :tid"),
         {"cid": candidate_id, "tid": tenant_id},

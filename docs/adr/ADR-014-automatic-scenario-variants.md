@@ -93,7 +93,7 @@ The dashboard `/measurement` page shows both.
 
 ### 5. Not done
 
-- **Assignment.** No automatic assignment of variants to candidates yet: a client still chooses the scenario id. A rotation policy needs at least two calibrated parallel forms, and it decides what candidates see, so it gets its own decision.
+- **Assignment.** *(Resolved by ADR-022.)* No automatic assignment of variants to candidates yet: a client still chooses the scenario id. A rotation policy needs at least two calibrated parallel forms, and it decides what candidates see, so it gets its own decision.
 - **Second template.** No template for Silent Pipeline yet. Its workspace, an Airflow DAG plus Qdrant, needs renaming rules for Python symbols, not just SQL identifiers.
 
 ## Consequences

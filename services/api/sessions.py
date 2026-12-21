@@ -61,7 +61,7 @@ async def _run_timeout(session_id: str) -> None:
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 
-def _to_response(record) -> SessionResponse:  # type: ignore[no-untyped-def]
+def _to_response(record, assignment_id: str | None = None) -> SessionResponse:  # type: ignore[no-untyped-def]
     return SessionResponse(
         session_id=record.session_id,
         candidate_id=record.candidate_id,
@@ -70,6 +70,7 @@ def _to_response(record) -> SessionResponse:  # type: ignore[no-untyped-def]
         state=record.state.value,
         started_at=record.started_at.isoformat(),
         ended_at=record.ended_at.isoformat() if record.ended_at else None,
+        assignment_id=assignment_id,
     )
 
 
@@ -142,9 +143,26 @@ async def create_session(
         raise HTTPException(
             status_code=403, detail="tenant_id does not match the authenticated tenant"
         )
+    # Sprint 26 (ADR-022): a template id is resolved to one of its forms before the session
+    # exists, so everything downstream (sandbox, faults, scoring) sees a plain scenario id.
+    assignment = None
+    if body.template_id is not None:
+        from services.api.assignment import choose_form  # noqa: PLC0415
+
+        assignment = await choose_form(
+            db,
+            tenant_id=body.tenant_id,
+            candidate_id=body.candidate_id,
+            template_id=body.template_id,
+            field_test=body.field_test,
+        )
+        scenario_id = assignment.scenario_id
+    else:
+        assert body.scenario_id is not None  # guaranteed by CreateSessionRequest
+        scenario_id = body.scenario_id
     record = state.session_manager.create(
         candidate_id=body.candidate_id,
-        scenario_id=body.scenario_id,
+        scenario_id=scenario_id,
         tenant_id=body.tenant_id,
     )
     state.session_manager.transition(record.session_id, SessionState.ACTIVE)
@@ -154,13 +172,18 @@ async def create_session(
         started = TelemetryEvent.scenario_started(
             record.session_id,
             ScenarioStartedPayload(
-                scenario_id=body.scenario_id,
+                scenario_id=scenario_id,
                 scenario_version="v1",
             ),
         )
         await state.producer.emit(started)
 
     await _persist(db, record)
+    assignment_id = None
+    if assignment is not None:
+        from services.api.assignment import save_assignment  # noqa: PLC0415
+
+        assignment_id = await save_assignment(db, assignment, record.session_id)
 
     # Start timeout watchdog
     task: asyncio.Task[None] = asyncio.create_task(
@@ -169,8 +192,8 @@ async def create_session(
     )
     state.timeout_tasks[record.session_id] = task
 
-    logger.info("session_started", session_id=record.session_id, scenario=body.scenario_id)
-    return _to_response(record)
+    logger.info("session_started", session_id=record.session_id, scenario=scenario_id)
+    return _to_response(record, assignment_id)
 
 
 @router.delete("/{session_id}", response_model=SessionResponse)
