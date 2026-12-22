@@ -9,7 +9,7 @@ All endpoints require `Authorization: Bearer <JWT>` and `X-Tenant-ID: <tenant>` 
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/sessions` | List sessions for the calling tenant |
-| `POST` | `/sessions` | Provision a new assessment session (a fixed `scenario_id`, or a `template_id` whose form orchid assigns) |
+| `POST` | `/sessions` | Provision a new assessment session (a fixed `scenario_id`, or a `template_id` whose form orchid assigns). Send `Idempotency-Key` to make retries safe |
 | `GET` | `/sessions/{id}` | Session status and state |
 | `DELETE` | `/sessions/{id}` | End a session |
 | `GET` | `/sessions/{id}/fingerprint` | Assembled OrchestraFingerprint (cached 1h) |

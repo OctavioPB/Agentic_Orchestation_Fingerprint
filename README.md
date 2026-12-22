@@ -84,7 +84,7 @@ Python · FastAPI · Next.js · Apache Kafka · Apache Airflow · PostgreSQL · 
 |---|---|
 | [Product tour](docs/PRODUCT_TOUR.md) | The scenario, the five dimensions and every screen |
 | [Setup](docs/SETUP.md) | Installation, configuration and demo data |
-| [Architecture](docs/ARCHITECTURE.md) | Components, repository layout and the 22 decision records |
+| [Architecture](docs/ARCHITECTURE.md) | Components, repository layout and the 23 decision records |
 | [API](docs/API.md) | Endpoints, OpenAPI spec and Postman collection |
 | [Client onboarding](docs/onboarding/README.md) | Integration guide for hiring platforms |
 | [Development](docs/DEVELOPMENT.md) | Tests and scoring regression checks |

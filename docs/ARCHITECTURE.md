@@ -40,11 +40,11 @@ orchid/
 │   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
 │   └── benchmarks/    Senior engineer embedding reference profiles
 ├── tests/
-│   ├── unit/          1144 tests — pure logic, no infrastructure
+│   ├── unit/          1166 tests — pure logic, no infrastructure
 │   ├── integration/   testcontainers-based Kafka + Qdrant tests
 │   └── eval/          LLM evaluation harness on synthetic corpus
 └── docs/
-    ├── adr/           Architecture Decision Records (ADR-001 through ADR-022)
+    ├── adr/           Architecture Decision Records (ADR-001 through ADR-023)
     ├── screenshots/   Dashboard screenshots used in this README
     ├── api/           OpenAPI spec + Postman collection
     └── onboarding/    Beta client integration guide
@@ -76,6 +76,7 @@ orchid/
 | [ADR-020](adr/ADR-020-verified-blind-repair.md) | Scoring 3.1.0: a repair without diagnosis earns chaos-resilience credit only once verified |
 | [ADR-021](adr/ADR-021-pairwise-judge-audit.md) | Pairwise (Bradley–Terry) audit of the Shadow Agent against the rubric's own anchors |
 | [ADR-022](adr/ADR-022-variant-assignment.md) | Randomized, exposure-balanced assignment of scenario forms to candidates |
+| [ADR-023](adr/ADR-023-idempotent-session-creation.md) | Idempotent session creation, rate limits on session routes, database indexes |
 
 ## Design system
 

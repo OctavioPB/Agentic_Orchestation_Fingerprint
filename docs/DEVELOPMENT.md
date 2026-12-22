@@ -5,7 +5,7 @@
 ## Running tests
 
 ```bash
-# Full unit test suite (1144 tests, no infrastructure required)
+# Full unit test suite (1166 tests, no infrastructure required)
 python -m pytest tests/unit/ -q
 
 # Golden-session scoring regression (also part of the unit suite). After a deliberate
@@ -17,6 +17,10 @@ python -m pytest tests/unit/ --cov=services --cov-report=term-missing
 
 # Integration tests (requires Docker — Kafka + Qdrant via testcontainers)
 python -m pytest tests/integration/ -v
+
+# Idempotency SQL against PostgreSQL (skipped unless the URL is set; use a disposable DB)
+ORCHID_TEST_PG_URL=postgresql+asyncpg://orchid:orchid@localhost:5432/orchid_test \
+  python -m pytest tests/integration/test_idempotency_pg.py -q
 
 # Lint (ruff)
 python -m ruff check services/
