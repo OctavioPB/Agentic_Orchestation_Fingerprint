@@ -115,6 +115,11 @@ async def delete_candidate(
         text("DELETE FROM form_assignments WHERE candidate_id = :cid AND tenant_id = :tid"),
         {"cid": candidate_id, "tid": tenant_id},
     )
+    # Sprint 28: stored POST /sessions responses name the candidate (ADR-023).
+    await db.execute(
+        text("DELETE FROM idempotency_keys WHERE candidate_id = :cid AND tenant_id = :tid"),
+        {"cid": candidate_id, "tid": tenant_id},
+    )
 
     await db.execute(
         text("DELETE FROM sessions WHERE candidate_id = :cid AND tenant_id = :tid"),

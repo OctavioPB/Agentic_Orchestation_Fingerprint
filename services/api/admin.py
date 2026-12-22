@@ -245,6 +245,7 @@ _TENANT_TABLES = (
     "validity_studies",
     "validity_reports",
     "form_assignments",
+    "idempotency_keys",
 )
 
 

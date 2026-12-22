@@ -5,6 +5,8 @@ Authentication:
   another tenant's session, exactly as for a missing one, so ids cannot be probed.
 - Lifecycle calls (create, end) also accept the orchestrator's ``X-Service-Key``
   (``get_tenant_or_service``). A tenant may only create sessions for itself.
+- Tenant calls are rate-limited per tenant; the orchestrator's service calls are not.
+- ``POST /sessions`` honours an ``Idempotency-Key`` header (Sprint 28, ADR-023).
 """
 
 from __future__ import annotations
@@ -13,14 +15,15 @@ import asyncio
 import os
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from services.api import state
+from services.api import idempotency, state
 from services.api.auth import get_current_tenant, get_tenant_or_service
 from services.api.dependencies import get_db
 from services.api.models import CreateSessionRequest, EventsResponse, SessionResponse
+from services.api.rate_limiter import check_rate_limit
 from services.api.session_manager import InvalidTransitionError, SessionState
 from services.api.session_repository import upsert_session
 from services.telemetry.models import ScenarioEndedPayload, ScenarioStartedPayload, TelemetryEvent
@@ -101,10 +104,11 @@ async def _persist(db: AsyncSession, record) -> None:  # type: ignore[no-untyped
 async def list_sessions(
     tenant_id: str = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db),
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ) -> list[SessionResponse]:
     """List all sessions for the calling tenant, newest first."""
+    check_rate_limit(tenant_id)
     result = await db.execute(
         text(
             "SELECT s.session_id, s.candidate_id, s.scenario_id, s.tenant_id, s.state,"
@@ -135,14 +139,87 @@ async def list_sessions(
 @router.post("", response_model=SessionResponse, status_code=201)
 async def create_session(
     body: CreateSessionRequest,
+    response: Response,
     caller_tenant: str | None = Depends(get_tenant_or_service),
     db: AsyncSession = Depends(get_db),
+    idempotency_key: str | None = Header(default=None, alias=idempotency.HEADER),
 ) -> SessionResponse:
     if caller_tenant is not None and body.tenant_id != caller_tenant:
         logger.warning("cross_tenant_session_create_denied", caller_tenant=caller_tenant)
         raise HTTPException(
             status_code=403, detail="tenant_id does not match the authenticated tenant"
         )
+    if caller_tenant is not None:
+        check_rate_limit(caller_tenant)
+    if idempotency_key is None:
+        return await _create_session(body, db)
+
+    # Sprint 28 (ADR-023): a retried request with the same key gets the first response back
+    # instead of a second session (and, with a template, a second form used up).
+    if not idempotency.valid_key(idempotency_key):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{idempotency.HEADER} must be 1-255 printable ASCII characters",
+        )
+    try:
+        outcome = await idempotency.claim(
+            db,
+            tenant_id=body.tenant_id,
+            key=idempotency_key,
+            req_hash=idempotency.request_hash(body),
+            candidate_id=body.candidate_id,
+        )
+    except Exception as exc:
+        # Without the store a retry could not be recognised: refuse rather than risk a
+        # duplicate session. The client retries with the same key.
+        logger.warning("idempotency_store_unavailable", error=str(exc))
+        raise HTTPException(
+            status_code=503,
+            detail="Idempotency store unavailable; retry with the same key",
+            headers={"Retry-After": "5"},
+        ) from exc
+    if isinstance(outcome, idempotency.Replay):
+        response.headers["Idempotent-Replayed"] = "true"
+        logger.info("session_create_replayed", tenant_id=body.tenant_id)
+        return SessionResponse.model_validate_json(outcome.response)
+    if isinstance(outcome, idempotency.Mismatch):
+        raise HTTPException(
+            status_code=422,
+            detail=f"{idempotency.HEADER} was already used with a different request body",
+        )
+    if isinstance(outcome, idempotency.InProgress):
+        raise HTTPException(
+            status_code=409,
+            detail=f"A request with this {idempotency.HEADER} is still in progress",
+            headers={"Retry-After": "1"},
+        )
+
+    try:
+        result = await _create_session(body, db)
+    except Exception:
+        # Errors are not stored: free the key so a retry after the cause is fixed can run.
+        try:
+            await db.rollback()
+            await idempotency.release(db, tenant_id=body.tenant_id, key=idempotency_key)
+        except Exception as exc:  # the claim then expires as abandoned
+            logger.warning("idempotency_release_failed", error=str(exc))
+        raise
+    try:
+        await idempotency.complete(
+            db,
+            tenant_id=body.tenant_id,
+            key=idempotency_key,
+            session_id=result.session_id,
+            response=result.model_dump_json(),
+        )
+    except Exception as exc:
+        # The session exists. A retry within ABANDONED_AFTER gets 409; after that it would
+        # start a new session. Logged so the gap is visible.
+        logger.warning("idempotency_complete_failed", session_id=result.session_id, error=str(exc))
+    return result
+
+
+async def _create_session(body: CreateSessionRequest, db: AsyncSession) -> SessionResponse:
     # Sprint 26 (ADR-022): a template id is resolved to one of its forms before the session
     # exists, so everything downstream (sandbox, faults, scoring) sees a plain scenario id.
     assignment = None
@@ -210,6 +287,7 @@ async def end_session(
         if record is None:
             raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
     else:
+        check_rate_limit(caller_tenant)
         record = _owned_record(session_id, caller_tenant)
 
     try:
@@ -240,14 +318,15 @@ async def get_session(
     session_id: str,
     tenant_id: str = Depends(get_current_tenant),
 ) -> SessionResponse:
+    check_rate_limit(tenant_id)
     return _to_response(_owned_record(session_id, tenant_id))
 
 
 @router.get("/{session_id}/events", response_model=EventsResponse)
 async def get_session_events(
     session_id: str,
-    offset: int = 0,
-    limit: int = 50,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
     tenant_id: str = Depends(get_current_tenant),
 ) -> EventsResponse:
     """Return paginated session events.
@@ -255,6 +334,7 @@ async def get_session_events(
     Event storage (Qdrant + Kafka replay) is implemented in Sprint 6.
     Until then, returns an empty list so the endpoint contract is established.
     """
+    check_rate_limit(tenant_id)
     _owned_record(session_id, tenant_id)
     return EventsResponse(
         session_id=session_id,
@@ -281,6 +361,7 @@ async def get_session_fingerprint(
     from services.api.cache import fingerprint_cache
     from services.api.fingerprint_repository import get_fingerprint
 
+    check_rate_limit(caller_tenant)
     record = state.session_manager.get(session_id)
     if record is None:
         row = await db.execute(

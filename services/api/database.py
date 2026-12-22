@@ -171,6 +171,22 @@ CREATE TABLE IF NOT EXISTS form_assignments (
 );
 """
 
+# Sprint 28. One row per Idempotency-Key a tenant sent to POST /sessions. ``response`` is
+# NULL while the first request is still running. ``candidate_id`` is kept so the GDPR purge
+# can find the row: the stored response names the candidate.
+_DDL_IDEMPOTENCY_KEYS = """
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    tenant_id    TEXT        NOT NULL,
+    idem_key     TEXT        NOT NULL,
+    request_hash TEXT        NOT NULL,
+    candidate_id TEXT        NOT NULL,
+    session_id   TEXT,
+    response     TEXT,
+    created_at   TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (tenant_id, idem_key)
+);
+"""
+
 _ALL_DDL = [
     _DDL_SESSIONS,
     _DDL_CANDIDATES,
@@ -185,11 +201,39 @@ _ALL_DDL = [
     _DDL_VALIDITY_STUDIES,
     _DDL_VALIDITY_REPORTS,
     _DDL_FORM_ASSIGNMENTS,
+    _DDL_IDEMPOTENCY_KEYS,
+]
+
+# Sprint 28. Indexes for the queries the API runs on every request or on every session
+# start. Only primary keys existed before. All are IF NOT EXISTS, so startup stays idempotent.
+_INDEXES = [
+    # Session list (newest first) and per-candidate history (retakes, GDPR export).
+    "CREATE INDEX IF NOT EXISTS ix_sessions_tenant_started"
+    " ON sessions (tenant_id, started_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_sessions_tenant_candidate ON sessions (tenant_id, candidate_id)",
+    # Global exposure counts, read on every template session start (ADR-022).
+    "CREATE INDEX IF NOT EXISTS ix_sessions_scenario ON sessions (scenario_id)",
+    # One assignment per session; read by session id on every session page.
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_form_assignments_session"
+    " ON form_assignments (session_id)",
+    "CREATE INDEX IF NOT EXISTS ix_form_assignments_tenant_candidate"
+    " ON form_assignments (tenant_id, candidate_id)",
+    "CREATE INDEX IF NOT EXISTS ix_fingerprints_tenant ON fingerprints (tenant_id)",
+    "CREATE INDEX IF NOT EXISTS ix_candidates_tenant ON candidates (tenant_id)",
+    # Latest-report lookups.
+    "CREATE INDEX IF NOT EXISTS ix_fairness_reports_latest"
+    " ON fairness_reports (tenant_id, scenario_id, generated_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_psychometric_calibrations_latest"
+    " ON psychometric_calibrations (tenant_id, generated_at DESC)",
+    "CREATE INDEX IF NOT EXISTS ix_validity_reports_latest"
+    " ON validity_reports (tenant_id, generated_at DESC)",
+    # Sweep of expired idempotency keys.
+    "CREATE INDEX IF NOT EXISTS ix_idempotency_keys_created ON idempotency_keys (created_at)",
 ]
 
 
 async def init_db() -> None:
     """Create all tables if they don't exist. Idempotent — safe to call on every startup."""
     async with engine.begin() as conn:
-        for ddl in _ALL_DDL:
+        for ddl in [*_ALL_DDL, *_INDEXES]:
             await conn.execute(text(ddl))

@@ -1020,11 +1020,14 @@ paths:
           schema:
             type: integer
             default: 50
+            minimum: 1
+            maximum: 200
         - name: offset
           in: query
           schema:
             type: integer
             default: 0
+            minimum: 0
       responses:
         '200':
           description: Session list
@@ -1047,12 +1050,26 @@ paths:
       description: |
         A tenant may create sessions only for itself (403 if tenant_id differs). The
         orchestrator authenticates with X-Service-Key and may create for any tenant.
+
+        Send an Idempotency-Key to make retries safe (ADR-023). A repeat with the same key
+        and body within 24 hours returns the first response, with the header
+        `Idempotent-Replayed: true`, and creates no second session or form assignment.
+        Errors are not stored: after a failure the same key can be retried.
       operationId: createSession
       tags: [sessions]
       security:
         - BearerAuth: []
           TenantHeader: []
         - ServiceKey: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Client-chosen key, 1-255 printable ASCII characters, scoped to the tenant.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
       requestBody:
         required: true
         content:
@@ -1064,7 +1081,11 @@ paths:
               scenario_id: corrupted_warehouse_v1
       responses:
         '201':
-          description: Session created
+          description: Session created, or the stored response replayed for a repeated Idempotency-Key
+          headers:
+            Idempotent-Replayed:
+              description: '"true" when this is the stored response of an earlier request'
+              schema: {type: string}
           content:
             application/json:
               schema:
@@ -1072,9 +1093,15 @@ paths:
         '404': {description: Unknown template_id}
         '409':
           description: |
-            No form of the template is eligible for this candidate. The detail lists every
-            form with its exclusion reason (FormEligibility).
-        '422': {description: Neither or both of scenario_id and template_id}
+            No form of the template is eligible for this candidate (the detail lists every
+            form with its exclusion reason, FormEligibility), or a request with the same
+            Idempotency-Key is still in progress (Retry-After 1).
+        '422':
+          description: |
+            Neither or both of scenario_id and template_id, a malformed Idempotency-Key, or
+            an Idempotency-Key already used with a different body.
+        '429': {description: Rate limit exceeded (tenant callers only)}
+        '503': {description: Idempotency store unavailable; retry with the same key (Retry-After 5)}
 
   /sessions/{session_id}:
     get:

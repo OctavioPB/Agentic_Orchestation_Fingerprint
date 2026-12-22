@@ -1,7 +1,7 @@
 # orchid — Agentic Orchestration Fingerprinting
 
 [![CI](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml)
-![Unit tests](https://img.shields.io/badge/unit%20tests-1144%20passing-2ea44f)
+![Unit tests](https://img.shields.io/badge/unit%20tests-1166%20passing-2ea44f)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
@@ -174,11 +174,11 @@ orchid/
 │   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
 │   └── benchmarks/    Senior engineer embedding reference profiles
 ├── tests/
-│   ├── unit/          1144 tests — pure logic, no infrastructure
+│   ├── unit/          1166 tests — pure logic, no infrastructure
 │   ├── integration/   testcontainers-based Kafka + Qdrant tests
 │   └── eval/          LLM evaluation harness on synthetic corpus
 └── docs/
-    ├── adr/           Architecture Decision Records (ADR-001 through ADR-022)
+    ├── adr/           Architecture Decision Records (ADR-001 through ADR-023)
     ├── screenshots/   Dashboard screenshots used in this README
     ├── api/           OpenAPI spec + Postman collection
     └── onboarding/    Beta client integration guide
@@ -349,7 +349,7 @@ The next Demo Access login re-seeds the demo tenant automatically.
 ## Running tests
 
 ```bash
-# Full unit test suite (1144 tests, no infrastructure required)
+# Full unit test suite (1166 tests, no infrastructure required)
 python -m pytest tests/unit/ -q
 
 # Golden-session scoring regression (also part of the unit suite). After a deliberate
@@ -361,6 +361,10 @@ python -m pytest tests/unit/ --cov=services --cov-report=term-missing
 
 # Integration tests (requires Docker — Kafka + Qdrant via testcontainers)
 python -m pytest tests/integration/ -v
+
+# Idempotency SQL against PostgreSQL (skipped unless the URL is set; use a disposable DB)
+ORCHID_TEST_PG_URL=postgresql+asyncpg://orchid:orchid@localhost:5432/orchid_test \
+  python -m pytest tests/integration/test_idempotency_pg.py -q
 
 # Lint (ruff)
 python -m ruff check services/
@@ -375,7 +379,7 @@ All endpoints require `Authorization: Bearer <JWT>` and `X-Tenant-ID: <tenant>` 
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/sessions` | List sessions for the calling tenant |
-| `POST` | `/sessions` | Provision a new assessment session (a fixed `scenario_id`, or a `template_id` whose form orchid assigns) |
+| `POST` | `/sessions` | Provision a new assessment session (a fixed `scenario_id`, or a `template_id` whose form orchid assigns). Send `Idempotency-Key` to make retries safe |
 | `GET` | `/sessions/{id}` | Session status and state |
 | `DELETE` | `/sessions/{id}` | End a session |
 | `GET` | `/sessions/{id}/fingerprint` | Assembled OrchestraFingerprint (cached 1h) |
@@ -420,6 +424,7 @@ Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/post
 | [ADR-020](docs/adr/ADR-020-verified-blind-repair.md) | Scoring 3.1.0: a repair without diagnosis earns chaos-resilience credit only once verified |
 | [ADR-021](docs/adr/ADR-021-pairwise-judge-audit.md) | Pairwise (Bradley–Terry) audit of the Shadow Agent against the rubric's own anchors |
 | [ADR-022](docs/adr/ADR-022-variant-assignment.md) | Randomized, exposure-balanced assignment of scenario forms to candidates |
+| [ADR-023](docs/adr/ADR-023-idempotent-session-creation.md) | Idempotent session creation, rate limits on session routes, database indexes |
 
 ---
 
