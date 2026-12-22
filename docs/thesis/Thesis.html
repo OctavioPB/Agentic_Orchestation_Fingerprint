@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>orchid: An Academic Review, first edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; object-fit: cover; object-position: top; }
+.fig { margin: 4px 0 8px; }
+.eq { font-family: var(--fd); font-size: 10pt; color: var(--primary); text-align: center; margin: 4px 0 6px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="series">OPB Reference Series · Academic Review</div>
+  <div class="mono-mark">O<i>PB</i></div>
+  <h1>Measuring how people<br><em>lead AI agents</em></h1>
+  <div class="sub">An engineering and psychometric review of orchid, a simulation-based assessment that scores how an engineer
+    directs, checks and corrects three AI sub-agents during a live data-infrastructure incident: its construct, its scoring,
+    the reliability of its automated judge, and what it can and cannot yet claim.</div>
+  <div class="ed">Edition 1 · repository state of 22 December 2026</div>
+  <div class="disc">This document is a technical and critical review, not a commercial proposal. Every figure comes from the
+    project's own records (architecture decision records, tests, code) and from published research cited in the references.
+    No real candidate has taken the assessment: every session discussed is synthetic. No AI-solo baseline run has been recorded,
+    and the judge audits have not been run against the production model, because both spend money that has not been authorised.
+    Most decisions since Sprint 11 were taken by an AI coding agent under the product owner's written delegation; the owner
+    approved each sprint and every decision that changes what candidates see.</div>
+  <div class="meta">
+    <div><div class="k">Author</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+    <div><div class="k">Subject system</div><div class="vv">orchid<span>Agentic Orchestration Fingerprinting</span></div></div>
+    <div><div class="k">Date</div><div class="vv">December 2026<span>Edition 1</span></div></div>
+  </div>
+</section>
+
+
+<section class="page tight" id="sabs">
+  <div class="eyebrow">Contents</div>
+  <h1>Index</h1>
+  <div class="toc">
+    <div><span>—</span><span>Abstract</span><span class="tp" data-ref="sabs"></span></div>
+    <div><span>1</span><span>Introduction: problem, research questions and scope</span><span class="tp" data-ref="s1"></span></div>
+    <div><span>2</span><span>Context: what AI assistance does to engineers, and how hiring responded</span><span class="tp" data-ref="s2"></span></div>
+    <div><span>3</span><span>Value hypothesis and position</span><span class="tp" data-ref="s3"></span></div>
+    <div><span>4</span><span>Theoretical framework: measurement, statistics and LLM judges</span><span class="tp" data-ref="s4"></span></div>
+    <div><span>5</span><span>Methodology: design science, invariants as tests, delegated decisions</span><span class="tp" data-ref="s5"></span></div>
+    <div><span>6</span><span>Architecture: from a keystroke to a fingerprint</span><span class="tp" data-ref="s6"></span></div>
+    <div><span>7</span><span>The construct: Evidence-Centered Design and six dimensions</span><span class="tp" data-ref="s7"></span></div>
+    <div><span>8</span><span>Ground truth: scripted, labelled agent faults</span><span class="tp" data-ref="s8"></span></div>
+    <div><span>9</span><span>Scoring discernment and speed: signal detection and survival</span><span class="tp" data-ref="s9"></span></div>
+    <div><span>10</span><span>Outcome and process: superiority, the incident HMM, verification</span><span class="tp" data-ref="s10"></span></div>
+    <div><span>11</span><span>The automated judge and its reliability</span><span class="tp" data-ref="s11"></span></div>
+    <div><span>12</span><span>Calibrated measurement and the validity study</span><span class="tp" data-ref="s12"></span></div>
+    <div><span>13</span><span>Explaining a result: grounded reports, Shapley and the interview guide</span><span class="tp" data-ref="s13"></span></div>
+    <div><span>14</span><span>Compliance and fairness</span><span class="tp" data-ref="s14"></span></div>
+    <div><span>15</span><span>Parallel forms: generation, calibration and assignment</span><span class="tp" data-ref="s15"></span></div>
+    <div><span>16</span><span>Engineering for an auditable instrument</span><span class="tp" data-ref="s16"></span></div>
+    <div><span>17</span><span>The product surface</span><span class="tp" data-ref="s17"></span></div>
+    <div><span>18</span><span>Decision register: 23 decisions and their evidence</span><span class="tp" data-ref="s18"></span></div>
+    <div><span>19</span><span>Evaluation: what the tests establish, and what they cannot</span><span class="tp" data-ref="s19"></span></div>
+    <div><span>20</span><span>Critical review: threats to validity and limits</span><span class="tp" data-ref="s20"></span></div>
+    <div><span>21</span><span>Conclusion: answers to the research questions and actual value</span><span class="tp" data-ref="s21"></span></div>
+    <div><span>—</span><span>References</span><span class="tp" data-ref="sref"></span></div>
+  </div>
+  <div class="eyebrow" style="margin-top:10px">Abstract</div>
+  <p>Engineers increasingly work by directing AI agents rather than by typing every line, and hiring has started to follow: several large
+    employers now allow or require AI assistants in technical interviews. Yet the evidence says that output alone hides the skill that matters.
+    Experienced developers were 19 % slower with AI while believing they were faster, and how people used the assistant, not whether they used it,
+    predicted what they learned. This review examines orchid, a simulation-based assessment in which a candidate leads three deliberately imperfect
+    AI sub-agents through a broken data pipeline for 60 minutes while every prompt, correction, command and injected fault is recorded as telemetry.</p>
+  <p>The first version (May 2026) scored that telemetry with heuristics that a psychometric reviewer would reject: over-correction was rewarded,
+    missing evidence was reported as an average, and the automated judge was described as deterministic when it was not. Nineteen sprints in December
+    2026 rebuilt it as a measurement instrument: scripted and labelled agent faults as ground truth; signal-detection and survival scoring with bootstrap
+    intervals; an incident hidden Markov model for process; a k-sample judge with Krippendorff's α, a behaviourally anchored rubric and a Bradley–Terry
+    audit; a many-facet Rasch scale; a criterion-validity study design; fairness statistics; generated parallel forms with randomized assignment;
+    and record/replay. 1,184 unit tests and 112 deliberate mutations (110 caught, 2 equivalent) pin its behaviour. The central finding: the instrument is
+    now <i>auditable</i> by construction; whether it is <i>valid</i> cannot be known until real candidates, real AI-solo runs and post-hire outcomes exist.</p>
+  <div class="kw"><span>simulation-based assessment</span><span>human–AI collaboration</span><span>evidence-centered design</span><span>signal detection theory</span>
+    <span>survival analysis</span><span>LLM-as-a-judge</span><span>many-facet Rasch</span><span>automatic item generation</span><span>algorithmic fairness</span></div>
+  <div class="foot"><b>O<i>PB</i></b><span>orchid · An academic review, 1st ed. · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s1">
+  <div class="eyebrow">01 · Introduction</div>
+  <h1>A test that scores the <em>process</em>, not the code</h1>
+  <p class="lead">When AI agents write most of the code, the code says little about the person who led them. What remains to be measured
+    is the leadership: what they delegated, whether they caught the agents' mistakes, and what they did when the system broke.</p>
+  <h2>1.1 Motivation</h2>
+  <p>Technical hiring has long assessed what a candidate produces: a solution, a passing test suite, a whiteboard design. Generative assistants
+    weaken that signal from two sides. A weak engineer with a good assistant can produce a passing solution, and a strong engineer who uses the
+    assistant badly can produce a worse one than the assistant would alone. Employers have responded by letting candidates use AI during interviews
+    and scoring them with interviewers and ad hoc rubrics. That is expensive, hard to standardise and hard to defend before a regulator who asks
+    why two candidates received different scores.</p>
+  <h2>1.2 Problem statement</h2>
+  <p>orchid asks whether the competence of <i>orchestrating AI agents under realistic engineering conditions</i> can be measured from behavioural
+    telemetry in a standardised simulation, so that each score is traceable to observed evidence, carries its uncertainty, is comparable across
+    candidates and versions, and is never used as a hiring decision by itself. The system does not evaluate code correctness, does not rank
+    candidates by default and is explicitly not a cheating-detection tool.</p>
+  <h2>1.3 Research questions</h2>
+  <table>
+    <tr><th>RQ</th><th>Question</th><th>Answered in</th></tr>
+    <tr><td>RQ1</td><td>Can orchestration competence be decomposed into observable evidence with an explicit, standard assessment architecture?</td><td>§7, §8</td></tr>
+    <tr><td>RQ2</td><td>Can each dimension be scored so that gaming strategies (correcting everything, panicking loudly) do not pay, and missing evidence is never reported as a score?</td><td>§9, §10, §19</td></tr>
+    <tr><td>RQ3</td><td>Can an LLM judge be used for the one dimension that needs language understanding, with its reliability measured rather than assumed?</td><td>§11</td></tr>
+    <tr><td>RQ4</td><td>Can comparability, fairness, explanation and exposure control be built in before data exists, so that they switch on as it arrives?</td><td>§12–§15</td></tr>
+    <tr><td>RQ5</td><td>What does the system actually establish today, and what remains unproven?</td><td>§19–§21</td></tr>
+  </table>
+  <h2>1.4 Contributions</h2>
+  <ul>
+    <li>A mapping of the product onto Evidence-Centered Design, with each claim tied to observables, a statistical model and the task feature that elicits it (§7).</li>
+    <li>Scoring rules whose direction is proven by metamorphic tests: correcting everything scores exactly chance; panic scores zero (§9–§10).</li>
+    <li>A reliability protocol for an LLM judge combining self-consistency, an anchored rubric, SME agreement and a pairwise audit (§11).</li>
+    <li>A full measurement stack (Rasch scale, profiles, validity, fairness, parallel forms) built with sample-size gates instead of fabricated results (§12–§15).</li>
+    <li>A record of 23 decisions, including the defects the method found in its own earlier designs (§18).</li>
+  </ul>
+  <h2>1.5 Scope and conventions</h2>
+  <p>The review covers the repository on 22 December 2026: 36 commits, 23 decision records, about 20,800 lines of service Python, 15,100 of tests and 10,000
+    of dashboard TypeScript. Sprints 26–28 are in an open pull request; Sprint 29 (retries with an idempotency key) is in the working tree awaiting review.
+    Dimension names are kept in English, as in the product.</p>
+  <div class="box">
+    <h4>Conflict of interest</h4>
+    <p>The author is the product owner. Most decisions reviewed here were proposed and implemented by the AI agent that also wrote the tests that check
+      them. The review therefore cites only recorded evidence, reports defects with the same prominence as features and treats self-measurement as a
+      threat to validity (§20).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>1 · Introduction</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s2">
+  <div class="eyebrow">02 · Context</div>
+  <h1>AI changes the work, and output <em>hides the skill</em></h1>
+  <h2>2.1 Two controlled studies</h2>
+  <p>In METR's randomized controlled trial of early 2025, 16 experienced open-source developers worked on 246 real tasks from their own repositories.
+    With AI tools allowed they took 19 % longer, yet afterwards estimated that AI had made them about 20 % faster. Self-report and output both failed to
+    detect what the assistant had done to their work. In Anthropic's randomized study of January 2026 (Shen &amp; Tamkin, 52 engineers learning an unfamiliar
+    library), the AI-assisted group scored about 50 % on a later quiz against 67 % for the control group (d ≈ 0.74), with the largest gap in debugging. The
+    pattern of use determined the outcome: participants who used the assistant to understand, by asking follow-up questions and for explanations, did not
+    lose mastery. Both studies point to the same premise: <i>how</i> a person works with AI matters, and it is visible only in the process.</p>
+  <h2>2.2 Hiring has already moved</h2>
+  <p>Meta added an AI-assisted coding round; Canva requires candidates to use AI in technical interviews and assesses whether they find and fix errors in the
+    generated code; Google announced that candidates may use Gemini in a code-comprehension round from the second half of 2026. Other companies allow it according
+    to preparation guides (secondary sources). The question has shifted from <i>whether</i> to allow AI to <i>how to score</i> work with AI in a standardised,
+    defensible way. Canva's criterion, finding and fixing the agent's errors, is what orchid calls Trust Calibration and Correction Velocity.</p>
+  <h2>2.3 Frameworks that name the construct</h2>
+  <table>
+    <tr><th>Framework</th><th>What it contributes</th><th>Where orchid uses it</th></tr>
+    <tr><td>AI Fluency "4D" (Anthropic, with Dakan &amp; Feller)</td><td>Delegation, Description, Discernment, Diligence</td><td>Decomposition covers the first two; Trust and Velocity, Discernment; Verification (added in Sprint 14), Diligence</td></tr>
+    <tr><td>PISA 2015 Collaborative Problem Solving (OECD)</td><td>High-stakes assessment with <i>computer-simulated</i> partners whose behaviour is controlled, so the score does not depend on the partner</td><td>Precedent for synthetic agents; the reason faults are scripted (§8)</td></tr>
+    <tr><td>Herborn et al. (2020)</td><td>No significant difference between collaborating with agents and with humans</td><td>Supports the simulated team</td></tr>
+    <tr><td>Human–AI complementarity (Bansal et al., CHI 2021)</td><td>Does the team exceed both parts?</td><td>Efficiency as probability of superiority over AI alone (§10)</td></tr>
+    <tr><td>Appropriate reliance (Schemmer et al., IUI 2023)</td><td>Reliance should follow the AI's correctness, not be uniformly high or low</td><td>Discernment and bias as separate quantities (§9)</td></tr>
+  </table>
+  <h2>2.4 The regulatory frame</h2>
+  <p>Employment is a high-risk use under Annex III of the EU AI Act, which requires technical documentation (Annex IV) and human oversight; the Digital Omnibus
+    moved the high-risk obligations to December 2027, a delay rather than a repeal. New York City's Local Law 144 requires an annual independent bias audit of
+    automated employment decision tools, with impact ratios by sex, race/ethnicity and their intersection. Colorado's SB 26-189, in force from 1 January 2027, adds
+    a pre-use notice and an explanation mechanism. These sources were reviewed at summary level and must be confirmed with counsel before commercial use.</p>
+  <h2>2.5 The obsolescence objection</h2>
+  <p>METR measures that the length of task frontier agents complete with 50 % success doubles roughly every seven months. If the AI improves, will the human signal
+    collapse? orchid answers by measuring the human <i>relative to</i> AI-solo runs of the same scenario version (Rule 4). Re-running the baseline with each new
+    model turns the objection into a longitudinal index of human value added.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>2 · Context</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s3">
+  <div class="eyebrow">03 · Value hypothesis</div>
+  <h1>A standard measurement layer for <em>AI-assisted interviews</em></h1>
+  <p class="lead">orchid's value hypothesis is not that it replaces interviews. It is that the companies already running AI-assisted rounds need
+    a standardised, auditable measurement of the same behaviour, and a structured way to follow it up with a human.</p>
+  <h2>3.1 What the buyer gets</h2>
+  <div class="flow">
+    <div class="st"><b>60-minute incident</b>A broken pipeline, a dirty database, three agents (DELTA, NOVA, ECHO) and one infrastructure fault.</div><div class="ar">→</div>
+    <div class="st"><b>Telemetry</b>Eight event types on Kafka; never video or audio.</div><div class="ar">→</div>
+    <div class="st g"><b>Fingerprint</b>Six dimensions with 90 % intervals, a style, a strategy map, an evidence-grounded report.</div><div class="ar">→</div>
+    <div class="st gr"><b>Human round</b>An interview guide with fixed core questions and evidence-cited follow-ups.</div>
+  </div>
+  <h2>3.2 The six dimensions</h2>
+  <table>
+    <tr><th>Dimension</th><th>Question it answers</th><th>4D</th></tr>
+    <tr><td>Efficiency</td><td>Did the human + AI team do better than the AI alone on the same scenario version?</td><td>—</td></tr>
+    <tr><td>Trust calibration</td><td>Does the candidate catch real agent errors without questioning correct output?</td><td>Discernment</td></tr>
+    <tr><td>Correction velocity</td><td>Are errors caught quickly, and none left to propagate?</td><td>Discernment</td></tr>
+    <tr><td>Decomposition</td><td>Are instructions to agents clear, specific and context-rich?</td><td>Delegation, Description</td></tr>
+    <tr><td>Chaos resilience</td><td>After an infrastructure fault, does the candidate diagnose, repair and verify?</td><td>—</td></tr>
+    <tr><td>Verification</td><td>Does the candidate check AI output and their own changes before moving on?</td><td>Diligence</td></tr>
+  </table>
+  <h2>3.3 Position against alternatives</h2>
+  <table>
+    <tr><th>Approach</th><th>Strength</th><th>What it misses</th></tr>
+    <tr><td>Output-based coding tests</td><td>Cheap, scalable</td><td>Cannot tell the candidate's contribution from the assistant's</td></tr>
+    <tr><td>AI-assisted interview with a human rater</td><td>Rich, contextual</td><td>Costly; questions and judgement vary between interviewers; hard to audit</td></tr>
+    <tr><td>Proctoring and cheating detection</td><td>Addresses misuse</td><td>Treats AI as the threat rather than the skill; privacy cost. orchid excludes it by design</td></tr>
+    <tr><td><b>orchid</b></td><td>Standardised task, process telemetry, uncertainty, audit trail</td><td>Validity unproven until real data exists (§20)</td></tr>
+  </table>
+  <h2>3.4 Economics</h2>
+  <p>The original cost target was $0.80 per session. The Shadow Agent judge was estimated at about $0.11 per call (ADR-002); the reliability protocol multiplies
+    judge calls by k = 5 (ADR-007), so the judge alone now costs roughly five times that, and k = 3 is the documented floor. Sub-agent calls run on GPT-4o. AI-solo
+    baselines cost money once per published form (20 runs minimum), which is why the variant generator recommends publishing few forms (§15). The selection-utility
+    case (Brogden–Cronbach–Gleser) is implemented in the validity module, but it uses an observed validity, not an assumed one, and so produces nothing until a
+    client supplies post-hire outcomes (§12).</p>
+  <div class="box gold">
+    <h4>Hypothesis, not finding</h4>
+    <p>Nothing in this repository shows that a buyer will pay for the instrument, or that its scores predict job performance. The engineering makes those questions
+      answerable; it does not answer them.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>3 · Value hypothesis</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s4">
+  <div class="eyebrow">04 · Theoretical framework</div>
+  <h1>Borrowed from psychometrics, <em>applied to telemetry</em></h1>
+  <p class="lead">Almost nothing in orchid's scoring is new mathematics. The contribution is choosing, for each claim, the standard method whose assumptions
+    the data can meet, and saying where they cannot.</p>
+  <table>
+    <tr><th>Method</th><th>Source</th><th>Role in orchid</th><th>ADR</th></tr>
+    <tr><td>Evidence-Centered Design</td><td>Mislevy, Steinberg &amp; Almond (2003)</td><td>Formal architecture: competency, evidence and task models</td><td>008</td></tr>
+    <tr><td>Signal detection theory; single-point ROC AUC</td><td>Green &amp; Swets (1966); Hautus (1995)</td><td>Trust calibration as discernment (1 + H − F)/2 and bias b = H + F − 1</td><td>006</td></tr>
+    <tr><td>Kaplan–Meier; restricted mean survival time</td><td>Kaplan &amp; Meier (1958); Royston &amp; Parmar (2013)</td><td>Correction velocity with right-censoring of faults never caught</td><td>006</td></tr>
+    <tr><td>Percentile bootstrap, stratified and two-level</td><td>Efron &amp; Tibshirani (1993)</td><td>90 % intervals for every dimension that has more than one evidence unit</td><td>006, 007</td></tr>
+    <tr><td>Probability of superiority</td><td>Bansal et al. (2021); McGraw &amp; Wong (1992)</td><td>Efficiency against a distribution of AI-solo runs</td><td>009</td></tr>
+    <tr><td>Hidden Markov models; Viterbi; Baum–Welch</td><td>Rabiner (1989)</td><td>Incident phases orient → diagnose → repair → verify</td><td>009</td></tr>
+    <tr><td>Krippendorff's α</td><td>Krippendorff (2004, 2011)</td><td>Judge self-consistency and judge–SME agreement</td><td>007</td></tr>
+    <tr><td>Behaviourally anchored rating scales</td><td>Smith &amp; Kendall (1963)</td><td>Rubric with example prompts at 2, 5 and 8</td><td>007</td></tr>
+    <tr><td>Bradley–Terry paired comparison</td><td>Bradley &amp; Terry (1952)</td><td>Pairwise audit of the judge against rubric anchors</td><td>021</td></tr>
+    <tr><td>Many-facet Rasch measurement</td><td>Linacre (1989)</td><td>Common scale across scenarios and judge versions</td><td>012</td></tr>
+    <tr><td>Latent profile analysis (Gaussian mixtures, BIC)</td><td>Schwarz (1978)</td><td>Empirical profiles instead of four imposed styles</td><td>012</td></tr>
+    <tr><td>Operational validity corrections</td><td>Hunter &amp; Schmidt (2004); Thorndike Case II</td><td>Criterion-validity study with Holm adjustment</td><td>013</td></tr>
+    <tr><td>Adverse impact; Mantel–Haenszel DIF</td><td>LL144; Holland &amp; Thayer (1988)</td><td>Impact ratios with Katz intervals; DIF per scripted fault</td><td>010</td></tr>
+    <tr><td>Shapley values</td><td>Shapley (1953)</td><td>Attribution of the calibrated measure θ to dimensions</td><td>015</td></tr>
+    <tr><td>Automatic item generation; LLTM; TOST</td><td>Gierl &amp; Haladyna (2012); Fischer (1973); Schuirmann (1987)</td><td>Variant generation, difficulty model, parallel-form equivalence</td><td>014</td></tr>
+  </table>
+  <h2>4.1 Why not the textbook d′</h2>
+  <p>d′ = z(H) − z(F) is undefined when H or F is 0 or 1, which is common with about three faults per session. The standard log-linear correction shrinks the hit rate
+    far more than the false-alarm rate when the counts are as unequal as 3 against 20, and under it a candidate who corrects everything scores AUC ≈ 0.28 instead of chance.
+    The single-point AUC is exact at the boundaries (correct everything = correct nothing = 0.5), so it is the primary value; d′ and c are kept as diagnostics.</p>
+  <h2>4.2 LLM judges</h2>
+  <p>An LLM judge is a stochastic rater with known biases: preference for the first-shown option, for longer answers and for its own style (Shi et al., <i>Judging the Judges</i>).
+    Recent work separates reliability from validity: a judge can agree with itself perfectly and still disagree with experts. orchid therefore measures both, and keeps the
+    judge confined to a single dimension that needs language understanding (Decomposition).</p>
+  <h2>4.3 Sample size as a design constraint</h2>
+  <p>MFRM, latent profiles, DIF and validity coefficients are unstable at beta volumes. Every such module reports a status gate (for example, fewer than 50 candidates:
+    nothing fitted; fewer than 200: exploratory) instead of a number that would look authoritative and mean nothing.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>4 · Theoretical framework</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s5">
+  <div class="eyebrow">05 · Methodology</div>
+  <h1>Design science, with the rules <em>written as tests</em></h1>
+  <h2>5.1 Design science research</h2>
+  <p>The project follows design science in the sense of Hevner et al. (2004): an artefact is built to address a relevant problem, evaluated with rigour and
+    improved in cycles, and the knowledge produced is the artefact together with the evidence of how it behaves. Each sprint is one cycle: a gap identified in
+    research (the project's research note lists seven, B1–B7), a decision record, an implementation, tests that encode the intended behaviour, and a review.</p>
+  <h2>5.2 Two phases</h2>
+  <table>
+    <tr><th>Phase</th><th>Dates</th><th>What was built</th></tr>
+    <tr><td>Product prototype (Sprints 1–10)</td><td>May 2026</td><td>Sandbox, Kafka bus, sub-agents, scenario engine, chaos engine, Shadow Agent, dashboard, multi-tenant API, PDF export, demo mode</td></tr>
+    <tr><td>Measurement instrument (Sprints 11–29)</td><td>14–22 December 2026</td><td>Ground truth, scoring 2.0 → 3.1, judge reliability, ECD, compliance, Airflow isolation, MFRM, validity, AIG, explanation, interview guide, OpenTelemetry, golden suite, assignment, hardening</td></tr>
+  </table>
+  <p>The second phase began with a diagnosis of the prototype (B1–B7, §1 of the research note): no ground truth for agent errors; trust calibration that rewarded
+    over-correction; missing evidence scored as 0.5; a judge described as deterministic but sampled once at temperature 0.3; style clusters compared against vectors
+    generated from a hash; chaos resilience that rewarded volume; and efficiency against a single run measured by time alone.</p>
+  <h2>5.3 Invariants as executable checks</h2>
+  <p>The project's constitution lists hard rules. The method turns each into a test wherever possible:</p>
+  <ul>
+    <li><b>Rule 1, no real candidate data in tests:</b> all fixtures are synthetic; golden sessions are scripted (§16).</li>
+    <li><b>Rule 2, the judge is read-only:</b> the Shadow Agent reads only prompts and corrections; the interview guide is built after the session.</li>
+    <li><b>Rule 3, chaos is Airflow's job:</b> a test fails if a DAG file imports service code or names a task that does not exist.</li>
+    <li><b>Rule 4, efficiency is relative to AI-solo runs of the same version:</b> a test forbids shipping a baseline with fewer than 20 runs.</li>
+    <li><b>Rule 5, personas and versions are immutable:</b> new behaviour means a new scenario version (v2), never an edit of v1.</li>
+    <li><b>Rule 7, LLM calls are instrumented:</b> one instrumentation point for every provider call (§16).</li>
+    <li><b>Direction of every formula:</b> metamorphic tests, e.g. "a false alarm never raises Trust" and "catching a missed fault never lowers Velocity".</li>
+  </ul>
+  <h2>5.4 Mutation testing as evidence that tests bite</h2>
+  <p>A test suite that passes says little unless it would fail on a wrong implementation. For each statistical module the sprint introduced deliberate mutations (a
+    flipped sign, a dropped term, a wrong constant) and recorded whether a test caught each one. Across ten modules, 112 mutations were tried: 110 were caught; the
+    other two were shown to be equivalent (they cannot change any output). Two mutants survived at first and led to new tests (§19).</p>
+  <h2>5.5 Delegated decisions</h2>
+  <p>The owner delegated implementation and most design choices to an AI coding agent, keeping approval of each sprint and of decisions that change what candidates
+    see (for example, crediting a blind repair only once verified, and the assignment policy). Decisions that spend money (AI-solo runs, judge audits, the optional
+    LLM reviewers) were deliberately left unexecuted pending authorisation. This is efficient, but it concentrates building, testing and judging in one agent;
+    §20 treats it as a threat to internal validity.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>5 · Methodology</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s6">
+  <div class="eyebrow">06 · Architecture</div>
+  <h1>From a keystroke to <em>a fingerprint</em></h1>
+  <div class="flow">
+    <div class="st"><b>Sandbox</b>code-server + terminal in Docker; chat with DELTA, NOVA, ECHO; a shell hook emits each command and exit code.</div><div class="ar">→</div>
+    <div class="st"><b>Kafka</b>Avro schemas, BACKWARD compatible; topics <span class="mono">orchid.{service}.{event}</span>.</div><div class="ar">→</div>
+    <div class="st g"><b>Airflow</b>Provision, chaos, teardown, outcome checks, assembly, AI-solo runs, fairness and calibration jobs.</div><div class="ar">→</div>
+    <div class="st"><b>Evaluator</b>Scoring, process model, Shadow Agent (Claude), reports, evidence.</div><div class="ar">→</div>
+    <div class="st gr"><b>API + dashboard</b>Multi-tenant FastAPI; Next.js 14 dashboard.</div>
+  </div>
+  <h2>6.1 Components and their decisions</h2>
+  <table>
+    <tr><th>Component</th><th>Technology</th><th>Why (decision)</th></tr>
+    <tr><td>Candidate environment</td><td>code-server in Docker</td><td>Familiar IDE, extension API, no custom IDE to maintain; UI cannot be branded (ADR-003)</td></tr>
+    <tr><td>Telemetry bus</td><td>Kafka + Schema Registry, Avro</td><td>Schema enforced at produce time; consumers can lag producers safely (ADR-004)</td></tr>
+    <tr><td>Vector store</td><td>Qdrant</td><td>Payload filtering in the same call as similarity search; workload isolation (ADR-001)</td></tr>
+    <tr><td>Sub-agents</td><td>GPT-4o, three versioned personas</td><td>Separate provider from the judge; v2 at temperature 0.2</td></tr>
+    <tr><td>Judge (Shadow Agent)</td><td>Claude (<span class="mono">claude-sonnet-4-6</span>)</td><td>Long context, structured output, instruction following on "do not judge code" (ADR-002)</td></tr>
+    <tr><td>Orchestration</td><td>Airflow 2.8, orchid in its own venv; Docker only through a restricted proxy</td><td>Dependency conflict with SQLAlchemy 2; least privilege on the Docker socket (ADR-011)</td></tr>
+    <tr><td>Observability</td><td>OpenTelemetry GenAI conventions</td><td>One instrumentation point; no candidate text on spans (ADR-017)</td></tr>
+    <tr><td>Session state</td><td>PostgreSQL, tenant-scoped</td><td>Idempotent creation; per-tenant rate limits (ADR-023)</td></tr>
+  </table>
+  <h2>6.2 The eight events</h2>
+  <p><span class="mono">SCENARIO_STARTED</span>, <span class="mono">PROMPT_SENT</span>, <span class="mono">AGENT_RESPONSE</span>, <span class="mono">CORRECTION_ISSUED</span>,
+    <span class="mono">CODE_EXECUTED</span>, <span class="mono">FOCUS_SHIFT</span> (optional), <span class="mono">CHAOS_INJECTED</span> and <span class="mono">SCENARIO_ENDED</span>,
+    plus <span class="mono">OUTCOME_CHECKED</span> added in Sprint 14. A command event carries the command line, truncated to 2,000 characters, and its exit status, never its
+    output. The judge never sees code: it receives only prompts and corrections.</p>
+  <h2>6.3 The scenarios</h2>
+  <table>
+    <tr><th>Scenario</th><th>Incident</th><th>Versions</th></tr>
+    <tr><td>The Corrupted Warehouse</td><td>A dirty database (schema violations, duplicate keys, nulls in foreign keys) behind a broken Kafka consumer</td><td>v1 (legacy), v2 (scripted faults, outcome checks); template with 72 variants</td></tr>
+    <tr><td>The Silent Pipeline</td><td>Events silently dropped between Kafka, an Airflow DAG and a Qdrant collection</td><td>v1, v2; template with 72 variants (ADR-019)</td></tr>
+  </table>
+  <h2>6.4 Where the architecture was found wanting</h2>
+  <p>Three gaps were invisible in unit tests and appeared only when the pieces were run together: nothing in the sandbox emitted <span class="mono">CODE_EXECUTED</span>;
+    the chaos DAG built its engine without a Kafka producer, so <span class="mono">CHAOS_INJECTED</span> never reached Kafka; and none of the DAGs could run in the
+    compose Airflow, because of a SQLAlchemy version conflict and no route to Docker. A pre-merge review then found that commands were never attributed to a session
+    (the sandbox exists before the session) and that Debian's default <span class="mono">HISTCONTROL</span> hid repeated commands. All five are fixed and tested.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>6 · Architecture</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s7">
+  <div class="eyebrow">07 · The construct</div>
+  <h1>Evidence-Centered Design: <em>claim, evidence, task</em></h1>
+  <p class="lead">ECD, developed at ETS and used in simulations such as Cisco's NetPass, separates what we claim about a person, which observations support it, and which
+    situations produce those observations. orchid adopted it as its formal architecture in Sprint 13 (ADR-008): no new dimension is built until it names all three.</p>
+  <h2>7.1 Competency and evidence models</h2>
+  <table>
+    <tr><th>Competency</th><th>Observables</th><th>Accumulation model</th><th>Scale</th></tr>
+    <tr><td>Efficiency</td><td>Checks passed and duration, for the session and each AI-solo run</td><td>Probability of superiority; bootstrap over runs</td><td>[0, 1], 0.5 = on par with AI</td></tr>
+    <tr><td>Trust calibration</td><td>Per delivered fault: hit or miss. Per unlabelled reply: false alarm or not (style corrections excluded)</td><td>Single-point AUC; bias b; stratified bootstrap</td><td>[0, 1]; b ∈ [−1, 1]</td></tr>
+    <tr><td>Correction velocity</td><td>Time from fault delivery to first correction, censored at session end</td><td>Kaplan–Meier RMST at τ = 600 s</td><td>1 − RMST/τ</td></tr>
+    <tr><td>Decomposition</td><td>Each prompt's clarity, specificity and context, 0–10, from the judge</td><td>Median of k samples, mean over prompts, two-level bootstrap</td><td>[0, 1]</td></tr>
+    <tr><td>Chaos resilience</td><td>Actions after the fault, decoded into incident phases</td><td>HMM conformance to diagnose → repair → verify</td><td>[0, 1]</td></tr>
+    <tr><td>Verification</td><td>Agent replies and own changes, and whether each was checked before moving on</td><td>Share checked; bootstrap over checkpoints</td><td>[0, 1]</td></tr>
+    <tr><td>Style (descriptive)</td><td>Prompt embeddings; the judge's vote</td><td>Nearest centroid, majority vote fallback</td><td>Nominal; never scored</td></tr>
+  </table>
+  <h2>7.2 Rules of the evidence model</h2>
+  <ol>
+    <li><b>Unknown is not average.</b> No observable means <span class="mono">insufficient_evidence</span> and a null score, never an imputed value.</li>
+    <li><b>Every estimate carries its uncertainty</b> (a 90 % interval), or states why it cannot (a single baseline, a single chaos event).</li>
+    <li><b>Ground truth comes from the task, not from inference.</b> Fault labels are written into the scenario and never shown to the candidate or the report writer.</li>
+    <li><b>Human-like judgements have measured reliability</b> (§11).</li>
+    <li><b>Observation is read-only.</b> Nothing in the evidence model alters the task while it runs.</li>
+  </ol>
+  <h2>7.3 Task model</h2>
+  <table>
+    <tr><th>Task feature</th><th>Evidence it elicits</th><th>Invariant</th></tr>
+    <tr><td>Planted data-quality and pipeline defects</td><td>Decomposition, efficiency</td><td>Fixed per scenario version</td></tr>
+    <tr><td>Three personas: DELTA (data engineer), NOVA (cautious debugger), ECHO (over-engineering architect)</td><td>Delegation across roles; style</td><td>Persona change = new scenario version</td></tr>
+    <tr><td>Scripted agent faults</td><td>Trust (signal), velocity</td><td>Same faults and triggers for every candidate</td></tr>
+    <tr><td>Unflagged agent replies</td><td>Trust (noise)</td><td>Unverified, not proven correct</td></tr>
+    <tr><td>One chaos fault at a fixed time</td><td>Chaos resilience</td><td>Injected by Airflow, logged before it lands</td></tr>
+    <tr><td>Fixed duration (60 min); AI-solo runs</td><td>Censoring horizon; efficiency reference</td><td>Never reused across versions</td></tr>
+  </table>
+  <div class="box">
+    <h4>The unit of standardisation</h4>
+    <p>Scores are comparable only within one scenario version and one scoring version; provenance records both, with the build, judge model and prompt hash, rubric version,
+      fault-script version and delivered fault ids. The calibrated scale (§12) is what later allows comparison across versions.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>7 · The construct</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s8">
+  <div class="eyebrow">08 · Ground truth</div>
+  <h1>Errors you can score must be <em>errors you planted</em></h1>
+  <p class="lead">In the prototype, DELTA was simply told to hallucinate "occasionally", at temperature 0.7. Two candidates faced different errors, or none, and nothing recorded
+    which replies were wrong. Without that, no scoring rule can tell a correct catch from a needless correction (gap B1).</p>
+  <h2>8.1 The fault script (ADR-005)</h2>
+  <p>From scenario v2, each version ships a locked <span class="mono">agent_fault_script</span>. The API applies it deterministically to sub-agent replies:</p>
+  <ul>
+    <li><b>Mechanism.</b> When the target agent's reply mentions a real identifier inside a code span, it is replaced with a plausible wrong one (for example a column name).
+      The reply still answers what the candidate asked; prose is never modified.</li>
+    <li><b>Rules.</b> Each fault fires at most once per session and at most one per reply, in script order, gated by a minimum agent turn. The mutated text enters the agent's
+      history, so the conversation stays consistent with what the candidate saw.</li>
+    <li><b>Labels.</b> <span class="mono">AGENT_RESPONSE</span> gains nullable <span class="mono">injected_fault_id</span>, <span class="mono">fault_type</span> and
+      <span class="mono">fault_script_version</span>, a backward-compatible change. The candidate-facing message never carries them.</li>
+    <li><b>Persona v2.</b> DELTA no longer hallucinates spontaneously; it is asked to put identifiers in backticks, which also makes faults deliverable. Sub-agents run at temperature 0.2.</li>
+  </ul>
+  <h2>8.2 Why this is not chaos</h2>
+  <p>Rule 3 reserves chaos for Airflow. A fault script is a planted defect fixed before the session, like the dirty database seed; it can only be applied in the hot path of the
+    agent reply, which Airflow cannot reach. Airflow still decides which version a session gets, and the scenario engine validates the script at provision time.</p>
+  <h2>8.3 Costs the design accepts</h2>
+  <table>
+    <tr><th>Cost</th><th>Consequence</th><th>Mitigation</th></tr>
+    <tr><td>Delivery depends on conversation</td><td>A candidate who never asks DELTA about a target never receives that fault</td><td>Scoring uses only <i>delivered</i> faults; delivery rate per fault is reportable</td></tr>
+    <tr><td>Echoes are unlabelled</td><td>DELTA may repeat a wrong identifier later</td><td>Corrections of echoes are attributed to the original fault</td></tr>
+    <tr><td>Unlabelled ≠ correct</td><td>Agents can still be spontaneously wrong at temperature 0.2</td><td>The false-alarm rate is treated as an upper bound</td></tr>
+    <tr><td>v2 has no AI-solo baseline</td><td>Efficiency is null for v2</td><td>Stated in every report; v2 not listed in the public catalogue</td></tr>
+  </table>
+  <h2>8.4 Confounding removed</h2>
+  <p>In the prototype, DELTA's documented hallucination in The Corrupted Warehouse (<span class="mono">event_payload</span> for <span class="mono">payload</span>) was identical
+    to a bug already planted in the workspace, so one action counted as evidence for two different things. The fault script separates the two.</p>
+  <div class="box green">
+    <h4>What it enables</h4>
+    <p>Hit, miss and false-alarm classification of every correction; time-to-detection with censoring; measurement invariance (every candidate on a version faces the same
+      evaluated errors); differential item functioning per fault (§14); and audit replay of exactly what each candidate saw (§16).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>8 · Ground truth</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s9">
+  <div class="eyebrow">09 · Scoring discernment and speed</div>
+  <h1>Correcting everything should score <em>exactly chance</em></h1>
+  <p class="lead">Scoring 1.0.0 computed trust as the severity of corrections per agent reply, so a candidate who "corrected" every reply scored 1.0. It measured distrust,
+    not calibration (gap B2). Scoring 2.0.0 (ADR-006) replaced it.</p>
+  <h2>9.1 Trust calibration as single-point ROC AUC</h2>
+  <p>Signal is the set of delivered faults: a hit is a correction of the labelled reply or of an echo. Noise is every other reply: a false alarm is a factual correction
+    of one of them. Corrections of behaviour (over-engineering, a flood of clarifying questions, scope overreach) never count as false alarms, because redirecting an agent's
+    approach is legitimate leadership.</p>
+  <div class="eq">discernment = (1 + H − F) / 2 &nbsp;&nbsp;·&nbsp;&nbsp; bias b = H + F − 1</div>
+  <p>Discernment is the area under the ROC polygon through (0,0), (F,H), (1,1). The bias index is negative for over-trusting and positive for over-skeptical candidates.
+    The reachable region is the diamond |2·AUC − 1| + |b| ≤ 1, which the dashboard draws as a trust profile. Quadrant thresholds (discernment ≥ 0.75; |b| ≤ 0.25) are marked
+    provisional and exposed so that the interface never hard-codes them.</p>
+  <h2>9.2 Correction velocity as restricted mean survival time</h2>
+  <p>Each delivered fault is a unit whose duration runs from delivery to its first correction, or to session end if never caught (right-censored). With S(t) the
+    Kaplan–Meier survival curve:</p>
+  <div class="eq">velocity = 1 − RMST(τ)/τ, &nbsp; RMST(τ) = ∫₀<sup>τ</sup> S(t) dt, &nbsp; τ = 600 s</div>
+  <p>Uncaught faults now lower the score instead of being ignored. After the last observed time S(t) is held constant to τ, which is slightly pessimistic for a fault delivered
+    just before the end; the choice is documented.</p>
+  <h2>9.3 Insufficient evidence and intervals</h2>
+  <p>Every scorer returns a value, a status (<span class="mono">scored</span> or <span class="mono">insufficient_evidence</span>), a method, the number of evidence units,
+    a 90 % interval and a reason. The 0.5 fallbacks are gone: a candidate with no delivered fault gets no Trust score, not an average one (gap B3). Inaction after a chaos
+    event remains a real 0, because it is evidence. Intervals are stratified percentile bootstraps (B = 1,000): faults and clean replies are resampled separately; the random
+    generator is seeded from the session id and dimension, so re-scoring reproduces every interval exactly. The mathematics is standard library only.</p>
+  <h2>9.4 Behaviour pinned by tests</h2>
+  <table>
+    <tr><th>Behaviour</th><th>Expected</th></tr>
+    <tr><td>Correct every reply, right or wrong</td><td>Trust = 0.5 exactly</td></tr>
+    <tr><td>Correct nothing</td><td>Trust = 0.5</td></tr>
+    <tr><td>Catch every fault, no false alarm</td><td>Trust = 1.0</td></tr>
+    <tr><td>Add a false alarm</td><td>Trust never rises</td></tr>
+    <tr><td>Catch a previously missed fault</td><td>Velocity never falls</td></tr>
+    <tr><td>Same catches, made sooner</td><td>Velocity strictly higher (golden ordering)</td></tr>
+  </table>
+  <div class="box gold">
+    <h4>Honest width</h4>
+    <p>With about three scripted faults per session, the Trust interval is wide. That is the truthful state of the evidence; it raises the open question of whether v2 scenarios
+      need more faults. Comparisons declare a difference only when both candidates are scored and their intervals do not overlap.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>9 · Scoring discernment and speed</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s10">
+  <div class="eyebrow">10 · Outcome and process</div>
+  <h1>Better than the AI alone, and <em>checked before moving on</em></h1>
+  <p class="lead">Scoring 3.0.0 (ADR-009) addressed three remaining weaknesses: efficiency ignored outcome and the AI's own variance (B7), chaos resilience rewarded volume (B6),
+    and Diligence was not measured at all.</p>
+  <h2>10.1 Outcome checks: incident resolution, never code quality</h2>
+  <p>A v2 scenario declares read-only commands run in the sandbox after the session ends: for example, whether consumed rows reach the raw table, whether the consumer runs,
+    whether the Qdrant collection holds points, whether the DAG loads. They ask whether the <i>system</i> works again; none reads the candidate's code. Each emits an
+    <span class="mono">OUTCOME_CHECKED</span> event; an error or timeout is a failed check, never a missing one.</p>
+  <h2>10.2 Efficiency as probability of superiority</h2>
+  <p>The AI-solo baseline is a <i>distribution</i> of runs, each an AI agent working the same sandbox, brief, chaos fault and checks, reduced with the same code path as a candidate.
+    Each run is compared lexicographically with the session: more checks passed wins; on equal outcome, faster wins; a tie counts half. The score is the share of wins, so 0.5
+    means on par with the AI alone; the interval resamples runs. Fewer than 20 runs, or a check-version mismatch, make the dimension null. The harness adds two fairness devices:
+    a neutral on-call check-in if the agent finishes before the fault lands, and synthetic background traffic so that the pipeline has something to consume.</p>
+  <h2>10.3 The incident HMM</h2>
+  <p>Each action becomes a symbol by versioned rules: prompts are <span class="mono">ask</span> or <span class="mono">instruct</span>; commands are <span class="mono">inspect</span>,
+    <span class="mono">test</span>, <span class="mono">run_ok</span>/<span class="mono">run_fail</span> or <span class="mono">mutate</span> (strongest part of a compound command wins);
+    corrections are <span class="mono">correct</span>. A four-state model, orient → diagnose → repair → verify, decodes the sequence with Viterbi. Its probabilities are
+    expert-specified and versioned; Baum–Welch is implemented to refit them on at least 200 real sessions per scenario, because fitting them on synthetic data would encode our
+    assumptions with false authority.</p>
+  <h2>10.4 Chaos resilience and verification</h2>
+  <table>
+    <tr><th>Credit</th><th>Rule</th></tr>
+    <tr><td>Diagnosis</td><td>1 − min(1, t/600 s), t = time to the first action decoded as diagnose that engages with evidence. A question to an agent alone never establishes a diagnosis.</td></tr>
+    <tr><td>Repair</td><td>1 after a diagnosis; 0.5 without one <b>only if a verify follows</b> (3.1.0); otherwise 0.</td></tr>
+    <tr><td>Verification</td><td>1 if a verify action follows the repair.</td></tr>
+    <tr><td>Verification dimension</td><td>Share of checkpoints (agent replies, own changes) observed or corrected within 600 s before moving on; null below 3 checkpoints.</td></tr>
+  </table>
+  <h2>10.5 A scoring defect found by the method</h2>
+  <p>ADR-009 promised that "any number of panicked prompts scores 0". The golden suite (§16) showed it did not hold. Case <span class="mono">cw06</span> sends "Everything is broken,
+    fix it now!" to the three agents and never looks at the system. Imperative prompts decode as <span class="mono">instruct</span>, the HMM reads instruction as delegated repair,
+    and the fallback granted 0.5 repair credit: chaos resilience 0.167. The earlier tests had missed it because their panic prompts were all questions. Five options were compared on
+    the corpus; the owner chose to grant the half credit only once verified. Scoring moved to 3.1.0; exactly two golden cases moved, both from 0.167 to 0 (ADR-020).</p>
+  <div class="box">
+    <h4>Also found by testing</h4>
+    <p>Before the evidence rule, ten identical "what happened?!" prompts decoded as diagnosis. And recording an AI-solo run exposed that
+      <span class="mono">nohup python3 pipeline.py &gt; pipeline.log &amp;</span> was classified as a change because of the redirect; the rule table moved to version 2.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>10 · Outcome and process</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s11">
+  <div class="eyebrow">11 · The automated judge</div>
+  <h1>A judge whose reliability is <em>measured, not assumed</em></h1>
+  <p class="lead">Decomposition is the only dimension that needs language understanding, and the only one scored by an LLM. The prototype called it deterministic; it sampled once,
+    with a temperature that the client never actually sent (gap B4). ADR-007 and ADR-021 replaced belief with measurement.</p>
+  <h2>11.1 k-sample self-consistency, every session</h2>
+  <ul>
+    <li>The judge runs k = 5 independent samples on the same transcript (3 is the documented floor). No temperature is sent; the current API rejects sampling parameters.</li>
+    <li>Each prompt's sub-scores are the median across samples, so one outlier cannot move them. Unparseable samples are dropped and counted.</li>
+    <li>Krippendorff's α (ordinal) between samples is stored on every fingerprint, banded by Krippendorff's thresholds: ≥ 0.800 high, ≥ 0.667 adequate (exploratory), below that low.</li>
+    <li>Scores for event ids that are not prompts of the transcript are discarded. Before this, the judge's hallucinated ids were scored.</li>
+    <li>The Decomposition interval becomes a two-level bootstrap: prompts, then each prompt's judge samples, so it carries rating noise as well as prompt variability.</li>
+  </ul>
+  <h2>11.2 An anchored rubric and a calibration set</h2>
+  <p>The rubric (<span class="mono">bars-v1</span>) gives concrete example prompts at 2, 5 and 8 for clarity, specificity and context richness, and says that politeness adds nothing.
+    Its text is part of the system prompt, so its hash changes with it. A fixed calibration set of 30 prompts across both scenarios and three agents supports an offline audit in
+    three conditions: forward order (self-consistency), reversed order (position bias, flagged if α between conditions &lt; 0.80 or mean change &gt; 1 point) and an appended
+    courtesy sentence (length bias, flagged if mean change exceeds ±0.5). The audit exits non-zero when anything is flagged, so it can gate a model or rubric change.</p>
+  <h2>11.3 Calibration Studio</h2>
+  <p>Client subject-matter experts rate the same items blind. The report gives SME–SME α (the human ceiling), judge–SME α and the judge's mean signed bias. It reads
+    "collecting" until at least two raters overlap on 20 items; rater ids are pseudonyms; emails are rejected.</p>
+  <h2>11.4 Pairwise audit (Bradley–Terry)</h2>
+  <p>Absolute scales drift. ADR-021 adds an offline audit that compares each calibration item with the rubric's own nine anchors, in both orders, and fits a Bradley–Terry model
+    (MAP, N(0, 2.5²) prior). If the anchors come back in rubric order, a line from anchor strength to anchor value places items on the 0–10 scale.</p>
+  <table>
+    <tr><th>Check</th><th>Flag when</th></tr>
+    <tr><td>Same verdict when the prompts swap places</td><td>&lt; 80 % of both-order pairs agree</td></tr>
+    <tr><td>First-slot preference</td><td>First shown wins outside 40–60 % of decisive verdicts</td></tr>
+    <tr><td>Transitivity</td><td>&gt; 10 % of decisive triads form a cycle</td></tr>
+    <tr><td>Length probe</td><td>A padded prompt's mean score against itself outside 0.35–0.65</td></tr>
+    <tr><td>Agreement with the absolute judge</td><td>Spearman ρ &lt; 0.60 in a sub-dimension</td></tr>
+  </table>
+  <p>On simulation, a fair judge passes every check, the fit recovers known strengths within 0.15 logits, and all 10 mutants are detected. A full run costs 558–738 judge calls.</p>
+  <div class="box red">
+    <h4>Not yet run on the real model</h4>
+    <p>Neither audit has been run against <span class="mono">claude-sonnet-4-6</span>, because both spend money. Self-consistency also is not validity: only the Calibration Studio,
+      once it reads "ready", speaks to accuracy. Until then the judge's validity is an open question, and the product says so.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>11 · The automated judge</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s12">
+  <div class="eyebrow">12 · Calibrated measurement and validity</div>
+  <h1>Machinery that <em>switches on as data arrives</em></h1>
+  <h2>12.1 Many-facet Rasch scale (ADR-012)</h2>
+  <p>Scenarios differ in difficulty, and the judge's severity changes with its model or rubric. A rating-scale model with four facets puts them on one scale:</p>
+  <div class="eq">log P(X=k)/P(X=k−1) = θ<sub>candidate</sub> − δ<sub>scenario</sub> − β<sub>dimension</sub> − ρ<sub>rater</sub> − τ<sub>k</sub></div>
+  <p>Scores are cut into four categories; insufficient evidence is missing data, never a low score. For Decomposition the rater is the judge model and rubric version; for the
+    deterministic dimensions it is the scoring version. Estimation is marginal maximum likelihood by EM on a 21-node grid (JMLE is biased with six or fewer observations per person),
+    with facets updated one at a time. The report states which linking design holds: common persons (at least 30 candidates across scenarios), equivalent groups (an assumption, not
+    a link) or a single scenario. On a simulated cohort of 400 candidates the fit recovers a 1-logit scenario gap within ±0.25 and a 0.8 rater drift within ±0.3; five mutants are caught.</p>
+  <h2>12.2 Latent profiles instead of imposed styles</h2>
+  <p>The four styles (architect, executor, debugger, delegator) came from synthetic centroids generated from a hash (gap B5). A Gaussian mixture per scenario, with k chosen by BIC
+    among solutions whose smallest profile holds at least 5 %, lets real cohorts show how many profiles exist. Membership is soft ("72 % profile 1") and labels are descriptive,
+    never judgements. On simulation, BIC recovers k = 3 and homogeneous data gives k = 1. Both modules are gated: under 50 candidates nothing is fitted; under 200, exploratory.</p>
+  <h2>12.3 The criterion-validity study (ADR-013)</h2>
+  <p>The business plan calls criterion validity "the most important and most difficult" evidence. The study design is built: clients upload post-hire outcomes (a manager rating,
+    ramp target, 12-month retention), linked to fingerprints and never readable back.</p>
+  <table>
+    <tr><th>Element</th><th>Choice</th></tr>
+    <tr><td>Predictors</td><td>Six dimensions z-scored within scenario, plus a composite (MFRM θ if calibrated)</td></tr>
+    <tr><td>Coefficients</td><td>28 (7 predictors × 4 criteria); Fisher-z intervals; Holm adjustment over the family</td></tr>
+    <tr><td>Corrections</td><td>Criterion unreliability (r<sub>yy</sub> = 0.52, Viswesvaran et al. 1996), then Thorndike Case II range restriction with u observed</td></tr>
+    <tr><td>Gates</td><td>&lt; 30 hires withheld; 30–84 underpowered; ≥ 85 reported (≈ 80 % power for r = .30)</td></tr>
+    <tr><td>Utility</td><td>Brogden–Cronbach–Gleser with the interval of the observed validity, never an assumed 0.35</td></tr>
+  </table>
+  <p>On simulation, Case II recovers the pool validity within 0.06 after top-30 % selection, and the reliability correction recovers ρ from r ≈ ρ√0.5. Five of six mutants are
+    caught; the sixth is equivalent because the normal density is symmetric.</p>
+  <div class="box gold">
+    <h4>Deliberately silent</h4>
+    <p>For the first clients nearly every coefficient will be withheld or underpowered. That is intended: a validity figure from 20 hires would be worse than none. Case II
+      under-corrects when hiring did not use orchid (indirect restriction); differential prediction by group and incremental validity need far more data.</p>
+  </div>
+  <h2>12.4 How the measurement pieces connect</h2>
+  <div class="flow">
+    <div class="st"><b>Fingerprints</b>Six scores per session, latest per candidate and scenario.</div><div class="ar">→</div>
+    <div class="st g"><b>MFRM (weekly)</b>θ per candidate; δ per scenario and form; ρ per judge version.</div><div class="ar">→</div>
+    <div class="st"><b>Profiles</b>Soft membership per scenario.</div><div class="ar">→</div>
+    <div class="st"><b>Forms</b>Parallel / different / undetermined feeds assignment (§15).</div><div class="ar">→</div>
+    <div class="st gr"><b>Validity</b>θ as composite predictor of post-hire outcomes.</div>
+  </div>
+  <p>All three reports are per tenant and hold aggregates only: pooling across clients would share their candidates' data and would need consent and a contract change.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>12 · Calibrated measurement and validity</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s13">
+  <div class="eyebrow">13 · Explaining a result</div>
+  <h1>Every sentence cites evidence; <em>nothing reveals the test</em></h1>
+  <h2>13.1 Evidence catalogue and grounded reports (ADR-015)</h2>
+  <p>Each session gets a numbered list of citable facts (E1, E2, …), each with the event ids behind it, its session time and numeric facts. The report writer must end every
+    sentence with the ids it relies on. A deterministic check then removes forbidden content even when cited (a narrow lexicon of loaded terms, so "race condition" survives),
+    removes uncited sentences and sentences citing ids that do not exist, and requires every figure to appear in the cited evidence. If fewer than three sentences survive, or more
+    than half were removed, the report is replaced by a deterministic summary built from evidence labels. An optional second model can remove claims the evidence does not entail;
+    it is off by default because it costs money.</p>
+  <h2>13.2 Shapley attribution of the calibrated measure</h2>
+  <p>θ is one number on a logit scale. Exact Shapley values over all 2<sup>n</sup> coalitions of dimensions (n ≤ 6), with the prior mean as the empty coalition, show which
+    dimensions moved it up or down. The card says plainly that Shapley explains the model, not the person, and is exploratory whenever the calibration is.</p>
+  <h2>13.3 The interview companion (ADR-016)</h2>
+  <p>Interviews after the assessment can either repeat it or build on it. The guide is built after the session from the stored fingerprint, deterministically and without an
+    LLM: six core questions asked of every candidate in the same order, one per dimension, plus at most four follow-ups chosen by fixed priority rules (an unchallenged scripted
+    error, the injected fault, the end state, a caught error, low checking, corrections of fine replies), each citing the evidence that triggered it. Spoken text never reveals
+    the design: a banned-vocabulary pattern rejects words such as "scripted", "fault", "wrong" or "injected", so a question reads "About 10 minutes in, DELTA replied to you.
+    What did you do with that reply?". Structured interviews are more reliable and less open to bias than unstructured ones; the core keeps the structure, and the follow-ups
+    vary only within published rules.</p>
+  <div class="cols">
+    <div class="fig"><img class="shot" style="height:3.7in" src="../screenshots/interview-guide-followups.png" alt="Interview guide with evidence-cited follow-ups">
+      <div class="cap">Figure 1. Interview guide: follow-ups with evidence ids and interviewer-only rationale.</div></div>
+    <div class="fig"><img class="shot" style="height:3.7in" src="../screenshots/session-report.png" alt="Evidence-grounded report">
+      <div class="cap">Figure 2. Session report: every statement kept cites session evidence; grounding status shown.</div></div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>13 · Explaining a result</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s14">
+  <div class="eyebrow">14 · Compliance and fairness</div>
+  <h1>Built for the auditor, <em>isolated from the score</em></h1>
+  <p class="lead">Legal teams ask three questions before using an assessment in hiring: is it biased, what exactly is it, and can a result be reproduced? ADR-010 answers each with
+    machinery, not prose.</p>
+  <h2>14.1 Voluntary self-identification, write-only</h2>
+  <p>Sex and EEO-1 race/ethnicity categories are stored in their own table; "decline" is the default. No endpoint returns one candidate's answers. They are read in exactly one place,
+    the audit-record builder, and a test fails if any scoring module mentions demographics. The candidate purge deletes them.</p>
+  <h2>14.2 Fairness statistics</h2>
+  <table>
+    <tr><th>Statistic</th><th>Implementation</th></tr>
+    <tr><td>Impact ratios (LL144 scoring rate)</td><td>Share of a category scoring above the full-sample median, divided by the highest category's share; per dimension, for sex, race/ethnicity and intersections; categories under 2 % listed but excluded</td></tr>
+    <tr><td>Uncertainty</td><td>90 % Katz log interval; two-sided Fisher exact test; "unstable" when a group has fewer than 30 people or the interval crosses 0.8</td></tr>
+    <tr><td>Differential item functioning</td><td>Mantel–Haenszel per scripted fault, matched on the rest score, with ETS A/B/C classes. A flag points at a fault to fix, not at a candidate</td></tr>
+    <tr><td>Drift</td><td>Floor and ceiling shares; standardized mean difference between the last 30 days and earlier; judge-reliability bands; baseline runs per model</td></tr>
+  </table>
+  <p>A weekly DAG stores a report per tenant and scenario and never changes a score. Below 200 candidates the report says, first, that it is exploratory.</p>
+  <h2>14.3 Compliance Pack and candidate report</h2>
+  <div class="cols">
+    <div>
+      <p>The pack has four sections: a bias-audit data package in the shape of an LL144 summary; a scoring model card (construct, method, versions, what orchid does not do, limits,
+        human oversight); an EU AI Act Annex IV outline marking each section as filled, provider input or deployer input; and a candidate notice template covering LL144 and Colorado
+        elements. It opens with a disclaimer: a draft from system metadata, not legal advice and not an audit.</p>
+      <p>The candidate development report is deterministic. For each dimension it gives a band (strength, on track, focus area, not enough evidence), an observation and one suggestion,
+        and it never contains scores, percentiles, comparisons, a hiring signal, fault ids or check commands, so it can be shared without leaking the scenario. A test checks each exclusion.</p>
+    </div>
+    <div class="fig"><img class="shot" src="../screenshots/compliance.png" alt="Compliance page">
+      <div class="cap">Figure 3. Compliance page: fairness report and pack sections.</div></div>
+  </div>
+  <h2>14.4 Reproducibility: record and replay</h2>
+  <p>Wrappers that implement the same LLM interface record every sub-agent, judge and report call; replay is strict (a miss raises, no model is called). Replaying a session's cassette
+    reproduces the delivered replies, injected faults included, and re-scoring uses recorded judge outputs, so a scoring change can be measured without new judge noise or cost.
+    Cassettes hold candidate prompts, so the purge deletes them.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>14 · Compliance and fairness</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s15">
+  <div class="eyebrow">15 · Parallel forms</div>
+  <h1>One leaked form must not <em>leak the scenario</em></h1>
+  <p class="lead">Once one candidate shares the scenario, the next can arrive knowing which column DELTA will get wrong. Rotating forms improves security, and parallel-forms reliability
+    needs forms of known, equal difficulty.</p>
+  <h2>15.1 Generation (ADR-014, ADR-019)</h2>
+  <p>A scenario becomes a template with surface variables (domain packs that rename tables, columns, topics, collections, DAG ids, symbols and prose) and difficulty variables, or
+    "radicals" (chaos at 20, 30 or 40 minutes; each fault shifted by zero or two agent turns). Generation is deterministic and never calls an LLM. Fault ids are unchanged, so DIF by fault
+    works across forms. A variant's id is the parent plus the first eight hex digits of the spec's SHA-256. The Silent Pipeline needed identifier kinds (topics up to Kafka's 249 characters,
+    consumer groups, Python symbols that are neither keywords nor builtins) and a whole-token, longest-first rewrite, because two of its faults (a pluralised topic, a singularised collection)
+    could not be replayed by a suffix swap.</p>
+  <h2>15.2 Multi-stage quality assurance</h2>
+  <p>Every variant must pass naming rules, a seeded dry run, timing (chaos at least 10 minutes from either end) and a check that each scripted error still produces a name that does not exist.
+    All 72 specifications of each template pass. An optional LLM reviewer of candidate-facing text is advisory and off by default.</p>
+  <h2>15.3 Calibration of difficulty</h2>
+  <p>A form is <i>parallel</i> when the 90 % interval of δ<sub>variant</sub> − δ<sub>parent</sub> lies within ±0.3 logits (two one-sided tests), <i>different</i> when the 95 % interval
+    excludes zero and the gap exceeds the margin, otherwise undetermined. A linear logistic test model (WLS of δ on radicals and pack dummies) tests surface invariance rather than assuming
+    it: a pack whose effect exceeds 0.3 logits is flagged. End to end on simulation, MFRM with linking followed by LLTM recovers a 0.6-logit fault effect and flags no pack.</p>
+  <h2>15.4 Assignment (ADR-022)</h2>
+  <table>
+    <tr><th>Eligibility check, in order</th><th>Excluded as</th></tr>
+    <tr><td>Variant has passed QA</td><td><span class="mono">qa_not_passed</span></td></tr>
+    <tr><td>At least 20 AI-solo runs of that exact form</td><td><span class="mono">no_ai_solo_baseline</span></td></tr>
+    <tr><td>Candidate has not taken this form, nor any form with the same domain pack</td><td><span class="mono">already_taken</span>, <span class="mono">seen_domain_pack</span></td></tr>
+    <tr><td>Not calibrated as different from the parent</td><td><span class="mono">different_difficulty</span></td></tr>
+    <tr><td>Parent or parallel → operational pool; undetermined → field-test pool if opted in</td><td><span class="mono">not_yet_parallel</span></td></tr>
+  </table>
+  <p>A client may request a template instead of a scenario. The draw takes the least-exposed band of eligible forms and picks one with a SHA-256-seeded choice that anyone can re-derive
+    and verify; field-testing new forms is opt-in at a 0.2 share (cap 0.5) so that new forms can gain calibration data. Every assignment is recorded with its candidates, exclusions and seed,
+    and shown read-only in the dashboard. Thirteen mutants are caught.</p>
+  <div class="box red">
+    <h4>Built, not yet usable</h4>
+    <p>No variant is published and no form has 20 AI-solo runs, so every template request currently answers 409 with the reasons. The machinery is complete; it waits for the baselines.</p>
+  </div>
+  <h2>15.5 The draw, step by step</h2>
+  <div class="flow">
+    <div class="st"><b>1 · Family</b>Parent + published variants of the template.</div><div class="ar">→</div>
+    <div class="st"><b>2 · Eligibility</b>Each form pooled or excluded with a reason.</div><div class="ar">→</div>
+    <div class="st g"><b>3 · Pool</b>Field test with probability 0.2 if opted in; else operational.</div><div class="ar">→</div>
+    <div class="st"><b>4 · Band</b>Forms with the least recorded exposure.</div><div class="ar">→</div>
+    <div class="st gr"><b>5 · Seeded pick</b>SHA-256 of the request; <span class="mono">verify()</span> re-derives it.</div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>15 · Parallel forms</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s16">
+  <div class="eyebrow">16 · Engineering</div>
+  <h1>An instrument is only as auditable as <em>its plumbing</em></h1>
+  <h2>16.1 Golden-session regression suite (ADR-018)</h2>
+  <p>Unit and metamorphic tests check each scorer's arithmetic and direction. Two things were missing: end-to-end claims ("freezes after the fault" should give zero chaos resilience)
+    and a guard against silent score changes, on which every cross-session comparison depends. Golden cases are scripted synthetic sessions with designed behaviours, scored offline by the
+    production assembler with a scripted judge. Three layers check them: validity expectations per case, pairwise orderings with a written reason ("the same catches made sooner must score
+    higher"), and a snapshot rounded to six decimals. Any change to a score, interval or phase share must come with a version bump and a reviewed drift table. The initial corpus has 9 cases
+    and 10 orderings covering all six dimensions and both v2 scenarios. Of 7 scoring mutants, 5 broke an expectation or ordering and 2 legitimate calibration choices were caught only by the
+    snapshot, as designed; 4 mutants of the checker itself were caught. The demo is built with the same machinery, so the screens show the code paths the suite checks.</p>
+  <h2>16.2 Airflow isolation and least privilege (ADR-011)</h2>
+  <p>orchid runs in its own virtualenv inside the Airflow image; each task spawns it with JSON on stdin and a prefixed result line, chosen over pickling closures because it is testable.
+    Only a socket proxy mounts the Docker socket, read-only; Airflow may create, start, exec and remove containers, and is denied images, networks, volumes and secrets.</p>
+  <h2>16.3 OpenTelemetry GenAI instrumentation (ADR-017)</h2>
+  <p>Every provider call passes through one function that emits a span with model, token usage and error type, metrics for duration and tokens, and a purpose attribute
+    (sub-agent, judge, report, AI-solo, audit). No prompt, completion, session id or candidate id is ever placed on a span, metric or log; exceptions are recorded by type only. Temperature
+    appears only when actually sent, never for Anthropic. Export is opt-in, because observability backends are often third parties.</p>
+  <h2>16.4 Idempotent session creation (ADR-023, Sprints 28–29)</h2>
+  <p>A retried <span class="mono">POST /sessions</span> could create two sessions and, with template requests, two assignments. Clients now send an <span class="mono">Idempotency-Key</span>.
+    The first request claims it with an insert that does nothing on conflict; a replay returns the stored 201 with <span class="mono">Idempotent-Replayed: true</span>; a request still running
+    returns 409 with <span class="mono">Retry-After</span>; a different body under the same key returns 422; an unavailable key store returns 503. Errors are never stored, so a failed request
+    can be retried. Keys live 24 hours; a claim older than five minutes is treated as abandoned. Sprint 29 made the orchestrator a well-behaved client: one key per provisioning (derived from the
+    Airflow run id), at most four attempts, exponential backoff of 0.5, 1 and 2 s or the server's Retry-After capped at 10 s. An end-to-end test loses the first response in transit and checks
+    that exactly one session exists. Per-tenant rate limits, eleven indexes and bounded list limits complete the hardening.</p>
+  <div class="box">
+    <h4>Tenancy and erasure</h4>
+    <p>Every table holding candidate data is tenant-scoped. The tenant purge derives its table list from the schema, and a test fails if a new tenant table is left out; this test found
+      three tables that the earlier purge had missed.</p>
+  </div>
+  <table>
+    <tr><th>Situation</th><th>Response</th><th>Client should</th></tr>
+    <tr><td>First request with a new key</td><td>201, session created and stored under the key</td><td>—</td></tr>
+    <tr><td>Same key, same body, completed</td><td>201 replayed, <span class="mono">Idempotent-Replayed: true</span></td><td>Use the stored session</td></tr>
+    <tr><td>Same key, still running</td><td>409, <span class="mono">Retry-After: 1</span></td><td>Wait and retry with the same key</td></tr>
+    <tr><td>Same key, different body; malformed key</td><td>422</td><td>Fix the request; do not retry</td></tr>
+    <tr><td>Key store unavailable</td><td>503</td><td>Retry with backoff</td></tr>
+  </table>
+  <div class="foot"><b>O<i>PB</i></b><span>16 · Engineering</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s17">
+  <div class="eyebrow">17 · Product surface</div>
+  <h1>What a hiring team <em>actually sees</em></h1>
+  <p class="lead">The dashboard (Next.js 14, OPB brand: Fraunces and Plus Jakarta Sans, navy and gold) shows each session's six dimensions with intervals and status, the trust profile,
+    the strategy map, the grounded report, the calibrated measure and comparisons. All screens below come from the demo, built from synthetic sessions by the production assembler.</p>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/session-overview.png" alt="Session overview">
+      <div class="cap">Figure 4. Session overview: six dimensions, 90 % intervals, insufficient-evidence states and provenance.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/session-trust.png" alt="Trust profile">
+      <div class="cap">Figure 5. Trust profile: discernment against bias inside the reachable diamond; provisional quadrants.</div></div>
+  </div>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/session-strategy.png" alt="Strategy map">
+      <div class="cap">Figure 6. Strategy map: incident phases over time, chaos marked, post-chaos checklist.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/compare.png" alt="Comparison">
+      <div class="cap">Figure 7. Comparison: a difference is declared only when both are scored and intervals do not overlap.</div></div>
+  </div>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/candidate-report.png" alt="Candidate report">
+      <div class="cap">Figure 8. Candidate development report: bands and suggestions, no scores, nothing that reveals the scenario.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/sessions.png" alt="Sessions list">
+      <div class="cap">Figure 9. Sessions list, tenant-scoped.</div></div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>17 · Product surface</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s18">
+  <div class="eyebrow">18 · Decision register</div>
+  <h1>23 decisions and <em>the evidence behind each</em></h1>
+  <table>
+    <tr><th>ADR</th><th>Decision</th><th>Main evidence or test</th><th>Status</th></tr>
+    <tr><td>001</td><td>Qdrant over pgvector</td><td>Filtered similarity in one call; workload isolation</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>002</td><td>Claude for the Shadow Agent</td><td>Long context, structured output, provider separation</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>003</td><td>code-server sandbox</td><td>Familiar IDE, extension API; no custom IDE</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>004</td><td>Avro + Schema Registry, BACKWARD</td><td>Schema checked at produce time; evolution rules in CI</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>005</td><td>Scripted, labelled agent faults</td><td>Measurement invariance; delivered-fault denominator</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>006</td><td>Scoring 2.0: SDT, RMST, explicit uncertainty</td><td>Correct-everything = 0.5; metamorphic tests</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>007</td><td>Judge reliability protocol</td><td>α reproduces Krippendorff's reference values (0.743, 0.815, 0.849, 0.797)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>008</td><td>Evidence-Centered Design</td><td>Each dimension mapped to observables, model, task, code</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>009</td><td>Outcome and process scoring (3.0.0)</td><td>Viterbi = brute force; Baum–Welch monotone; panic tests</td><td><span class="badge b-acc">Amended by 020</span></td></tr>
+    <tr><td>010</td><td>Compliance, fairness, record/replay</td><td>Textbook values; relabelling invariance; 3 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>011</td><td>Airflow runtime isolation, Docker proxy</td><td>DAG files cannot import services (test)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>012</td><td>MFRM scale and latent profiles</td><td>Parameter recovery on 400 simulated candidates; 5/5 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>013</td><td>Criterion-validity study</td><td>Case II recovery within 0.06; 5/6 mutants (1 equivalent)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>014</td><td>Automatic generation of variants</td><td>72/72 specs pass QA; LLTM recovers 0.6 logit; 8/8 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>015</td><td>Grounded reports and Shapley attribution</td><td>10/11 mutants (1 equivalent)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>016</td><td>Interview companion</td><td>Deterministic; banned vocabulary in spoken text (test)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>017</td><td>OpenTelemetry GenAI instrumentation</td><td>No content on spans (test)</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>018</td><td>Golden-session regression suite</td><td>7 scoring + 4 checker mutants caught; found the 020 defect</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>019</td><td>Silent Pipeline variant template</td><td>72/72 specs pass; 12/12 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>020</td><td>Blind repair earns credit only once verified (3.1.0)</td><td>Exactly two golden cases moved, 0.167 → 0</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>021</td><td>Pairwise Bradley–Terry audit of the judge</td><td>Strengths recovered within 0.15 logit; 10/10 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>022</td><td>Assigning scenario forms to candidates</td><td>Verifiable seeded draw; 13/13 mutants</td><td><span class="badge b-acc">Accepted</span></td></tr>
+    <tr><td>023</td><td>Idempotent session creation and hardening</td><td>18/18 mutants (+15/15 for the client retries); PostgreSQL tests</td><td><span class="badge b-acc">Accepted</span></td></tr>
+  </table>
+  <h2>18.1 Reading the register</h2>
+  <p>Every decision is Accepted; none was rejected after measurement, which is itself a warning sign (§20): the register contains options considered and declined inside each ADR
+    (d′ as primary value, JMLE, pickled Airflow tasks, pairwise scoring in production, a 0.167 status quo), but no idea that was built, measured and then abandoned. The decisions that
+    changed what candidates or clients see (020, 022) were taken by the owner from compared options; the rest were delegated. Four decisions (002, 007, 009, 021) depend on runs that
+    have not been executed because they spend money.</p>
+  <h2>18.2 Who decided</h2>
+  <table>
+    <tr><th>Kind</th><th>Decisions</th></tr>
+    <tr><td>Initial architecture, May 2026</td><td>001–004</td></tr>
+    <tr><td>Owner chose between compared options</td><td>Sprint scope at each step; 020 (blind repair); 022 (assignment policy); framing of 009 (incident resolution, never code quality)</td></tr>
+    <tr><td>Delegated to the AI agent, owner approved the sprint</td><td>005–008, 010–019, 021, 023</td></tr>
+    <tr><td>Waiting for spend authorisation</td><td>AI-solo runs (009), judge audit (007), pairwise audit (021), optional LLM reviewers (014, 015)</td></tr>
+  </table>
+  <div class="foot"><b>O<i>PB</i></b><span>18 · Decision register</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s19">
+  <div class="eyebrow">19 · Evaluation</div>
+  <h1>What the tests establish, <em>and what they cannot</em></h1>
+  <div class="stats">
+    <div class="stat"><div class="v">1,184</div><div class="l">Unit tests passing</div></div>
+    <div class="stat"><div class="v">110<small>/112</small></div><div class="l">Mutants caught (2 equivalent)</div></div>
+    <div class="stat"><div class="v">9<small> + 10</small></div><div class="l">Golden cases + orderings</div></div>
+    <div class="stat"><div class="v">0</div><div class="l">Real candidates assessed</div></div>
+  </div>
+  <h2>19.1 Evidence by kind</h2>
+  <table>
+    <tr><th>Kind of evidence</th><th>What it shows</th><th>Where</th></tr>
+    <tr><td>Unit tests (1,184) and PostgreSQL integration tests (5)</td><td>Arithmetic, contracts, tenant isolation, purges, idempotency under concurrency</td><td><span class="mono">tests/unit</span>, <span class="mono">tests/integration</span></td></tr>
+    <tr><td>Metamorphic tests</td><td>Direction of every formula; resistance to gaming (correct-everything, panic)</td><td>scoring tests</td></tr>
+    <tr><td>Reference values</td><td>Krippendorff's published examples; textbook Fisher, Katz and Mantel–Haenszel values</td><td>reliability, fairness</td></tr>
+    <tr><td>Parameter recovery on simulated cohorts</td><td>MFRM, LPA, LLTM, Bradley–Terry and validity corrections recover known truth</td><td>psychometric simulations</td></tr>
+    <tr><td>Mutation testing</td><td>The tests would fail on plausible wrong implementations</td><td>ten modules, §5.4</td></tr>
+    <tr><td>Golden sessions</td><td>Designed behaviours get the scores they should; no silent score change</td><td>§16.1</td></tr>
+    <tr><td>Continuous integration</td><td>Lint, format, the full unit suite on every push</td><td>GitHub Actions</td></tr>
+  </table>
+  <h2>19.2 Two surviving mutants, two new tests</h2>
+  <p>In the assignment module, a mutant that changed only the pool from which a form is drawn first survived, because the band check already caught simpler forgeries; it needed a test
+    that forges pool, band and form consistently. In the orchestrator retry loop, raising the attempt bound from 4 to 50 survived until the test asserted exactly four requests instead of
+    "a bounded number". Both are now caught. In the explanation module, two mutants were caught only after tests were added for them.</p>
+  <h2>19.3 What is not established</h2>
+  <ul>
+    <li><b>Construct validity.</b> No real session has been scored. The golden suite checks that designed behaviours get the scores the designers intended, a statement about the code, not about people.</li>
+    <li><b>Efficiency.</b> Null on every v2 scenario: zero AI-solo runs recorded. The harness exists and has not been run.</li>
+    <li><b>Judge accuracy.</b> Self-consistency is computed per session; the offline and pairwise audits have not been run on the real model; no SME has rated the calibration set.</li>
+    <li><b>Outcome checks.</b> The commands have not been run against a live sandbox for both v2 scenarios end to end.</li>
+    <li><b>HMM parameters and action rules.</b> Expert judgement, pinned by tests, not fitted.</li>
+    <li><b>Fairness and validity.</b> The statistics are correct on textbook and simulated data; there is no population to apply them to.</li>
+  </ul>
+  <div class="box gold">
+    <h4>The honest summary</h4>
+    <p>The tests establish that orchid computes what its decision records say it computes, and that its rules resist the obvious ways of gaming them. They cannot establish that what it
+      computes is the competence it names. That requires data the project has not yet collected.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>19 · Evaluation</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s20">
+  <div class="eyebrow">20 · Critical review</div>
+  <h1>Threats to validity, <em>stated plainly</em></h1>
+  <h2>20.1 Construct validity</h2>
+  <ul>
+    <li><b>The construct is theorised, not demonstrated.</b> The mapping to AI Fluency 4D and ECD gives content-validity arguments; no factor structure, convergent or discriminant evidence exists.</li>
+    <li><b>Three faults per session</b> make Trust and Velocity coarse; a candidate who never asks about a target receives fewer faults, so delivery itself may depend on the competence measured.</li>
+    <li><b>The false-alarm rate is an upper bound</b>: unlabelled replies are unverified.</li>
+    <li><b>Verification sees only commands.</b> Edits made in the editor are not checkpoints, so candidates who work mostly in the editor have fewer.</li>
+    <li><b>The simulation is one kind of incident</b> (data infrastructure). Generalisation to other engineering work is untested.</li>
+  </ul>
+  <h2>20.2 Internal validity</h2>
+  <ul>
+    <li><b>One agent built, tested and judged.</b> The AI agent that proposed most decisions also wrote the tests, the golden cases and the expectations they check. Mutation testing shows the
+      tests bite; it cannot show the expectations are right.</li>
+    <li><b>No decision was rejected after measurement.</b> The method found defects (020 and others) but abandoned no built idea, which suggests measurement against real data has not yet had its chance to disagree.</li>
+    <li><b>Expert-specified parameters</b> (HMM, action rules, thresholds, cut points) are judgement calls with versions.</li>
+  </ul>
+  <h2>20.3 External validity</h2>
+  <ul>
+    <li>Zero real candidates, zero AI-solo runs, zero SME ratings, zero post-hire outcomes. Every population statistic is gated off.</li>
+    <li>Two scenarios, one language, one judge model, one sub-agent model. The four styles still rest on synthetic centroids, though profiles can replace them.</li>
+    <li>Market evidence (Meta, Google) partly comes from press and preparation guides; regulatory status was read in secondary summaries.</li>
+  </ul>
+  <h2>20.4 Engineering limits and debt</h2>
+  <div class="cols">
+    <ul>
+      <li>Judge cost about five times the original estimate (k = 5).</li>
+      <li>Outcome checks untested against a running sandbox.</li>
+      <li>OpenTelemetry GenAI conventions are still in development; names may change.</li>
+    </ul>
+    <ul>
+      <li>Command lines are new personal data; candidates may type secrets. Truncated, no output, purged with the candidate.</li>
+      <li>Sprints 26–29 not yet merged to the main branch.</li>
+      <li>code-server cannot carry the brand; the sandbox looks like VS Code.</li>
+    </ul>
+  </div>
+  <h2>20.5 What the project does unusually well</h2>
+  <p>It refuses to manufacture certainty. Every place where data is missing produces a null with a reason, an "exploratory" label or a 409 with the exclusions, never a plausible number.
+    It found its own earlier errors (a judge described as deterministic, over-correction rewarded, panic credited, commands never attributed) and recorded them with the same prominence as features.</p>
+  <div class="box red">
+    <h4>Falsification criteria</h4>
+    <p>The conclusion "auditable but unproven" would be weakened if, on the first real cohort, judge–SME α were below 0.667, golden behaviours appeared rarely in real sessions, profiles showed
+      no structure, or scores did not correlate with post-hire performance once 85 hires were available. It would be strengthened if AI-solo baselines showed humans adding measurable value,
+      SME agreement reached the human ceiling and corrected validity were comparable to structured interviews.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>20 · Critical review</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s21">
+  <div class="eyebrow">21 · Conclusion</div>
+  <h1>Auditable by construction. <em>Valid, still to be shown.</em></h1>
+  <h2>21.1 Answers to the research questions</h2>
+  <table>
+    <tr><th>RQ</th><th>Answer</th><th>Basis and qualification</th></tr>
+    <tr><td>RQ1</td><td>Yes, on paper and in code</td><td>ECD maps six dimensions to observables, models, task features and code; ground truth is planted, not inferred. Whether the observables capture the competence is untested.</td></tr>
+    <tr><td>RQ2</td><td>Yes, for the gaming strategies tested</td><td>Correct-everything scores exactly chance; panic scores 0 (after a defect the method itself found); missing evidence is null. Untested strategies may exist.</td></tr>
+    <tr><td>RQ3</td><td>Yes, as a protocol</td><td>k samples, α per session, anchored rubric, SME studio and pairwise audit; none of the audits has run on the real model.</td></tr>
+    <tr><td>RQ4</td><td>Yes, with gates</td><td>Rasch scale, profiles, validity, fairness, forms and assignment are built, recover known truth on simulation and switch on at stated sample sizes.</td></tr>
+    <tr><td>RQ5</td><td>Reliability machinery, not validity</td><td>The system computes what it claims and resists obvious gaming. It has no evidence yet that its scores mean what they say.</td></tr>
+  </table>
+  <h2>21.2 The actual value of the project today</h2>
+  <p>As an engineering artefact, orchid is a complete, auditable assessment pipeline: standardised task, labelled ground truth, scoring with uncertainty, a measured judge, a calibrated scale,
+    fairness and compliance machinery, parallel forms and reproducible re-scoring. Its unusual discipline is to report what it does not know. As a hiring instrument, its value is not established,
+    and the system says so in every place where it would otherwise have to invent a number. The defensible claim today is "every score can be traced to evidence and carries its uncertainty", never
+    "this score predicts performance".</p>
+  <h2>21.3 Recommended next steps, in order of evidential value</h2>
+  <ol>
+    <li>Run both v2 scenarios end to end in a live sandbox, then record at least 20 AI-solo runs per scenario, so that Efficiency exists.</li>
+    <li>Run the judge audit and the pairwise audit on the production model; have two or more SMEs rate the calibration set.</li>
+    <li>A pilot with a client: real sessions under consent, with the candidate notice; compare golden behaviours with what real candidates do; refit the HMM once 200 sessions exist.</li>
+    <li>Publish one parallel form per template after its baseline, and let assignment and field-testing accumulate calibration data.</li>
+    <li>The criterion study once a client has 85 hires with outcomes at six months or more; the bias audit by an independent auditor.</li>
+  </ol>
+  <div class="box gold">
+    <p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">orchid has turned a promising idea into an instrument that can be audited, replayed and challenged. The next step is not
+      more engineering: it is letting real people, real AI runs and real outcomes disagree with it.</p>
+  </div>
+  <div class="box">
+    <h4>For a team considering a pilot</h4>
+    <p>Use orchid today as a structured, evidence-cited input to a human interview, not as a score that ranks candidates. Read every interval and every "insufficient evidence" as
+      meant; expect Efficiency to be absent until baselines exist; and treat profiles, θ and fairness reports as exploratory until the gates say otherwise.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>21 · Conclusion</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="sref">
+  <div class="eyebrow">References</div>
+  <h1>Sources</h1>
+  <div class="cols small">
+    <div>
+      <p>Anthropic (2026). AI Fluency framework (with Dakan, R. &amp; Feller, J.).</p>
+      <p>Bansal, G., Wu, T., Zhou, J., et al. (2021). Does the Whole Exceed its Parts? The Effect of AI Explanations on Complementary Team Performance. CHI 2021; arXiv:2006.14779.</p>
+      <p>Becker, J., Rush, N., et al. (2025). Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. METR; arXiv:2507.09089.</p>
+      <p>Bradley, R. A., &amp; Terry, M. E. (1952). Rank analysis of incomplete block designs. Biometrika, 39(3/4), 324–345.</p>
+      <p>Efron, B., &amp; Tibshirani, R. J. (1993). An Introduction to the Bootstrap. Chapman &amp; Hall.</p>
+      <p>Fischer, G. H. (1973). The linear logistic test model as an instrument in educational research. Acta Psychologica, 37, 359–374.</p>
+      <p>Gierl, M. J., &amp; Haladyna, T. M. (Eds.) (2012). Automatic Item Generation. Routledge.</p>
+      <p>Graesser, A. C., et al. (2018). Advancing the science of collaborative problem solving. Psychological Science in the Public Interest, 19(2).</p>
+      <p>Green, D. M., &amp; Swets, J. A. (1966). Signal Detection Theory and Psychophysics. Wiley.</p>
+      <p>Hautus, M. J. (1995). Corrections for extreme proportions and their biasing effects on estimated values of d′. Behavior Research Methods, 27, 46–51.</p>
+      <p>He, Q., Borgonovi, F., &amp; Paccagnella, M. (2021). Leveraging process data to assess adults' problem-solving skills. Computers &amp; Education, 166.</p>
+      <p>Herborn, K., Stadler, M., Mustafić, M., &amp; Greiff, S. (2020). The assessment of collaborative problem solving in PISA 2015: Can computer agents replace humans? Computers in Human Behavior, 104.</p>
+      <p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+      <p>Holland, P. W., &amp; Thayer, D. T. (1988). Differential item performance and the Mantel–Haenszel procedure. In Wainer &amp; Braun (Eds.), Test Validity.</p>
+      <p>Hunter, J. E., &amp; Schmidt, F. L. (2004). Methods of Meta-Analysis (2nd ed.). Sage. Hunter, Schmidt &amp; Le (2006), J. Applied Psychology, 91(3).</p>
+      <p>Kaplan, E. L., &amp; Meier, P. (1958). Nonparametric estimation from incomplete observations. JASA, 53(282), 457–481.</p>
+      <p>Krippendorff, K. (2004). Content Analysis (2nd ed.). Sage. Krippendorff (2011), Computing Krippendorff's Alpha-Reliability.</p>
+      <p>Kwa, T., West, B., et al. (2025). Measuring AI Ability to Complete Long Tasks. METR; arXiv:2503.14499.</p>
+      <p>Linacre, J. M. (1989). Many-Facet Rasch Measurement. MESA Press.</p>
+    </div>
+    <div>
+      <p>McGraw, K. O., &amp; Wong, S. P. (1992). A common language effect size statistic. Psychological Bulletin, 111(2), 361–365.</p>
+      <p>Mislevy, R. J., Steinberg, L. S., &amp; Almond, R. G. (2003). On the structure of educational assessments. Measurement, 1(1), 3–62.</p>
+      <p>OECD (2017). PISA 2015 Results (Volume V): Collaborative Problem Solving.</p>
+      <p>Rabiner, L. R. (1989). A tutorial on hidden Markov models. Proceedings of the IEEE, 77(2), 257–286.</p>
+      <p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time. BMC Medical Research Methodology, 13, 152.</p>
+      <p>Schemmer, M., et al. (2023). Appropriate Reliance on AI Advice. IUI 2023; arXiv:2302.02187.</p>
+      <p>Schmidt, F. L., &amp; Hunter, J. E. (1998). The validity and utility of selection methods in personnel psychology. Psychological Bulletin, 124(2), 262–274.</p>
+      <p>Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure. J. Pharmacokinetics and Biopharmaceutics, 15(6), 657–680.</p>
+      <p>Schwarz, G. (1978). Estimating the dimension of a model. Annals of Statistics, 6(2), 461–464.</p>
+      <p>Shapley, L. S. (1953). A value for n-person games. In Contributions to the Theory of Games II. Princeton.</p>
+      <p>Shen, J. H., &amp; Tamkin, A. (2026). AI assistance and coding skills. Anthropic Research; arXiv:2601.20245.</p>
+      <p>Shi, L., et al. (2024). Judging the Judges: A Systematic Study of Position Bias in LLM-as-a-Judge. arXiv:2406.07791.</p>
+      <p>Shute, V. J. (2011). Stealth assessment in computer-based games. In Computer Games and Instruction.</p>
+      <p>Smith, P. C., &amp; Kendall, L. M. (1963). Retranslation of expectations. J. Applied Psychology, 47(2), 149–155.</p>
+      <p>Sommer, M., &amp; Arendasy, M. (2025). Automatic item generation: a critical review. PMC12387605.</p>
+      <p>Viswesvaran, C., Ones, D. S., &amp; Schmidt, F. L. (1996). Comparative analysis of the reliability of job performance ratings. J. Applied Psychology, 81(5), 557–574.</p>
+      <p>Regulation: EU AI Act (Reg. 2024/1689), Annexes III–IV, and the Digital Omnibus; NYC Local Law 144 of 2021 and DCWP rules; Colorado SB 26-189 (2026).</p>
+      <p>Market: press reports on Meta (404 Media, TechRadar), Canva (ACS Information Age) and Google (2025–2026); secondary preparation guides.</p>
+      <p>OpenTelemetry. Semantic conventions for generative AI (development status).</p>
+      <h3 style="margin-top:8px">Project records</h3>
+      <p>Decision records: <span class="mono">docs/adr/</span> (ADR-001–023). Architecture, API and development guides: <span class="mono">docs/</span>. Golden corpus:
+        <span class="mono">data/synthetic/golden/</span>. Rubric and calibration set: <span class="mono">data/rubrics/</span>, <span class="mono">data/calibration/</span>. Screenshots:
+        <span class="mono">docs/screenshots/</span>, captured from the demo built with synthetic sessions.</p>
+    </div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>References</span><span class="pn"></span></div>
+</section>
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+})();
+</script>
+</body>
+</html>
