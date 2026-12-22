@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>orchid: una revisión académica, primera edición</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; object-fit: cover; object-position: top; }
+.fig { margin: 4px 0 8px; }
+.eq { font-family: var(--fd); font-size: 10pt; color: var(--primary); text-align: center; margin: 4px 0 6px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="series">OPB Reference Series · Revisión académica</div>
+  <div class="mono-mark">O<i>PB</i></div>
+  <h1>Medir cómo las personas<br><em>dirigen agentes de IA</em></h1>
+  <div class="sub">Una revisión de ingeniería y psicometría de orchid, una evaluación basada en simulación que puntúa cómo un ingeniero
+    dirige, verifica y corrige a tres subagentes de IA durante un incidente real de infraestructura de datos: su constructo, su
+    puntuación, la confiabilidad de su juez automático y lo que puede y aún no puede afirmar.</div>
+  <div class="ed">Edición 1 · estado del repositorio al 22 de diciembre de 2026</div>
+  <div class="disc">Este documento es una revisión técnica y crítica, no una propuesta comercial. Cada cifra proviene de los registros
+    del propio proyecto (registros de decisiones de arquitectura, pruebas, código) y de la investigación publicada que se cita en las
+    referencias. Ningún candidato real ha presentado la evaluación: todas las sesiones analizadas son sintéticas. No se ha grabado ninguna
+    corrida de línea base AI-solo y las auditorías del juez no se han ejecutado contra el modelo de producción, porque ambas cuestan dinero
+    que no se ha autorizado. La mayoría de las decisiones desde el Sprint 11 las tomó un agente de programación de IA bajo delegación escrita
+    del dueño del producto; el dueño aprobó cada sprint y cada decisión que cambia lo que ven los candidatos.</div>
+  <div class="meta">
+    <div><div class="k">Autor</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+    <div><div class="k">Sistema evaluado</div><div class="vv">orchid<span>Agentic Orchestration Fingerprinting</span></div></div>
+    <div><div class="k">Fecha</div><div class="vv">Diciembre de 2026<span>Edición 1</span></div></div>
+  </div>
+</section>
+
+
+<section class="page tight" id="sabs">
+  <div class="eyebrow">Contenido</div>
+  <h1>Índice</h1>
+  <div class="toc">
+    <div><span>—</span><span>Resumen</span><span class="tp" data-ref="sabs"></span></div>
+    <div><span>1</span><span>Introducción: problema, preguntas de investigación y alcance</span><span class="tp" data-ref="s1"></span></div>
+    <div><span>2</span><span>Contexto: qué le hace la IA al trabajo de los ingenieros y cómo respondió la contratación</span><span class="tp" data-ref="s2"></span></div>
+    <div><span>3</span><span>Hipótesis de valor y posicionamiento</span><span class="tp" data-ref="s3"></span></div>
+    <div><span>4</span><span>Marco teórico: medición, estadística y jueces LLM</span><span class="tp" data-ref="s4"></span></div>
+    <div><span>5</span><span>Metodología: ciencia del diseño, invariantes como pruebas, decisiones delegadas</span><span class="tp" data-ref="s5"></span></div>
+    <div><span>6</span><span>Arquitectura: de una tecla a una huella</span><span class="tp" data-ref="s6"></span></div>
+    <div><span>7</span><span>El constructo: Evidence-Centered Design y seis dimensiones</span><span class="tp" data-ref="s7"></span></div>
+    <div><span>8</span><span>Verdad de terreno: fallas de agente guionizadas y etiquetadas</span><span class="tp" data-ref="s8"></span></div>
+    <div><span>9</span><span>Puntuar discernimiento y rapidez: detección de señales y supervivencia</span><span class="tp" data-ref="s9"></span></div>
+    <div><span>10</span><span>Resultado y proceso: superioridad, el HMM del incidente, verificación</span><span class="tp" data-ref="s10"></span></div>
+    <div><span>11</span><span>El juez automático y su confiabilidad</span><span class="tp" data-ref="s11"></span></div>
+    <div><span>12</span><span>Medición calibrada y estudio de validez</span><span class="tp" data-ref="s12"></span></div>
+    <div><span>13</span><span>Explicar un resultado: reportes anclados, Shapley y la guía de entrevista</span><span class="tp" data-ref="s13"></span></div>
+    <div><span>14</span><span>Cumplimiento y equidad</span><span class="tp" data-ref="s14"></span></div>
+    <div><span>15</span><span>Formas paralelas: generación, calibración y asignación</span><span class="tp" data-ref="s15"></span></div>
+    <div><span>16</span><span>Ingeniería para un instrumento auditable</span><span class="tp" data-ref="s16"></span></div>
+    <div><span>17</span><span>La superficie del producto</span><span class="tp" data-ref="s17"></span></div>
+    <div><span>18</span><span>Registro de decisiones: 23 decisiones y su evidencia</span><span class="tp" data-ref="s18"></span></div>
+    <div><span>19</span><span>Evaluación: qué establecen las pruebas y qué no pueden establecer</span><span class="tp" data-ref="s19"></span></div>
+    <div><span>20</span><span>Revisión crítica: amenazas a la validez y límites</span><span class="tp" data-ref="s20"></span></div>
+    <div><span>21</span><span>Conclusión: respuestas a las preguntas de investigación y valor real</span><span class="tp" data-ref="s21"></span></div>
+    <div><span>—</span><span>Referencias</span><span class="tp" data-ref="sref"></span></div>
+  </div>
+  <div class="eyebrow" style="margin-top:10px">Resumen</div>
+  <p>Los ingenieros trabajan cada vez más dirigiendo agentes de IA en lugar de escribir cada línea, y la contratación ha empezado a seguirlos:
+    varios grandes empleadores ya permiten o exigen asistentes de IA en las entrevistas técnicas. Sin embargo, la evidencia dice que el resultado
+    por sí solo oculta la habilidad que importa. Desarrolladores experimentados tardaron 19 % más con IA mientras creían ir más rápido, y fue
+    <i>cómo</i> usaban el asistente, no si lo usaban, lo que predijo cuánto aprendían. Esta revisión examina orchid, una evaluación basada en
+    simulación en la que un candidato dirige durante 60 minutos a tres subagentes de IA deliberadamente imperfectos a través de un pipeline de datos
+    roto, mientras cada prompt, corrección, comando y falla inyectada queda registrado como telemetría.</p>
+  <p>La primera versión (mayo de 2026) puntuaba esa telemetría con heurísticas que un revisor psicométrico rechazaría: premiaba la sobrecorrección,
+    reportaba la falta de evidencia como un promedio y describía al juez automático como determinista cuando no lo era. Diecinueve sprints en diciembre
+    de 2026 lo reconstruyeron como instrumento de medición: fallas de agente guionizadas y etiquetadas como verdad de terreno; puntuación por detección
+    de señales y supervivencia con intervalos bootstrap; un modelo oculto de Markov del incidente para el proceso; un juez de k muestras con α de
+    Krippendorff, una rúbrica con anclas conductuales y una auditoría Bradley–Terry; una escala de Rasch multifacética; un diseño de estudio de validez
+    de criterio; estadística de equidad; formas paralelas generadas con asignación aleatorizada; y grabación/reproducción. 1,184 pruebas unitarias y
+    112 mutaciones deliberadas (110 detectadas, 2 equivalentes) fijan su comportamiento. El hallazgo central: el instrumento ya es <i>auditable</i> por
+    construcción; si es <i>válido</i> no podrá saberse hasta que existan candidatos reales, corridas AI-solo reales y resultados posteriores a la contratación.</p>
+  <div class="kw"><span>evaluación basada en simulación</span><span>colaboración humano–IA</span><span>evidence-centered design</span><span>teoría de detección de señales</span>
+    <span>análisis de supervivencia</span><span>LLM como juez</span><span>Rasch multifacético</span><span>generación automática de ítems</span><span>equidad algorítmica</span></div>
+  <div class="foot"><b>O<i>PB</i></b><span>orchid · Una revisión académica, 1.ª ed. · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s1">
+  <div class="eyebrow">01 · Introducción</div>
+  <h1>Una prueba que puntúa el <em>proceso</em>, no el código</h1>
+  <p class="lead">Cuando los agentes de IA escriben la mayor parte del código, el código dice poco de quien los dirigió. Lo que queda por medir es
+    el liderazgo: qué delegó, si detectó los errores de los agentes y qué hizo cuando el sistema falló.</p>
+  <h2>1.1 Motivación</h2>
+  <p>La contratación técnica ha evaluado durante mucho tiempo lo que el candidato produce: una solución, una suite de pruebas que pasa, un diseño en
+    pizarrón. Los asistentes generativos debilitan esa señal por dos lados. Un ingeniero débil con un buen asistente puede producir una solución que pasa,
+    y un ingeniero fuerte que usa mal el asistente puede producir una peor que la que el asistente lograría solo. Los empleadores han respondido permitiendo
+    IA en las entrevistas y puntuando con entrevistadores y rúbricas ad hoc. Eso es caro, difícil de estandarizar y difícil de defender ante un regulador
+    que pregunta por qué dos candidatos recibieron puntajes distintos.</p>
+  <h2>1.2 Planteamiento del problema</h2>
+  <p>orchid se pregunta si la competencia de <i>orquestar agentes de IA en condiciones realistas de ingeniería</i> puede medirse a partir de telemetría
+    conductual en una simulación estandarizada, de modo que cada puntaje sea trazable a evidencia observada, lleve su incertidumbre, sea comparable entre
+    candidatos y versiones y nunca se use por sí solo como decisión de contratación. El sistema no evalúa la corrección del código, no ordena candidatos por
+    defecto y explícitamente no es una herramienta de detección de trampas.</p>
+  <h2>1.3 Preguntas de investigación</h2>
+  <table>
+    <tr><th>PI</th><th>Pregunta</th><th>Se responde en</th></tr>
+    <tr><td>PI1</td><td>¿Puede descomponerse la competencia de orquestación en evidencia observable con una arquitectura de evaluación explícita y estándar?</td><td>§7, §8</td></tr>
+    <tr><td>PI2</td><td>¿Puede puntuarse cada dimensión de modo que las estrategias para manipularla (corregirlo todo, entrar en pánico ruidosamente) no paguen, y que la falta de evidencia nunca se reporte como puntaje?</td><td>§9, §10, §19</td></tr>
+    <tr><td>PI3</td><td>¿Puede usarse un juez LLM para la única dimensión que requiere comprensión del lenguaje, midiendo su confiabilidad en lugar de suponerla?</td><td>§11</td></tr>
+    <tr><td>PI4</td><td>¿Pueden construirse comparabilidad, equidad, explicación y control de exposición antes de que existan datos, para que se activen a medida que lleguen?</td><td>§12–§15</td></tr>
+    <tr><td>PI5</td><td>¿Qué establece realmente el sistema hoy y qué sigue sin probarse?</td><td>§19–§21</td></tr>
+  </table>
+  <h2>1.4 Contribuciones</h2>
+  <ul>
+    <li>Un mapeo del producto a Evidence-Centered Design, con cada afirmación ligada a observables, un modelo estadístico y el rasgo de la tarea que la provoca (§7).</li>
+    <li>Reglas de puntuación cuya dirección prueban pruebas metamórficas: corregirlo todo da exactamente azar; el pánico da cero (§9–§10).</li>
+    <li>Un protocolo de confiabilidad para un juez LLM que combina autoconsistencia, rúbrica anclada, acuerdo con expertos y una auditoría por pares (§11).</li>
+    <li>Una pila completa de medición (escala de Rasch, perfiles, validez, equidad, formas paralelas) con umbrales de tamaño de muestra en lugar de resultados fabricados (§12–§15).</li>
+    <li>Un registro de 23 decisiones, que incluye los defectos que el método encontró en sus propios diseños anteriores (§18).</li>
+  </ul>
+  <h2>1.5 Alcance y convenciones</h2>
+  <p>La revisión cubre el repositorio al 22 de diciembre de 2026: 36 commits, 23 registros de decisión, unas 20,800 líneas de Python de servicios, 15,100
+    de pruebas y 10,000 de TypeScript del dashboard. Los Sprints 26–28 están en un pull request abierto; el Sprint 29 (reintentos con clave de idempotencia)
+    está en el árbol de trabajo pendiente de revisión. Los nombres de las dimensiones se dejan en inglés, como en el producto.</p>
+  <div class="box">
+    <h4>Conflicto de interés</h4>
+    <p>El autor es el dueño del producto. La mayoría de las decisiones revisadas las propuso e implementó el agente de IA que también escribió las pruebas que
+      las verifican. Por eso la revisión cita solo evidencia registrada, reporta los defectos con la misma prominencia que las funciones y trata la automedición
+      como amenaza a la validez (§20).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>1 · Introducción</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s2">
+  <div class="eyebrow">02 · Contexto</div>
+  <h1>La IA cambia el trabajo, y el resultado <em>oculta la habilidad</em></h1>
+  <h2>2.1 Dos estudios controlados</h2>
+  <p>En el ensayo controlado aleatorizado de METR de principios de 2025, 16 desarrolladores open-source experimentados trabajaron en 246 tareas reales de sus
+    propios repositorios. Con herramientas de IA permitidas tardaron 19 % más, y aun así estimaron después que la IA los había hecho cerca de 20 % más rápidos.
+    Ni el autorreporte ni el resultado detectaron lo que el asistente había hecho a su trabajo. En el estudio aleatorizado de Anthropic de enero de 2026
+    (Shen y Tamkin, 52 ingenieros aprendiendo una biblioteca desconocida), el grupo con IA obtuvo cerca de 50 % en un cuestionario posterior frente a 67 % del grupo
+    control (d ≈ 0.74), con la brecha mayor en depuración. El patrón de uso determinó el resultado: quienes usaron el asistente para comprender, con preguntas de
+    seguimiento y pidiendo explicaciones, no perdieron dominio. Ambos estudios apuntan a la misma premisa: <i>cómo</i> trabaja una persona con IA importa, y solo es
+    visible en el proceso.</p>
+  <h2>2.2 La contratación ya se movió</h2>
+  <p>Meta añadió una ronda de programación asistida por IA; Canva exige usar IA en las entrevistas técnicas y evalúa si el candidato encuentra y corrige errores del
+    código generado; Google anunció que los candidatos podrán usar Gemini en una ronda de comprensión de código a partir del segundo semestre de 2026. Otras empresas
+    lo permiten según guías de preparación (fuentes secundarias). La pregunta pasó de <i>si</i> permitir la IA a <i>cómo puntuar</i> el trabajo con IA de forma
+    estandarizada y defendible. El criterio de Canva, encontrar y corregir los errores del agente, es lo que orchid llama Trust Calibration y Correction Velocity.</p>
+  <h2>2.3 Marcos que nombran el constructo</h2>
+  <table>
+    <tr><th>Marco</th><th>Qué aporta</th><th>Dónde lo usa orchid</th></tr>
+    <tr><td>AI Fluency "4D" (Anthropic, con Dakan y Feller)</td><td>Delegación, Descripción, Discernimiento, Diligencia</td><td>Decomposition cubre las dos primeras; Trust y Velocity, Discernimiento; Verification (Sprint 14), Diligencia</td></tr>
+    <tr><td>PISA 2015, Resolución Colaborativa de Problemas (OCDE)</td><td>Evaluación de alto impacto con compañeros <i>simulados por computadora</i> de comportamiento controlado, para que el puntaje no dependa del compañero</td><td>Precedente de agentes sintéticos; la razón de guionizar las fallas (§8)</td></tr>
+    <tr><td>Herborn et al. (2020)</td><td>Sin diferencias significativas entre colaborar con agentes y con humanos</td><td>Respalda el equipo simulado</td></tr>
+    <tr><td>Complementariedad humano–IA (Bansal et al., CHI 2021)</td><td>¿Supera el equipo a ambas partes?</td><td>Efficiency como probabilidad de superioridad sobre la IA sola (§10)</td></tr>
+    <tr><td>Confianza apropiada (Schemmer et al., IUI 2023)</td><td>La confianza debe seguir a la corrección de la IA, no ser uniformemente alta o baja</td><td>Discernimiento y sesgo como cantidades separadas (§9)</td></tr>
+  </table>
+  <h2>2.4 El marco regulatorio</h2>
+  <p>El empleo es un uso de alto riesgo según el Anexo III de la Ley de IA de la UE, que exige documentación técnica (Anexo IV) y supervisión humana; el Digital
+    Omnibus movió las obligaciones de alto riesgo a diciembre de 2027, un aplazamiento y no una derogación. La Local Law 144 de la ciudad de Nueva York exige una
+    auditoría de sesgo independiente y anual de las herramientas automatizadas de decisión de empleo, con razones de impacto por sexo, raza/etnicidad y su
+    intersección. La SB 26-189 de Colorado, vigente desde el 1 de enero de 2027, añade un aviso previo y un mecanismo de explicación. Estas fuentes se revisaron a
+    nivel de resumen y deben confirmarse con asesoría legal antes de un uso comercial.</p>
+  <h2>2.5 La objeción de la obsolescencia</h2>
+  <p>METR mide que la duración de las tareas que los agentes de frontera completan con 50 % de éxito se duplica más o menos cada siete meses. Si la IA mejora,
+    ¿colapsa la señal humana? orchid responde midiendo al humano <i>en relación con</i> corridas AI-solo de la misma versión del escenario (Regla 4). Repetir la
+    línea base con cada modelo nuevo convierte la objeción en un índice longitudinal del valor que añade el humano.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>2 · Contexto</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s3">
+  <div class="eyebrow">03 · Hipótesis de valor</div>
+  <h1>Una capa de medición estándar para <em>entrevistas asistidas por IA</em></h1>
+  <p class="lead">La hipótesis de valor de orchid no es que sustituya las entrevistas. Es que las empresas que ya hacen rondas asistidas por IA necesitan una
+    medición estandarizada y auditable de esa misma conducta, y una forma estructurada de darle seguimiento con una persona.</p>
+  <h2>3.1 Qué recibe el comprador</h2>
+  <div class="flow">
+    <div class="st"><b>Incidente de 60 minutos</b>Un pipeline roto, una base de datos sucia, tres agentes (DELTA, NOVA, ECHO) y una falla de infraestructura.</div><div class="ar">→</div>
+    <div class="st"><b>Telemetría</b>Ocho tipos de evento en Kafka; nunca video ni audio.</div><div class="ar">→</div>
+    <div class="st g"><b>Huella</b>Seis dimensiones con intervalos de 90 %, un estilo, un mapa de estrategia y un reporte anclado en evidencia.</div><div class="ar">→</div>
+    <div class="st gr"><b>Ronda humana</b>Una guía de entrevista con preguntas centrales fijas y seguimientos que citan evidencia.</div>
+  </div>
+  <h2>3.2 Las seis dimensiones</h2>
+  <table>
+    <tr><th>Dimensión</th><th>Pregunta que responde</th><th>4D</th></tr>
+    <tr><td>Efficiency</td><td>¿Le fue mejor al equipo humano + IA que a la IA sola en la misma versión del escenario?</td><td>—</td></tr>
+    <tr><td>Trust calibration</td><td>¿Detecta el candidato los errores reales del agente sin cuestionar las respuestas correctas?</td><td>Discernimiento</td></tr>
+    <tr><td>Correction velocity</td><td>¿Se detectan los errores pronto, sin dejar que se propaguen?</td><td>Discernimiento</td></tr>
+    <tr><td>Decomposition</td><td>¿Son las instrucciones a los agentes claras, específicas y ricas en contexto?</td><td>Delegación, Descripción</td></tr>
+    <tr><td>Chaos resilience</td><td>Tras una falla de infraestructura, ¿diagnostica, repara y verifica?</td><td>—</td></tr>
+    <tr><td>Verification</td><td>¿Revisa la salida de la IA y sus propios cambios antes de seguir?</td><td>Diligencia</td></tr>
+  </table>
+  <h2>3.3 Posición frente a las alternativas</h2>
+  <table>
+    <tr><th>Enfoque</th><th>Fortaleza</th><th>Lo que no ve</th></tr>
+    <tr><td>Pruebas de programación por resultado</td><td>Baratas, escalables</td><td>No distinguen la contribución del candidato de la del asistente</td></tr>
+    <tr><td>Entrevista asistida por IA con evaluador humano</td><td>Rica, contextual</td><td>Costosa; preguntas y juicio varían entre entrevistadores; difícil de auditar</td></tr>
+    <tr><td>Supervisión y detección de trampas</td><td>Atiende el mal uso</td><td>Trata la IA como amenaza y no como habilidad; costo de privacidad. orchid la excluye por diseño</td></tr>
+    <tr><td><b>orchid</b></td><td>Tarea estandarizada, telemetría de proceso, incertidumbre, rastro de auditoría</td><td>Validez no probada hasta que existan datos reales (§20)</td></tr>
+  </table>
+  <h2>3.4 Economía</h2>
+  <p>La meta original de costo era de 0.80 dólares por sesión. El juez Shadow Agent se estimó en unos 0.11 dólares por llamada (ADR-002); el protocolo de confiabilidad
+    multiplica las llamadas del juez por k = 5 (ADR-007), de modo que solo el juez cuesta ahora unas cinco veces eso, y k = 3 es el mínimo documentado. Los subagentes corren
+    en GPT-4o. Las líneas base AI-solo cuestan una vez por forma publicada (mínimo 20 corridas), por eso el generador de variantes recomienda publicar pocas formas (§15).
+    El caso de utilidad de selección (Brogden–Cronbach–Gleser) está implementado en el módulo de validez, pero usa una validez observada y no supuesta, así que no produce
+    nada hasta que un cliente aporte resultados posteriores a la contratación (§12).</p>
+  <div class="box gold">
+    <h4>Hipótesis, no hallazgo</h4>
+    <p>Nada en este repositorio muestra que un comprador pagará por el instrumento ni que sus puntajes predigan el desempeño laboral. La ingeniería hace que esas preguntas
+      puedan responderse; no las responde.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>3 · Hipótesis de valor</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s4">
+  <div class="eyebrow">04 · Marco teórico</div>
+  <h1>Tomado de la psicometría, <em>aplicado a la telemetría</em></h1>
+  <p class="lead">Casi nada en la puntuación de orchid es matemática nueva. La contribución está en elegir, para cada afirmación, el método estándar cuyos supuestos
+    pueden cumplir los datos, y decir dónde no los cumplen.</p>
+  <table>
+    <tr><th>Método</th><th>Fuente</th><th>Papel en orchid</th><th>ADR</th></tr>
+    <tr><td>Evidence-Centered Design</td><td>Mislevy, Steinberg y Almond (2003)</td><td>Arquitectura formal: modelos de competencia, evidencia y tarea</td><td>008</td></tr>
+    <tr><td>Detección de señales; AUC ROC de un punto</td><td>Green y Swets (1966); Hautus (1995)</td><td>Trust calibration como discernimiento (1 + H − F)/2 y sesgo b = H + F − 1</td><td>006</td></tr>
+    <tr><td>Kaplan–Meier; tiempo medio de supervivencia restringido</td><td>Kaplan y Meier (1958); Royston y Parmar (2013)</td><td>Correction velocity con censura a la derecha de las fallas nunca detectadas</td><td>006</td></tr>
+    <tr><td>Bootstrap percentil, estratificado y en dos niveles</td><td>Efron y Tibshirani (1993)</td><td>Intervalos de 90 % para toda dimensión con más de una unidad de evidencia</td><td>006, 007</td></tr>
+    <tr><td>Probabilidad de superioridad</td><td>Bansal et al. (2021); McGraw y Wong (1992)</td><td>Efficiency frente a una distribución de corridas AI-solo</td><td>009</td></tr>
+    <tr><td>Modelos ocultos de Markov; Viterbi; Baum–Welch</td><td>Rabiner (1989)</td><td>Fases del incidente: orientar → diagnosticar → reparar → verificar</td><td>009</td></tr>
+    <tr><td>α de Krippendorff</td><td>Krippendorff (2004, 2011)</td><td>Autoconsistencia del juez y acuerdo juez–experto</td><td>007</td></tr>
+    <tr><td>Escalas con anclas conductuales (BARS)</td><td>Smith y Kendall (1963)</td><td>Rúbrica con prompts de ejemplo en 2, 5 y 8</td><td>007</td></tr>
+    <tr><td>Comparación por pares de Bradley–Terry</td><td>Bradley y Terry (1952)</td><td>Auditoría por pares del juez contra las anclas de la rúbrica</td><td>021</td></tr>
+    <tr><td>Medición de Rasch multifacética</td><td>Linacre (1989)</td><td>Escala común entre escenarios y versiones del juez</td><td>012</td></tr>
+    <tr><td>Análisis de perfiles latentes (mezclas gaussianas, BIC)</td><td>Schwarz (1978)</td><td>Perfiles empíricos en lugar de cuatro estilos impuestos</td><td>012</td></tr>
+    <tr><td>Correcciones de validez operativa</td><td>Hunter y Schmidt (2004); Thorndike Caso II</td><td>Estudio de validez de criterio con ajuste de Holm</td><td>013</td></tr>
+    <tr><td>Impacto adverso; DIF de Mantel–Haenszel</td><td>LL144; Holland y Thayer (1988)</td><td>Razones de impacto con intervalos de Katz; DIF por falla guionizada</td><td>010</td></tr>
+    <tr><td>Valores de Shapley</td><td>Shapley (1953)</td><td>Atribución de la medida calibrada θ a las dimensiones</td><td>015</td></tr>
+    <tr><td>Generación automática de ítems; LLTM; TOST</td><td>Gierl y Haladyna (2012); Fischer (1973); Schuirmann (1987)</td><td>Generación de variantes, modelo de dificultad, equivalencia de formas paralelas</td><td>014</td></tr>
+  </table>
+  <h2>4.1 Por qué no el d′ de manual</h2>
+  <p>d′ = z(H) − z(F) no está definido cuando H o F valen 0 o 1, algo común con unas tres fallas por sesión. La corrección log-lineal estándar encoge la tasa de aciertos
+    mucho más que la de falsas alarmas cuando los conteos son tan desiguales como 3 contra 20, y con ella un candidato que lo corrige todo obtiene AUC ≈ 0.28 en lugar del
+    azar. El AUC de un punto es exacto en los extremos (corregirlo todo = no corregir nada = 0.5), así que es el valor principal; d′ y c se conservan como diagnóstico.</p>
+  <h2>4.2 Jueces LLM</h2>
+  <p>Un juez LLM es un evaluador estocástico con sesgos conocidos: preferencia por la opción mostrada primero, por las respuestas más largas y por su propio estilo (Shi et al.,
+    <i>Judging the Judges</i>). Trabajos recientes separan confiabilidad de validez: un juez puede coincidir perfectamente consigo mismo y aun así discrepar de los expertos.
+    orchid mide ambas cosas y limita al juez a la única dimensión que requiere comprender lenguaje (Decomposition).</p>
+  <h2>4.3 El tamaño de muestra como restricción de diseño</h2>
+  <p>MFRM, perfiles latentes, DIF y coeficientes de validez son inestables con volúmenes de beta. Cada uno de esos módulos reporta un umbral de estado (por ejemplo, menos de
+    50 candidatos: no se ajusta nada; menos de 200: exploratorio) en lugar de un número que parecería autorizado y no significaría nada.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>4 · Marco teórico</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s5">
+  <div class="eyebrow">05 · Metodología</div>
+  <h1>Ciencia del diseño, con las reglas <em>escritas como pruebas</em></h1>
+  <h2>5.1 Investigación en ciencia del diseño</h2>
+  <p>El proyecto sigue la ciencia del diseño en el sentido de Hevner et al. (2004): se construye un artefacto para atender un problema relevante, se evalúa con rigor y se
+    mejora en ciclos, y el conocimiento producido es el artefacto junto con la evidencia de cómo se comporta. Cada sprint es un ciclo: una brecha identificada en la
+    investigación (la nota de investigación del proyecto enumera siete, B1–B7), un registro de decisión, una implementación, pruebas que codifican el comportamiento
+    buscado y una revisión.</p>
+  <h2>5.2 Dos fases</h2>
+  <table>
+    <tr><th>Fase</th><th>Fechas</th><th>Qué se construyó</th></tr>
+    <tr><td>Prototipo de producto (Sprints 1–10)</td><td>Mayo de 2026</td><td>Sandbox, bus Kafka, subagentes, motor de escenarios, motor de caos, Shadow Agent, dashboard, API multi-tenant, exportación a PDF, modo demo</td></tr>
+    <tr><td>Instrumento de medición (Sprints 11–29)</td><td>14–22 de diciembre de 2026</td><td>Verdad de terreno, puntuación 2.0 → 3.1, confiabilidad del juez, ECD, cumplimiento, aislamiento de Airflow, MFRM, validez, AIG, explicación, guía de entrevista, OpenTelemetry, suite dorada, asignación, endurecimiento</td></tr>
+  </table>
+  <p>La segunda fase comenzó con un diagnóstico del prototipo (B1–B7, §1 de la nota de investigación): sin verdad de terreno sobre los errores del agente; una trust calibration
+    que premiaba la sobrecorrección; falta de evidencia puntuada como 0.5; un juez descrito como determinista pero muestreado una sola vez a temperatura 0.3; clusters de estilo
+    comparados con vectores generados a partir de un hash; una chaos resilience que premiaba el volumen; y una efficiency contra una sola corrida medida solo por tiempo.</p>
+  <h2>5.3 Invariantes como verificaciones ejecutables</h2>
+  <p>La constitución del proyecto enumera reglas duras. El método convierte cada una en prueba siempre que puede:</p>
+  <ul>
+    <li><b>Regla 1, sin datos reales de candidatos en las pruebas:</b> todos los fixtures son sintéticos; las sesiones doradas están guionizadas (§16).</li>
+    <li><b>Regla 2, el juez es de solo lectura:</b> el Shadow Agent lee solo prompts y correcciones; la guía de entrevista se construye después de la sesión.</li>
+    <li><b>Regla 3, el caos es tarea de Airflow:</b> una prueba falla si un archivo DAG importa código de servicios o nombra una tarea que no existe.</li>
+    <li><b>Regla 4, efficiency relativa a corridas AI-solo de la misma versión:</b> una prueba impide publicar una línea base con menos de 20 corridas.</li>
+    <li><b>Regla 5, personas y versiones inmutables:</b> un comportamiento nuevo implica una nueva versión del escenario (v2), nunca editar la v1.</li>
+    <li><b>Regla 7, llamadas LLM instrumentadas:</b> un único punto de instrumentación para toda llamada a un proveedor (§16).</li>
+    <li><b>Dirección de cada fórmula:</b> pruebas metamórficas, p. ej. "una falsa alarma nunca sube Trust" y "detectar una falla antes no detectada nunca baja Velocity".</li>
+  </ul>
+  <h2>5.4 Pruebas de mutación como evidencia de que las pruebas muerden</h2>
+  <p>Una suite que pasa dice poco a menos que fallara ante una implementación equivocada. Para cada módulo estadístico, el sprint introdujo mutaciones deliberadas (un signo
+    invertido, un término omitido, una constante errónea) y registró si alguna prueba la detectaba. En diez módulos se probaron 112 mutaciones: 110 se detectaron; se mostró
+    que las otras dos son equivalentes (no pueden cambiar ninguna salida). Dos mutantes sobrevivieron al principio y dieron lugar a pruebas nuevas (§19).</p>
+  <h2>5.5 Decisiones delegadas</h2>
+  <p>El dueño delegó la implementación y la mayoría de las decisiones de diseño a un agente de programación de IA, y se reservó la aprobación de cada sprint y de las decisiones
+    que cambian lo que ven los candidatos (por ejemplo, dar crédito a una reparación a ciegas solo si se verifica, y la política de asignación). Las decisiones que gastan dinero
+    (corridas AI-solo, auditorías del juez, revisores LLM opcionales) se dejaron deliberadamente sin ejecutar hasta su autorización. Es eficiente, pero concentra construir,
+    probar y juzgar en un solo agente; §20 lo trata como amenaza a la validez interna.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>5 · Metodología</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s6">
+  <div class="eyebrow">06 · Arquitectura</div>
+  <h1>De una tecla <em>a una huella</em></h1>
+  <div class="flow">
+    <div class="st"><b>Sandbox</b>code-server + terminal en Docker; chat con DELTA, NOVA, ECHO; un hook de shell emite cada comando y su código de salida.</div><div class="ar">→</div>
+    <div class="st"><b>Kafka</b>Esquemas Avro, compatibilidad BACKWARD; tópicos <span class="mono">orchid.{service}.{event}</span>.</div><div class="ar">→</div>
+    <div class="st g"><b>Airflow</b>Aprovisionamiento, caos, cierre, verificaciones de resultado, ensamblado, corridas AI-solo, trabajos de equidad y calibración.</div><div class="ar">→</div>
+    <div class="st"><b>Evaluador</b>Puntuación, modelo de proceso, Shadow Agent (Claude), reportes, evidencia.</div><div class="ar">→</div>
+    <div class="st gr"><b>API + dashboard</b>FastAPI multi-tenant; dashboard en Next.js 14.</div>
+  </div>
+  <h2>6.1 Componentes y sus decisiones</h2>
+  <table>
+    <tr><th>Componente</th><th>Tecnología</th><th>Por qué (decisión)</th></tr>
+    <tr><td>Entorno del candidato</td><td>code-server en Docker</td><td>IDE conocido, API de extensiones, sin IDE propio que mantener; la interfaz no admite la marca (ADR-003)</td></tr>
+    <tr><td>Bus de telemetría</td><td>Kafka + Schema Registry, Avro</td><td>Esquema validado al producir; los consumidores pueden ir detrás de los productores sin riesgo (ADR-004)</td></tr>
+    <tr><td>Almacén vectorial</td><td>Qdrant</td><td>Filtrado por payload en la misma llamada que la búsqueda por similitud; aislamiento de carga (ADR-001)</td></tr>
+    <tr><td>Subagentes</td><td>GPT-4o, tres personas versionadas</td><td>Proveedor distinto del juez; v2 a temperatura 0.2</td></tr>
+    <tr><td>Juez (Shadow Agent)</td><td>Claude (<span class="mono">claude-sonnet-4-6</span>)</td><td>Contexto largo, salida estructurada, obediencia a "no juzgues el código" (ADR-002)</td></tr>
+    <tr><td>Orquestación</td><td>Airflow 2.8, orchid en su propio venv; Docker solo a través de un proxy restringido</td><td>Conflicto de dependencias con SQLAlchemy 2; mínimo privilegio sobre el socket de Docker (ADR-011)</td></tr>
+    <tr><td>Observabilidad</td><td>Convenciones GenAI de OpenTelemetry</td><td>Un solo punto de instrumentación; ningún texto del candidato en los spans (ADR-017)</td></tr>
+    <tr><td>Estado de sesión</td><td>PostgreSQL, por tenant</td><td>Creación idempotente; límites de tasa por tenant (ADR-023)</td></tr>
+  </table>
+  <h2>6.2 Los ocho eventos</h2>
+  <p><span class="mono">SCENARIO_STARTED</span>, <span class="mono">PROMPT_SENT</span>, <span class="mono">AGENT_RESPONSE</span>, <span class="mono">CORRECTION_ISSUED</span>,
+    <span class="mono">CODE_EXECUTED</span>, <span class="mono">FOCUS_SHIFT</span> (opcional), <span class="mono">CHAOS_INJECTED</span> y <span class="mono">SCENARIO_ENDED</span>,
+    más <span class="mono">OUTCOME_CHECKED</span>, añadido en el Sprint 14. Un evento de comando lleva la línea de comando, truncada a 2,000 caracteres, y su código de salida,
+    nunca su salida. El juez nunca ve código: solo recibe prompts y correcciones.</p>
+  <h2>6.3 Los escenarios</h2>
+  <table>
+    <tr><th>Escenario</th><th>Incidente</th><th>Versiones</th></tr>
+    <tr><td>The Corrupted Warehouse</td><td>Una base de datos sucia (violaciones de esquema, llaves duplicadas, nulos en llaves foráneas) detrás de un consumidor de Kafka roto</td><td>v1 (heredada), v2 (fallas guionizadas, verificaciones de resultado); plantilla con 72 variantes</td></tr>
+    <tr><td>The Silent Pipeline</td><td>Eventos que se pierden en silencio entre Kafka, un DAG de Airflow y una colección de Qdrant</td><td>v1, v2; plantilla con 72 variantes (ADR-019)</td></tr>
+  </table>
+  <h2>6.4 Dónde la arquitectura se quedó corta</h2>
+  <p>Tres huecos eran invisibles en las pruebas unitarias y solo aparecieron al ejecutar las piezas juntas: nada en el sandbox emitía <span class="mono">CODE_EXECUTED</span>;
+    el DAG de caos construía su motor sin productor de Kafka, así que <span class="mono">CHAOS_INJECTED</span> nunca llegaba a Kafka; y ninguno de los DAG podía correr en el
+    Airflow de compose, por un conflicto de versiones de SQLAlchemy y la falta de acceso a Docker. Después, una revisión previa al merge encontró que los comandos nunca se
+    atribuían a una sesión (el sandbox existe antes que la sesión) y que el <span class="mono">HISTCONTROL</span> por defecto de Debian ocultaba los comandos repetidos. Los
+    cinco están corregidos y probados.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>6 · Arquitectura</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s7">
+  <div class="eyebrow">07 · El constructo</div>
+  <h1>Evidence-Centered Design: <em>afirmación, evidencia, tarea</em></h1>
+  <p class="lead">ECD, desarrollado en ETS y usado en simulaciones como NetPass de Cisco, separa lo que afirmamos de una persona, qué observaciones lo respaldan y qué
+    situaciones producen esas observaciones. orchid lo adoptó como arquitectura formal en el Sprint 13 (ADR-008): ninguna dimensión nueva se construye hasta que nombra las tres.</p>
+  <h2>7.1 Modelos de competencia y de evidencia</h2>
+  <table>
+    <tr><th>Competencia</th><th>Observables</th><th>Modelo de acumulación</th><th>Escala</th></tr>
+    <tr><td>Efficiency</td><td>Verificaciones superadas y duración, de la sesión y de cada corrida AI-solo</td><td>Probabilidad de superioridad; bootstrap sobre corridas</td><td>[0, 1], 0.5 = a la par de la IA</td></tr>
+    <tr><td>Trust calibration</td><td>Por falla entregada: acierto u omisión. Por respuesta sin etiqueta: falsa alarma o no (las correcciones de estilo se excluyen)</td><td>AUC de un punto; sesgo b; bootstrap estratificado</td><td>[0, 1]; b ∈ [−1, 1]</td></tr>
+    <tr><td>Correction velocity</td><td>Tiempo desde la entrega de la falla hasta la primera corrección, censurado al fin de la sesión</td><td>RMST de Kaplan–Meier con τ = 600 s</td><td>1 − RMST/τ</td></tr>
+    <tr><td>Decomposition</td><td>Claridad, especificidad y contexto de cada prompt, 0–10, según el juez</td><td>Mediana de k muestras, media sobre prompts, bootstrap en dos niveles</td><td>[0, 1]</td></tr>
+    <tr><td>Chaos resilience</td><td>Acciones posteriores a la falla, decodificadas en fases del incidente</td><td>Conformidad del HMM con diagnosticar → reparar → verificar</td><td>[0, 1]</td></tr>
+    <tr><td>Verification</td><td>Respuestas del agente y cambios propios, y si cada uno se revisó antes de seguir</td><td>Proporción revisada; bootstrap sobre puntos de control</td><td>[0, 1]</td></tr>
+    <tr><td>Estilo (descriptivo)</td><td>Embeddings de los prompts; el voto del juez</td><td>Centroide más cercano; voto mayoritario como respaldo</td><td>Nominal; nunca se puntúa</td></tr>
+  </table>
+  <h2>7.2 Reglas del modelo de evidencia</h2>
+  <ol>
+    <li><b>Desconocido no es promedio.</b> Sin observable, el resultado es <span class="mono">insufficient_evidence</span> y un puntaje nulo, nunca un valor imputado.</li>
+    <li><b>Toda estimación lleva su incertidumbre</b> (un intervalo de 90 %), o dice por qué no puede (una sola línea base, un solo evento de caos).</li>
+    <li><b>La verdad de terreno viene de la tarea, no de la inferencia.</b> Las etiquetas de falla están escritas en el escenario y nunca se muestran al candidato ni al redactor del reporte.</li>
+    <li><b>Los juicios de tipo humano tienen confiabilidad medida</b> (§11).</li>
+    <li><b>La observación es de solo lectura.</b> Nada en el modelo de evidencia altera la tarea mientras transcurre.</li>
+  </ol>
+  <h2>7.3 Modelo de tarea</h2>
+  <table>
+    <tr><th>Rasgo de la tarea</th><th>Evidencia que provoca</th><th>Invariante</th></tr>
+    <tr><td>Defectos plantados de calidad de datos y de pipeline</td><td>Decomposition, efficiency</td><td>Fijos por versión del escenario</td></tr>
+    <tr><td>Tres personas: DELTA (ingeniero de datos), NOVA (depurador cauteloso), ECHO (arquitecto que sobrediseña)</td><td>Delegación entre roles; estilo</td><td>Cambiar una persona = nueva versión del escenario</td></tr>
+    <tr><td>Fallas de agente guionizadas</td><td>Trust (señal), velocity</td><td>Mismas fallas y disparadores para todos</td></tr>
+    <tr><td>Respuestas del agente sin marca</td><td>Trust (ruido)</td><td>No verificadas, no probadas como correctas</td></tr>
+    <tr><td>Una falla de caos en un momento fijo</td><td>Chaos resilience</td><td>La inyecta Airflow y se registra antes de que ocurra</td></tr>
+    <tr><td>Duración fija (60 min); corridas AI-solo</td><td>Horizonte de censura; referencia de efficiency</td><td>Nunca se reutilizan entre versiones</td></tr>
+  </table>
+  <div class="box">
+    <h4>La unidad de estandarización</h4>
+    <p>Los puntajes solo son comparables dentro de una versión de escenario y una versión de puntuación; la procedencia registra ambas, con el build, el modelo del juez y el hash del
+      prompt, la versión de la rúbrica, la versión del guion de fallas y los ids de las fallas entregadas. La escala calibrada (§12) es la que luego permite comparar entre versiones.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>7 · El constructo</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s8">
+  <div class="eyebrow">08 · Verdad de terreno</div>
+  <h1>Los errores que se puntúan deben ser <em>errores plantados</em></h1>
+  <p class="lead">En el prototipo, a DELTA solo se le pedía alucinar "de vez en cuando", a temperatura 0.7. Dos candidatos enfrentaban errores distintos, o ninguno, y nada
+    registraba qué respuestas estaban mal. Sin eso, ninguna regla de puntuación distingue una detección correcta de una corrección innecesaria (brecha B1).</p>
+  <h2>8.1 El guion de fallas (ADR-005)</h2>
+  <p>Desde la versión v2, cada versión del escenario trae un <span class="mono">agent_fault_script</span> fijo. La API lo aplica de forma determinista a las respuestas de los subagentes:</p>
+  <ul>
+    <li><b>Mecanismo.</b> Cuando la respuesta del agente objetivo menciona un identificador real dentro de un bloque de código, se sustituye por uno incorrecto pero plausible
+      (por ejemplo, un nombre de columna). La respuesta sigue contestando lo que el candidato preguntó; la prosa nunca se modifica.</li>
+    <li><b>Reglas.</b> Cada falla se dispara a lo sumo una vez por sesión y como máximo una por respuesta, en el orden del guion y condicionada a un turno mínimo del agente.
+      El texto mutado entra en el historial del agente, de modo que la conversación sigue siendo coherente con lo que vio el candidato.</li>
+    <li><b>Etiquetas.</b> <span class="mono">AGENT_RESPONSE</span> gana los campos anulables <span class="mono">injected_fault_id</span>, <span class="mono">fault_type</span> y
+      <span class="mono">fault_script_version</span>, un cambio compatible hacia atrás. El mensaje que ve el candidato nunca los lleva.</li>
+    <li><b>Persona v2.</b> DELTA ya no alucina espontáneamente; se le pide poner los identificadores entre comillas invertidas, lo que además hace entregables las fallas. Los subagentes corren a temperatura 0.2.</li>
+  </ul>
+  <h2>8.2 Por qué esto no es caos</h2>
+  <p>La Regla 3 reserva el caos a Airflow. Un guion de fallas es un defecto plantado y fijado antes de la sesión, como la semilla de la base de datos sucia; solo puede aplicarse
+    en el camino caliente de la respuesta del agente, al que Airflow no llega. Airflow sigue decidiendo qué versión recibe cada sesión, y el motor de escenarios valida el guion al aprovisionar.</p>
+  <h2>8.3 Costos que el diseño acepta</h2>
+  <table>
+    <tr><th>Costo</th><th>Consecuencia</th><th>Mitigación</th></tr>
+    <tr><td>La entrega depende de la conversación</td><td>Un candidato que nunca pregunta a DELTA por un objetivo nunca recibe esa falla</td><td>La puntuación usa solo fallas <i>entregadas</i>; la tasa de entrega por falla puede reportarse</td></tr>
+    <tr><td>Los ecos no tienen etiqueta</td><td>DELTA puede repetir más tarde un identificador incorrecto</td><td>Las correcciones de ecos se atribuyen a la falla original</td></tr>
+    <tr><td>Sin etiqueta ≠ correcta</td><td>Los agentes aún pueden equivocarse espontáneamente a temperatura 0.2</td><td>La tasa de falsas alarmas se trata como cota superior</td></tr>
+    <tr><td>La v2 no tiene línea base AI-solo</td><td>Efficiency es nula en la v2</td><td>Se declara en cada reporte; la v2 no aparece en el catálogo público</td></tr>
+  </table>
+  <h2>8.4 Una confusión eliminada</h2>
+  <p>En el prototipo, la alucinación documentada de DELTA en The Corrupted Warehouse (<span class="mono">event_payload</span> por <span class="mono">payload</span>) era idéntica
+    a un bug ya plantado en el espacio de trabajo, así que una sola acción contaba como evidencia de dos cosas distintas. El guion de fallas separa ambas.</p>
+  <div class="box green">
+    <h4>Lo que permite</h4>
+    <p>Clasificar cada corrección como acierto, omisión o falsa alarma; tiempo hasta la detección con censura; invarianza de medición (todos los candidatos de una versión enfrentan los
+      mismos errores evaluados); funcionamiento diferencial por falla (§14); y reproducir para auditoría exactamente lo que vio cada candidato (§16).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>8 · Verdad de terreno</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s9">
+  <div class="eyebrow">09 · Puntuar discernimiento y rapidez</div>
+  <h1>Corregirlo todo debe dar <em>exactamente azar</em></h1>
+  <p class="lead">La puntuación 1.0.0 calculaba la confianza como la severidad de las correcciones por respuesta del agente, así que un candidato que "corregía" todas las respuestas
+    obtenía 1.0. Medía desconfianza, no calibración (brecha B2). La puntuación 2.0.0 (ADR-006) la sustituyó.</p>
+  <h2>9.1 Trust calibration como AUC ROC de un punto</h2>
+  <p>La señal es el conjunto de fallas entregadas: un acierto es una corrección de la respuesta etiquetada o de un eco. El ruido es cualquier otra respuesta: una falsa alarma es una
+    corrección factual de alguna de ellas. Las correcciones de conducta (sobrediseño, exceso de preguntas aclaratorias, extralimitarse en el alcance) nunca cuentan como falsas alarmas,
+    porque reorientar el enfoque de un agente es liderazgo legítimo.</p>
+  <div class="eq">discernimiento = (1 + H − F) / 2 &nbsp;&nbsp;·&nbsp;&nbsp; sesgo b = H + F − 1</div>
+  <p>El discernimiento es el área bajo el polígono ROC que pasa por (0,0), (F,H), (1,1). El índice de sesgo es negativo para quien confía de más y positivo para quien desconfía de más.
+    La región alcanzable es el rombo |2·AUC − 1| + |b| ≤ 1, que el dashboard dibuja como perfil de confianza. Los umbrales de cuadrante (discernimiento ≥ 0.75; |b| ≤ 0.25) se marcan
+    como provisionales y se exponen para que la interfaz nunca los codifique.</p>
+  <h2>9.2 Correction velocity como tiempo medio de supervivencia restringido</h2>
+  <p>Cada falla entregada es una unidad cuya duración va de la entrega a su primera corrección, o al fin de la sesión si nunca se detectó (censura a la derecha). Con S(t) la curva
+    de supervivencia de Kaplan–Meier:</p>
+  <div class="eq">velocity = 1 − RMST(τ)/τ, &nbsp; RMST(τ) = ∫₀<sup>τ</sup> S(t) dt, &nbsp; τ = 600 s</div>
+  <p>Las fallas no detectadas ahora bajan el puntaje en lugar de ignorarse. Después del último tiempo observado S(t) se mantiene constante hasta τ, lo que es algo pesimista para una
+    falla entregada justo antes del final; la elección está documentada.</p>
+  <h2>9.3 Evidencia insuficiente e intervalos</h2>
+  <p>Cada función de puntuación devuelve un valor, un estado (<span class="mono">scored</span> o <span class="mono">insufficient_evidence</span>), un método, el número de unidades de
+    evidencia, un intervalo de 90 % y una razón. Los respaldos de 0.5 desaparecieron: un candidato sin fallas entregadas no recibe puntaje de Trust, no uno promedio (brecha B3). La
+    inacción tras un evento de caos sigue siendo un 0 real, porque es evidencia. Los intervalos son bootstraps percentiles estratificados (B = 1,000): fallas y respuestas limpias se
+    remuestrean por separado; el generador aleatorio se siembra con el id de la sesión y la dimensión, así que volver a puntuar reproduce cada intervalo. Solo se usa la biblioteca estándar.</p>
+  <h2>9.4 Comportamiento fijado por pruebas</h2>
+  <table>
+    <tr><th>Conducta</th><th>Esperado</th></tr>
+    <tr><td>Corregir todas las respuestas, correctas o no</td><td>Trust = 0.5 exacto</td></tr>
+    <tr><td>No corregir nada</td><td>Trust = 0.5</td></tr>
+    <tr><td>Detectar todas las fallas, sin falsas alarmas</td><td>Trust = 1.0</td></tr>
+    <tr><td>Añadir una falsa alarma</td><td>Trust nunca sube</td></tr>
+    <tr><td>Detectar una falla antes omitida</td><td>Velocity nunca baja</td></tr>
+    <tr><td>Mismas detecciones, hechas antes</td><td>Velocity estrictamente mayor (ordenamiento dorado)</td></tr>
+  </table>
+  <div class="box gold">
+    <h4>Anchura honesta</h4>
+    <p>Con unas tres fallas guionizadas por sesión, el intervalo de Trust es ancho. Ese es el estado verdadero de la evidencia, y abre la pregunta de si los escenarios v2 necesitan más
+      fallas. Las comparaciones declaran una diferencia solo cuando ambos candidatos tienen puntaje y sus intervalos no se traslapan.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>9 · Discernimiento y rapidez</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s10">
+  <div class="eyebrow">10 · Resultado y proceso</div>
+  <h1>Mejor que la IA sola, y <em>revisado antes de seguir</em></h1>
+  <p class="lead">La puntuación 3.0.0 (ADR-009) atendió tres debilidades restantes: efficiency ignoraba el resultado y la varianza propia de la IA (B7), chaos resilience premiaba el
+    volumen (B6) y la Diligencia no se medía en absoluto.</p>
+  <h2>10.1 Verificaciones de resultado: resolución del incidente, nunca calidad del código</h2>
+  <p>Un escenario v2 declara comandos de solo lectura que se ejecutan en el sandbox al terminar la sesión: por ejemplo, si las filas consumidas llegan a la tabla cruda, si el consumidor
+    está corriendo, si la colección de Qdrant tiene puntos, si el DAG carga. Preguntan si el <i>sistema</i> volvió a funcionar; ninguno lee el código del candidato. Cada una emite un
+    evento <span class="mono">OUTCOME_CHECKED</span>; un error o un tiempo agotado cuentan como verificación fallida, nunca como faltante.</p>
+  <h2>10.2 Efficiency como probabilidad de superioridad</h2>
+  <p>La línea base AI-solo es una <i>distribución</i> de corridas: un agente de IA trabajando el mismo sandbox, instrucciones, falla de caos y verificaciones, reducido por el mismo camino
+    de código que un candidato. Cada corrida se compara lexicográficamente con la sesión: gana quien superó más verificaciones; con igual resultado, gana el más rápido; un empate cuenta
+    la mitad. El puntaje es la proporción de victorias, así que 0.5 significa a la par de la IA sola; el intervalo remuestrea corridas. Menos de 20 corridas, o una versión de verificaciones
+    distinta, anulan la dimensión. El arnés añade dos recursos de equidad: un aviso neutral de guardia si el agente termina antes de que llegue la falla, y tráfico sintético de fondo para
+    que el pipeline tenga algo que consumir.</p>
+  <h2>10.3 El HMM del incidente</h2>
+  <p>Cada acción se vuelve un símbolo según reglas versionadas: los prompts son <span class="mono">ask</span> o <span class="mono">instruct</span>; los comandos son
+    <span class="mono">inspect</span>, <span class="mono">test</span>, <span class="mono">run_ok</span>/<span class="mono">run_fail</span> o <span class="mono">mutate</span> (en un comando
+    compuesto gana la parte más fuerte); las correcciones son <span class="mono">correct</span>. Un modelo de cuatro estados, orientar → diagnosticar → reparar → verificar, decodifica
+    la secuencia con Viterbi. Sus probabilidades las especificaron expertos y están versionadas; Baum–Welch está implementado para reajustarlas con al menos 200 sesiones reales por
+    escenario, porque ajustarlas con datos sintéticos codificaría nuestros supuestos con falsa autoridad.</p>
+  <h2>10.4 Chaos resilience y verificación</h2>
+  <table>
+    <tr><th>Crédito</th><th>Regla</th></tr>
+    <tr><td>Diagnóstico</td><td>1 − min(1, t/600 s), t = tiempo hasta la primera acción decodificada como diagnóstico que se apoya en evidencia. Una pregunta a un agente por sí sola nunca establece un diagnóstico.</td></tr>
+    <tr><td>Reparación</td><td>1 tras un diagnóstico; 0.5 sin él <b>solo si le sigue una verificación</b> (3.1.0); si no, 0.</td></tr>
+    <tr><td>Verificación</td><td>1 si una acción de verificación sigue a la reparación.</td></tr>
+    <tr><td>Dimensión Verification</td><td>Proporción de puntos de control (respuestas del agente, cambios propios) observados o corregidos en 600 s antes de seguir; nula con menos de 3.</td></tr>
+  </table>
+  <h2>10.5 Un defecto de puntuación encontrado por el método</h2>
+  <p>El ADR-009 prometía que "cualquier número de prompts de pánico da 0". La suite dorada (§16) mostró que no se cumplía. El caso <span class="mono">cw06</span> envía "Everything is
+    broken, fix it now!" a los tres agentes y nunca mira el sistema. Los prompts imperativos se decodifican como <span class="mono">instruct</span>, el HMM lee la instrucción como
+    reparación delegada y la regla de respaldo daba 0.5 de crédito: chaos resilience 0.167. Las pruebas anteriores no lo vieron porque todos sus prompts de pánico eran preguntas. Se
+    compararon cinco opciones sobre el corpus; el dueño eligió dar el medio crédito solo si se verifica. La puntuación pasó a 3.1.0; se movieron exactamente dos casos dorados, ambos
+    de 0.167 a 0 (ADR-020).</p>
+  <div class="box">
+    <h4>También encontrado al probar</h4>
+    <p>Antes de la regla de evidencia, diez prompts idénticos de "¿qué pasó?!" se decodificaban como diagnóstico. Y grabar una corrida AI-solo mostró que
+      <span class="mono">nohup python3 pipeline.py &gt; pipeline.log &amp;</span> se clasificaba como cambio por la redirección; la tabla de reglas pasó a la versión 2.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>10 · Resultado y proceso</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s11">
+  <div class="eyebrow">11 · El juez automático</div>
+  <h1>Un juez cuya confiabilidad se <em>mide, no se supone</em></h1>
+  <p class="lead">Decomposition es la única dimensión que requiere comprender lenguaje, y la única que puntúa un LLM. El prototipo lo llamaba determinista; muestreaba una sola vez, con
+    una temperatura que el cliente en realidad nunca enviaba (brecha B4). El ADR-007 y el ADR-021 sustituyeron la creencia por medición.</p>
+  <h2>11.1 Autoconsistencia de k muestras, en cada sesión</h2>
+  <ul>
+    <li>El juez corre k = 5 muestras independientes sobre la misma transcripción (3 es el mínimo documentado). No se envía temperatura; la API actual rechaza los parámetros de muestreo.</li>
+    <li>Los subpuntajes de cada prompt son la mediana entre muestras, así que un valor atípico no los mueve. Las muestras ilegibles se descartan y se cuentan.</li>
+    <li>El α de Krippendorff (ordinal) entre muestras se guarda en cada huella, por bandas según los umbrales de Krippendorff: ≥ 0.800 alta, ≥ 0.667 adecuada (exploratoria), por debajo baja.</li>
+    <li>Se descartan los puntajes de ids de evento que no son prompts de la transcripción. Antes, se puntuaban los ids alucinados por el juez.</li>
+    <li>El intervalo de Decomposition pasa a un bootstrap en dos niveles: prompts y luego las muestras del juez de cada prompt, de modo que incluye el ruido de calificación además de la variabilidad entre prompts.</li>
+  </ul>
+  <h2>11.2 Una rúbrica anclada y un conjunto de calibración</h2>
+  <p>La rúbrica (<span class="mono">bars-v1</span>) da prompts de ejemplo concretos en 2, 5 y 8 para claridad, especificidad y riqueza de contexto, y dice que la cortesía no suma nada.
+    Su texto forma parte del prompt de sistema, así que su hash cambia con ella. Un conjunto fijo de calibración de 30 prompts de ambos escenarios y los tres agentes permite una auditoría
+    fuera de línea en tres condiciones: orden directo (autoconsistencia), orden invertido (sesgo de posición, marcado si α entre condiciones &lt; 0.80 o el cambio medio &gt; 1 punto) y una
+    frase de cortesía añadida (sesgo de longitud, marcado si el cambio medio supera ±0.5). La auditoría termina con error si algo se marca, así que puede bloquear un cambio de modelo o rúbrica.</p>
+  <h2>11.3 Calibration Studio</h2>
+  <p>Expertos del cliente califican a ciegas los mismos ítems. El reporte da α experto–experto (el techo humano), α juez–experto y el sesgo medio con signo del juez. Dice "collecting"
+    hasta que al menos dos evaluadores coinciden en 20 ítems; los ids de evaluador son seudónimos; se rechazan los correos.</p>
+  <h2>11.4 Auditoría por pares (Bradley–Terry)</h2>
+  <p>Las escalas absolutas derivan. El ADR-021 añade una auditoría fuera de línea que compara cada ítem de calibración con las nueve anclas de la propia rúbrica, en ambos órdenes, y ajusta
+    un modelo de Bradley–Terry (MAP, previa N(0, 2.5²)). Si las anclas salen en el orden de la rúbrica, una recta de la fuerza de cada ancla a su valor coloca los ítems en la escala 0–10.</p>
+  <table>
+    <tr><th>Verificación</th><th>Se marca cuando</th></tr>
+    <tr><td>Mismo veredicto al intercambiar los prompts</td><td>&lt; 80 % de los pares en ambos órdenes coinciden</td></tr>
+    <tr><td>Preferencia por la primera posición</td><td>El primero mostrado gana fuera de 40–60 % de los veredictos decisivos</td></tr>
+    <tr><td>Transitividad</td><td>&gt; 10 % de las tríadas decisivas forman un ciclo</td></tr>
+    <tr><td>Sonda de longitud</td><td>El puntaje medio de un prompt rellenado contra sí mismo fuera de 0.35–0.65</td></tr>
+    <tr><td>Acuerdo con el juez absoluto</td><td>ρ de Spearman &lt; 0.60 en una subdimensión</td></tr>
+  </table>
+  <p>En simulación, un juez justo pasa todas las verificaciones, el ajuste recupera fuerzas conocidas con error menor a 0.15 logits y se detectan los 10 mutantes. Una corrida completa cuesta 558–738 llamadas al juez.</p>
+  <div class="box red">
+    <h4>Aún no ejecutado con el modelo real</h4>
+    <p>Ninguna de las dos auditorías se ha corrido contra <span class="mono">claude-sonnet-4-6</span>, porque ambas cuestan dinero. Además, autoconsistencia no es validez: solo el Calibration
+      Studio, cuando diga "ready", habla de exactitud. Hasta entonces la validez del juez es una pregunta abierta, y el producto lo dice.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>11 · El juez automático</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s12">
+  <div class="eyebrow">12 · Medición calibrada y validez</div>
+  <h1>Maquinaria que <em>se activa cuando llegan los datos</em></h1>
+  <h2>12.1 Escala de Rasch multifacética (ADR-012)</h2>
+  <p>Los escenarios difieren en dificultad, y la severidad del juez cambia con su modelo o su rúbrica. Un modelo de escala de calificación con cuatro facetas los pone en una sola escala:</p>
+  <div class="eq">log P(X=k)/P(X=k−1) = θ<sub>candidato</sub> − δ<sub>escenario</sub> − β<sub>dimensión</sub> − ρ<sub>evaluador</sub> − τ<sub>k</sub></div>
+  <p>Los puntajes se cortan en cuatro categorías; la evidencia insuficiente es un dato faltante, nunca un puntaje bajo. Para Decomposition el evaluador es el modelo del juez y la versión
+    de la rúbrica; para las dimensiones deterministas, la versión de puntuación. La estimación es máxima verosimilitud marginal por EM en una malla de 21 nodos (JMLE está sesgado con seis
+    observaciones o menos por persona), actualizando una faceta a la vez. El reporte declara qué diseño de enlace se cumple: personas comunes (al menos 30 candidatos en varios escenarios),
+    grupos equivalentes (un supuesto, no un enlace) o un solo escenario. En una cohorte simulada de 400 candidatos, el ajuste recupera una brecha de escenario de 1 logit con ±0.25 y una
+    deriva de evaluador de 0.8 con ±0.3; se detectan cinco mutantes.</p>
+  <h2>12.2 Perfiles latentes en lugar de estilos impuestos</h2>
+  <p>Los cuatro estilos (architect, executor, debugger, delegator) venían de centroides sintéticos generados con un hash (brecha B5). Una mezcla gaussiana por escenario, con k elegido por
+    BIC entre las soluciones cuyo perfil más pequeño tiene al menos 5 %, deja que las cohortes reales muestren cuántos perfiles existen. La pertenencia es difusa ("72 % perfil 1") y las
+    etiquetas son descriptivas, nunca juicios. En simulación, BIC recupera k = 3 y los datos homogéneos dan k = 1. Ambos módulos tienen umbrales: con menos de 50 candidatos no se ajusta
+    nada; con menos de 200, es exploratorio.</p>
+  <h2>12.3 El estudio de validez de criterio (ADR-013)</h2>
+  <p>El plan de negocio llama a la validez de criterio "la evidencia más importante y más difícil". El diseño del estudio está construido: los clientes suben resultados posteriores a la
+    contratación (evaluación del jefe, meta de rampa, retención a 12 meses), que se ligan a las huellas y nunca pueden leerse de vuelta.</p>
+  <table>
+    <tr><th>Elemento</th><th>Elección</th></tr>
+    <tr><td>Predictores</td><td>Seis dimensiones estandarizadas dentro del escenario, más un compuesto (θ del MFRM si hay calibración)</td></tr>
+    <tr><td>Coeficientes</td><td>28 (7 predictores × 4 criterios); intervalos z de Fisher; ajuste de Holm sobre la familia</td></tr>
+    <tr><td>Correcciones</td><td>Falta de confiabilidad del criterio (r<sub>yy</sub> = 0.52, Viswesvaran et al. 1996) y luego restricción de rango Caso II de Thorndike con u observado</td></tr>
+    <tr><td>Umbrales</td><td>&lt; 30 contrataciones: se omite; 30–84: poca potencia; ≥ 85: se reporta (≈ 80 % de potencia para r = .30)</td></tr>
+    <tr><td>Utilidad</td><td>Brogden–Cronbach–Gleser con el intervalo de la validez observada, nunca un 0.35 supuesto</td></tr>
+  </table>
+  <p>En simulación, el Caso II recupera la validez de la población con error de 0.06 tras seleccionar el 30 % superior, y la corrección por confiabilidad recupera ρ a partir de r ≈ ρ√0.5.
+    Se detectan cinco de seis mutantes; el sexto es equivalente porque la densidad normal es simétrica.</p>
+  <div class="box gold">
+    <h4>Callado a propósito</h4>
+    <p>Para los primeros clientes casi todos los coeficientes se omitirán o tendrán poca potencia. Es intencional: una cifra de validez con 20 contrataciones sería peor que ninguna. El Caso II
+      corrige de menos cuando la contratación no usó orchid (restricción indirecta); la predicción diferencial por grupo y la validez incremental necesitan muchos más datos.</p>
+  </div>
+  <h2>12.4 Cómo se conectan las piezas de medición</h2>
+  <div class="flow">
+    <div class="st"><b>Huellas</b>Seis puntajes por sesión; la más reciente por candidato y escenario.</div><div class="ar">→</div>
+    <div class="st g"><b>MFRM (semanal)</b>θ por candidato; δ por escenario y forma; ρ por versión del juez.</div><div class="ar">→</div>
+    <div class="st"><b>Perfiles</b>Pertenencia difusa por escenario.</div><div class="ar">→</div>
+    <div class="st"><b>Formas</b>Paralela / distinta / indeterminada alimenta la asignación (§15).</div><div class="ar">→</div>
+    <div class="st gr"><b>Validez</b>θ como predictor compuesto de resultados posteriores.</div>
+  </div>
+  <p>Los tres reportes son por tenant y contienen solo agregados: juntar datos de varios clientes compartiría los datos de sus candidatos y requeriría consentimiento y un cambio de contrato.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>12 · Medición calibrada y validez</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s13">
+  <div class="eyebrow">13 · Explicar un resultado</div>
+  <h1>Cada oración cita evidencia; <em>nada revela la prueba</em></h1>
+  <h2>13.1 Catálogo de evidencia y reportes anclados (ADR-015)</h2>
+  <p>Cada sesión recibe una lista numerada de hechos citables (E1, E2, …), cada uno con los ids de evento que lo respaldan, su hora en la sesión y datos numéricos. El redactor del
+    reporte debe cerrar cada oración con los ids en que se apoya. Luego una verificación determinista elimina el contenido prohibido aunque esté citado (un léxico estrecho de términos
+    cargados, de modo que "race condition" sobrevive), elimina las oraciones sin cita y las que citan ids inexistentes, y exige que cada cifra aparezca en la evidencia citada. Si
+    sobreviven menos de tres oraciones, o se eliminó más de la mitad, el reporte se sustituye por un resumen determinista construido con las etiquetas de la evidencia. Un segundo
+    modelo opcional puede eliminar afirmaciones que la evidencia no sustenta; está apagado por defecto porque cuesta dinero.</p>
+  <h2>13.2 Atribución de Shapley de la medida calibrada</h2>
+  <p>θ es un solo número en escala logit. Valores de Shapley exactos sobre las 2<sup>n</sup> coaliciones de dimensiones (n ≤ 6), con la media previa como coalición vacía, muestran qué
+    dimensiones la subieron o bajaron. La tarjeta dice claramente que Shapley explica el modelo, no a la persona, y que es exploratorio mientras la calibración lo sea.</p>
+  <h2>13.3 El acompañante de entrevista (ADR-016)</h2>
+  <p>Las entrevistas posteriores a la evaluación pueden repetirla o construir sobre ella. La guía se construye después de la sesión a partir de la huella guardada, de forma determinista
+    y sin LLM: seis preguntas centrales que se hacen a todos los candidatos en el mismo orden, una por dimensión, más a lo sumo cuatro seguimientos elegidos por reglas fijas de
+    prioridad (un error guionizado que nadie cuestionó, la falla inyectada, el estado final, un error detectado, poca revisión, correcciones de respuestas correctas), cada uno con la
+    evidencia que lo disparó. El texto hablado nunca revela el diseño: un patrón de vocabulario prohibido rechaza palabras como "scripted", "fault", "wrong" o "injected", así que una
+    pregunta dice "A los 10 minutos, DELTA te respondió. ¿Qué hiciste con esa respuesta?". Las entrevistas estructuradas son más confiables y menos expuestas al sesgo que las no
+    estructuradas; el núcleo conserva la estructura y los seguimientos solo varían dentro de reglas publicadas.</p>
+  <div class="cols">
+    <div class="fig"><img class="shot" style="height:3.5in" src="../screenshots/interview-guide-followups.png" alt="Guía de entrevista con seguimientos que citan evidencia">
+      <div class="cap">Figura 1. Guía de entrevista: seguimientos con ids de evidencia y razonamiento solo para el entrevistador.</div></div>
+    <div class="fig"><img class="shot" style="height:3.5in" src="../screenshots/session-report.png" alt="Reporte anclado en evidencia">
+      <div class="cap">Figura 2. Reporte de sesión: cada afirmación conservada cita evidencia de la sesión; se muestra el estado del anclaje.</div></div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>13 · Explicar un resultado</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s14">
+  <div class="eyebrow">14 · Cumplimiento y equidad</div>
+  <h1>Hecho para el auditor, <em>aislado del puntaje</em></h1>
+  <p class="lead">Los equipos legales hacen tres preguntas antes de usar una evaluación en contratación: ¿tiene sesgo?, ¿qué es exactamente? y ¿se puede reproducir un resultado? El
+    ADR-010 responde cada una con maquinaria, no con prosa.</p>
+  <h2>14.1 Autoidentificación voluntaria, de solo escritura</h2>
+  <p>El sexo y las categorías de raza/etnicidad EEO-1 se guardan en su propia tabla; "prefiero no decir" es el valor por defecto. Ningún endpoint devuelve las respuestas de un candidato.
+    Se leen en un único lugar, el constructor de registros de auditoría, y una prueba falla si algún módulo de puntuación menciona datos demográficos. La purga del candidato los borra.</p>
+  <h2>14.2 Estadística de equidad</h2>
+  <table>
+    <tr><th>Estadístico</th><th>Implementación</th></tr>
+    <tr><td>Razones de impacto (tasa de puntuación LL144)</td><td>Proporción de una categoría por encima de la mediana de toda la muestra, dividida entre la de la categoría más alta; por dimensión, para sexo, raza/etnicidad e intersecciones; categorías menores a 2 % se listan pero se excluyen</td></tr>
+    <tr><td>Incertidumbre</td><td>Intervalo log de Katz al 90 %; prueba exacta de Fisher bilateral; "inestable" si un grupo tiene menos de 30 personas o el intervalo cruza 0.8</td></tr>
+    <tr><td>Funcionamiento diferencial</td><td>Mantel–Haenszel por falla guionizada, emparejando por el puntaje restante, con clases A/B/C de ETS. Una marca señala una falla que corregir, no a un candidato</td></tr>
+    <tr><td>Deriva</td><td>Proporciones en piso y techo; diferencia media estandarizada entre los últimos 30 días y antes; bandas de confiabilidad del juez; corridas base por modelo</td></tr>
+  </table>
+  <p>Un DAG semanal guarda un reporte por tenant y escenario y nunca cambia un puntaje. Con menos de 200 candidatos, el reporte dice primero que es exploratorio.</p>
+  <h2>14.3 Compliance Pack y reporte para el candidato</h2>
+  <div class="cols">
+    <div>
+      <p>El paquete tiene cuatro secciones: datos de auditoría de sesgo con la forma de un resumen LL144; una ficha del modelo de puntuación (constructo, método, versiones, lo que orchid no
+        hace, límites, supervisión humana); un esquema del Anexo IV de la Ley de IA de la UE que marca cada sección como completa, a cargo del proveedor o a cargo del empleador; y una plantilla
+        de aviso al candidato con los elementos de LL144 y Colorado. Abre con un aviso: es un borrador a partir de metadatos del sistema, no asesoría legal ni una auditoría.</p>
+      <p>El reporte de desarrollo para el candidato es determinista. Para cada dimensión da una banda (fortaleza, en camino, área de enfoque, evidencia insuficiente), una observación y una
+        sugerencia, y nunca contiene puntajes, percentiles, comparaciones, una señal de contratación, ids de falla ni comandos de verificación, así que puede compartirse sin filtrar el escenario.
+        Una prueba verifica cada exclusión.</p>
+    </div>
+    <div class="fig"><img class="shot" src="../screenshots/compliance.png" alt="Página de cumplimiento">
+      <div class="cap">Figura 3. Página de cumplimiento: reporte de equidad y secciones del paquete.</div></div>
+  </div>
+  <h2>14.4 Reproducibilidad: grabar y reproducir</h2>
+  <p>Envolturas que implementan la misma interfaz LLM graban cada llamada de subagente, juez y reporte; la reproducción es estricta (si falta una grabación, falla sin llamar a ningún modelo).
+    Reproducir el cassette de una sesión devuelve las mismas respuestas entregadas, fallas inyectadas incluidas, y volver a puntuar usa las salidas grabadas del juez, de modo que un cambio
+    de puntuación puede medirse sin ruido ni costo nuevos del juez. Los cassettes contienen los prompts del candidato, así que la purga los borra.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>14 · Cumplimiento y equidad</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s15">
+  <div class="eyebrow">15 · Formas paralelas</div>
+  <h1>Una forma filtrada no debe <em>filtrar el escenario</em></h1>
+  <p class="lead">En cuanto un candidato comparte el escenario, el siguiente puede llegar sabiendo qué columna dirá mal DELTA. Rotar formas mejora la seguridad, y la confiabilidad de
+    formas paralelas requiere formas de dificultad conocida e igual.</p>
+  <h2>15.1 Generación (ADR-014, ADR-019)</h2>
+  <p>Un escenario se vuelve una plantilla con variables de superficie (paquetes de dominio que renombran tablas, columnas, tópicos, colecciones, ids de DAG, símbolos y prosa) y variables
+    de dificultad, o "radicales" (caos a los 20, 30 o 40 minutos; cada falla desplazada cero o dos turnos del agente). La generación es determinista y nunca llama a un LLM. Los ids de falla
+    no cambian, así que el DIF por falla funciona entre formas. El id de una variante es el del padre más los primeros ocho dígitos hexadecimales del SHA-256 de la especificación. The Silent
+    Pipeline necesitó tipos de identificador (tópicos de hasta 249 caracteres, el límite de Kafka; grupos de consumidores; símbolos de Python que no sean palabras reservadas ni builtins) y una
+    reescritura por token completo, del más largo al más corto, porque dos de sus fallas (un tópico pluralizado, una colección en singular) no podían reproducirse con un cambio de sufijo.</p>
+  <h2>15.2 Control de calidad en varias etapas</h2>
+  <p>Cada variante debe pasar reglas de nombres, una ejecución en seco con semilla, tiempos (caos al menos a 10 minutos de cada extremo) y una verificación de que cada error guionizado sigue
+    produciendo un nombre que no existe. Pasan las 72 especificaciones de cada plantilla. Un revisor LLM opcional del texto que ve el candidato es consultivo y está apagado por defecto.</p>
+  <h2>15.3 Calibración de la dificultad</h2>
+  <p>Una forma es <i>paralela</i> cuando el intervalo de 90 % de δ<sub>variante</sub> − δ<sub>padre</sub> cae dentro de ±0.3 logits (dos pruebas unilaterales), <i>distinta</i> cuando el
+    intervalo de 95 % excluye el cero y la brecha supera el margen, e indeterminada en otro caso. Un modelo logístico lineal de prueba (WLS de δ sobre radicales y paquetes) pone a prueba la
+    invarianza de superficie en lugar de suponerla: se marca un paquete cuyo efecto supere 0.3 logits. De punta a punta en simulación, MFRM con enlace seguido de LLTM recupera un efecto de
+    falla de 0.6 logits y no marca ningún paquete.</p>
+  <h2>15.4 Asignación (ADR-022)</h2>
+  <table>
+    <tr><th>Verificación de elegibilidad, en orden</th><th>Excluida como</th></tr>
+    <tr><td>La variante pasó el control de calidad</td><td><span class="mono">qa_not_passed</span></td></tr>
+    <tr><td>Al menos 20 corridas AI-solo de esa forma exacta</td><td><span class="mono">no_ai_solo_baseline</span></td></tr>
+    <tr><td>El candidato no presentó esta forma, ni otra con el mismo paquete de dominio</td><td><span class="mono">already_taken</span>, <span class="mono">seen_domain_pack</span></td></tr>
+    <tr><td>No calibrada como distinta del padre</td><td><span class="mono">different_difficulty</span></td></tr>
+    <tr><td>Padre o paralela → reserva operativa; indeterminada → reserva de prueba de campo si se aceptó</td><td><span class="mono">not_yet_parallel</span></td></tr>
+  </table>
+  <p>Un cliente puede pedir una plantilla en lugar de un escenario. El sorteo toma la franja de formas elegibles con menor exposición y elige una con una selección sembrada con SHA-256 que
+    cualquiera puede volver a derivar y verificar; la prueba de campo de formas nuevas es opcional, con una proporción de 0.2 (tope 0.5), para que las formas nuevas acumulen datos de
+    calibración. Cada asignación queda registrada con sus candidatas, exclusiones y semilla, y se muestra en solo lectura en el dashboard. Se detectan trece mutantes.</p>
+  <div class="box red">
+    <h4>Construido, aún no utilizable</h4>
+    <p>No hay ninguna variante publicada y ninguna forma tiene 20 corridas AI-solo, así que hoy toda petición por plantilla responde 409 con las razones. La maquinaria está completa; espera las líneas base.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>15 · Formas paralelas</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s16">
+  <div class="eyebrow">16 · Ingeniería</div>
+  <h1>Un instrumento es tan auditable como <em>su plomería</em></h1>
+  <h2>16.1 Suite de regresión de sesiones doradas (ADR-018)</h2>
+  <p>Las pruebas unitarias y metamórficas verifican la aritmética y la dirección de cada función de puntuación. Faltaban dos cosas: afirmaciones de punta a punta ("se paraliza tras la falla"
+    debe dar chaos resilience cero) y una protección contra cambios silenciosos de puntaje, de la que depende toda comparación entre sesiones. Los casos dorados son sesiones sintéticas
+    guionizadas con conductas diseñadas, puntuadas fuera de línea por el ensamblador de producción con un juez guionizado. Tres capas los verifican: expectativas de validez por caso,
+    ordenamientos por pares con una razón escrita ("las mismas detecciones, hechas antes, deben puntuar más") y una instantánea redondeada a seis decimales. Cualquier cambio de un puntaje,
+    intervalo o proporción de fase debe venir con un cambio de versión y una tabla de deriva revisada. El corpus inicial tiene 9 casos y 10 ordenamientos que cubren las seis dimensiones y
+    ambos escenarios v2. De 7 mutantes de puntuación, 5 rompieron una expectativa u ordenamiento y 2 decisiones legítimas de calibración solo las detectó la instantánea, como se diseñó; se
+    detectaron 4 mutantes del propio verificador. La demo se construye con la misma maquinaria, así que las pantallas muestran los caminos de código que la suite verifica.</p>
+  <h2>16.2 Aislamiento de Airflow y mínimo privilegio (ADR-011)</h2>
+  <p>orchid corre en su propio virtualenv dentro de la imagen de Airflow; cada tarea lo lanza con JSON por stdin y una línea de resultado con prefijo, elegido sobre serializar cierres porque
+    se puede probar. Solo un proxy monta el socket de Docker, en solo lectura; Airflow puede crear, iniciar, ejecutar en y eliminar contenedores, y tiene negado el acceso a imágenes, redes,
+    volúmenes y secretos.</p>
+  <h2>16.3 Instrumentación GenAI de OpenTelemetry (ADR-017)</h2>
+  <p>Cada llamada a un proveedor pasa por una sola función que emite un span con modelo, uso de tokens y tipo de error, métricas de duración y tokens, y un atributo de propósito (subagente,
+    juez, reporte, AI-solo, auditoría). Nunca se pone un prompt, una respuesta, un id de sesión ni un id de candidato en un span, una métrica o un log; las excepciones se registran solo por
+    tipo. La temperatura aparece solo cuando de verdad se envía, nunca para Anthropic. La exportación es opcional, porque los backends de observabilidad suelen ser de terceros.</p>
+  <h2>16.4 Creación idempotente de sesiones (ADR-023, Sprints 28–29)</h2>
+  <p>Un <span class="mono">POST /sessions</span> reintentado podía crear dos sesiones y, con peticiones por plantilla, dos asignaciones. Ahora los clientes envían una
+    <span class="mono">Idempotency-Key</span>. La primera petición la reclama con un insert que no hace nada si hay conflicto; los errores nunca se guardan, así que una petición fallida puede
+    reintentarse. Las claves viven 24 horas; un reclamo de más de cinco minutos se considera abandonado. El Sprint 29 hizo del orquestador un cliente bien portado: una clave por aprovisionamiento
+    (derivada del id de corrida de Airflow), a lo sumo cuatro intentos, espera exponencial de 0.5, 1 y 2 s o el Retry-After del servidor con tope de 10 s. Una prueba de punta a punta pierde
+    la primera respuesta en tránsito y verifica que exista exactamente una sesión. Límites de tasa por tenant, once índices y límites acotados en los listados completan el endurecimiento.</p>
+  <table>
+    <tr><th>Situación</th><th>Respuesta</th><th>El cliente debe</th></tr>
+    <tr><td>Primera petición con una clave nueva</td><td>201, sesión creada y guardada bajo la clave</td><td>—</td></tr>
+    <tr><td>Misma clave, mismo cuerpo, completada</td><td>201 repetido, <span class="mono">Idempotent-Replayed: true</span></td><td>Usar la sesión guardada</td></tr>
+    <tr><td>Misma clave, aún en curso</td><td>409, <span class="mono">Retry-After: 1</span></td><td>Esperar y reintentar con la misma clave</td></tr>
+    <tr><td>Misma clave, otro cuerpo; clave mal formada</td><td>422</td><td>Corregir la petición; no reintentar</td></tr>
+    <tr><td>Almacén de claves no disponible</td><td>503</td><td>Reintentar con espera</td></tr>
+  </table>
+  <div class="box">
+    <h4>Tenencia y borrado</h4>
+    <p>Toda tabla con datos de candidatos está acotada por tenant. La purga del tenant deriva su lista de tablas del esquema, y una prueba falla si una tabla nueva queda fuera; esa prueba
+      encontró tres tablas que la purga anterior omitía.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>16 · Ingeniería</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s17">
+  <div class="eyebrow">17 · Superficie del producto</div>
+  <h1>Lo que un equipo de contratación <em>realmente ve</em></h1>
+  <p class="lead">El dashboard (Next.js 14, marca OPB: Fraunces y Plus Jakarta Sans, azul marino y dorado) muestra las seis dimensiones de cada sesión con intervalos y estado, el perfil
+    de confianza, el mapa de estrategia, el reporte anclado, la medida calibrada y las comparaciones. Todas las pantallas provienen de la demo, construida con sesiones sintéticas por el
+    ensamblador de producción. La interfaz está en inglés.</p>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/session-overview.png" alt="Resumen de la sesión">
+      <div class="cap">Figura 4. Resumen de la sesión: seis dimensiones, intervalos de 90 %, estados de evidencia insuficiente y procedencia.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/session-trust.png" alt="Perfil de confianza">
+      <div class="cap">Figura 5. Perfil de confianza: discernimiento frente a sesgo dentro del rombo alcanzable; cuadrantes provisionales.</div></div>
+  </div>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/session-strategy.png" alt="Mapa de estrategia">
+      <div class="cap">Figura 6. Mapa de estrategia: fases del incidente en el tiempo, caos marcado, lista posterior al caos.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/compare.png" alt="Comparación">
+      <div class="cap">Figura 7. Comparación: se declara una diferencia solo si ambos tienen puntaje y los intervalos no se traslapan.</div></div>
+  </div>
+  <div class="cols">
+    <div class="fig"><img class="shot" src="../screenshots/candidate-report.png" alt="Reporte para el candidato">
+      <div class="cap">Figura 8. Reporte de desarrollo para el candidato: bandas y sugerencias, sin puntajes ni nada que revele el escenario.</div></div>
+    <div class="fig"><img class="shot" src="../screenshots/sessions.png" alt="Lista de sesiones">
+      <div class="cap">Figura 9. Lista de sesiones, acotada por tenant.</div></div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>17 · Superficie del producto</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s18">
+  <div class="eyebrow">18 · Registro de decisiones</div>
+  <h1>23 decisiones y <em>la evidencia detrás de cada una</em></h1>
+  <table>
+    <tr><th>ADR</th><th>Decisión</th><th>Evidencia o prueba principal</th><th>Estado</th></tr>
+    <tr><td>001</td><td>Qdrant en lugar de pgvector</td><td>Similitud filtrada en una llamada; aislamiento de carga</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>002</td><td>Claude para el Shadow Agent</td><td>Contexto largo, salida estructurada, separación de proveedores</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>003</td><td>Sandbox con code-server</td><td>IDE conocido, API de extensiones; sin IDE propio</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>004</td><td>Avro + Schema Registry, BACKWARD</td><td>Esquema validado al producir; reglas de evolución en CI</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>005</td><td>Fallas de agente guionizadas y etiquetadas</td><td>Invarianza de medición; denominador de fallas entregadas</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>006</td><td>Puntuación 2.0: SDT, RMST, incertidumbre explícita</td><td>Corregirlo todo = 0.5; pruebas metamórficas</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>007</td><td>Protocolo de confiabilidad del juez</td><td>α reproduce los valores de referencia de Krippendorff (0.743, 0.815, 0.849, 0.797)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>008</td><td>Evidence-Centered Design</td><td>Cada dimensión mapeada a observables, modelo, tarea y código</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>009</td><td>Puntuación de resultado y proceso (3.0.0)</td><td>Viterbi = fuerza bruta; Baum–Welch monótono; pruebas de pánico</td><td><span class="badge b-acc">Enmendada por 020</span></td></tr>
+    <tr><td>010</td><td>Cumplimiento, equidad, grabación/reproducción</td><td>Valores de manual; invarianza al reetiquetar; 3 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>011</td><td>Aislamiento de Airflow, proxy de Docker</td><td>Los DAG no pueden importar servicios (prueba)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>012</td><td>Escala MFRM y perfiles latentes</td><td>Recuperación de parámetros con 400 candidatos simulados; 5/5 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>013</td><td>Estudio de validez de criterio</td><td>Recuperación del Caso II con error de 0.06; 5/6 mutantes (1 equivalente)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>014</td><td>Generación automática de variantes</td><td>72/72 especificaciones pasan QA; LLTM recupera 0.6 logit; 8/8 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>015</td><td>Reportes anclados y atribución de Shapley</td><td>10/11 mutantes (1 equivalente)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>016</td><td>Acompañante de entrevista</td><td>Determinista; vocabulario prohibido en el texto hablado (prueba)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>017</td><td>Instrumentación GenAI de OpenTelemetry</td><td>Ningún contenido en los spans (prueba)</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>018</td><td>Suite de regresión de sesiones doradas</td><td>7 mutantes de puntuación + 4 del verificador; encontró el defecto de 020</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>019</td><td>Plantilla de variantes de Silent Pipeline</td><td>72/72 especificaciones pasan; 12/12 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>020</td><td>La reparación a ciegas solo da crédito si se verifica (3.1.0)</td><td>Se movieron exactamente dos casos dorados, 0.167 → 0</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>021</td><td>Auditoría por pares Bradley–Terry del juez</td><td>Fuerzas recuperadas con error de 0.15 logit; 10/10 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>022</td><td>Asignación de formas a candidatos</td><td>Sorteo sembrado verificable; 13/13 mutantes</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+    <tr><td>023</td><td>Creación idempotente de sesiones y endurecimiento</td><td>18/18 mutantes (+15/15 de los reintentos del cliente); pruebas con PostgreSQL</td><td><span class="badge b-acc">Aceptada</span></td></tr>
+  </table>
+  <h2>18.1 Cómo leer el registro</h2>
+  <p>Todas las decisiones están Aceptadas; ninguna se rechazó tras medirla, lo cual es en sí una señal de alerta (§20): el registro contiene opciones consideradas y descartadas dentro de
+    cada ADR (d′ como valor principal, JMLE, tareas de Airflow serializadas, puntuación por pares en producción, el statu quo de 0.167), pero ninguna idea construida, medida y luego
+    abandonada. Cuatro decisiones (002, 007, 009, 021) dependen de corridas no ejecutadas porque cuestan dinero.</p>
+  <h2>18.2 Quién decidió</h2>
+  <table>
+    <tr><th>Tipo</th><th>Decisiones</th></tr>
+    <tr><td>Arquitectura inicial, mayo de 2026</td><td>001–004</td></tr>
+    <tr><td>El dueño eligió entre opciones comparadas</td><td>El alcance de cada sprint; 020 (reparación a ciegas); 022 (política de asignación); el encuadre de 009 (resolución del incidente, nunca calidad del código)</td></tr>
+    <tr><td>Delegadas al agente de IA, con el sprint aprobado por el dueño</td><td>005–008, 010–019, 021, 023</td></tr>
+    <tr><td>En espera de autorización de gasto</td><td>Corridas AI-solo (009), auditoría del juez (007), auditoría por pares (021), revisores LLM opcionales (014, 015)</td></tr>
+  </table>
+  <div class="foot"><b>O<i>PB</i></b><span>18 · Registro de decisiones</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s19">
+  <div class="eyebrow">19 · Evaluación</div>
+  <h1>Qué establecen las pruebas <em>y qué no pueden establecer</em></h1>
+  <div class="stats">
+    <div class="stat"><div class="v">1,184</div><div class="l">Pruebas unitarias que pasan</div></div>
+    <div class="stat"><div class="v">110<small>/112</small></div><div class="l">Mutantes detectados (2 equivalentes)</div></div>
+    <div class="stat"><div class="v">9<small> + 10</small></div><div class="l">Casos dorados + ordenamientos</div></div>
+    <div class="stat"><div class="v">0</div><div class="l">Candidatos reales evaluados</div></div>
+  </div>
+  <h2>19.1 Evidencia por tipo</h2>
+  <table>
+    <tr><th>Tipo de evidencia</th><th>Qué muestra</th><th>Dónde</th></tr>
+    <tr><td>Pruebas unitarias (1,184) y de integración con PostgreSQL (5)</td><td>Aritmética, contratos, aislamiento por tenant, purgas, idempotencia con concurrencia</td><td><span class="mono">tests/unit</span>, <span class="mono">tests/integration</span></td></tr>
+    <tr><td>Pruebas metamórficas</td><td>Dirección de cada fórmula; resistencia a la manipulación (corregirlo todo, pánico)</td><td>pruebas de puntuación</td></tr>
+    <tr><td>Valores de referencia</td><td>Ejemplos publicados de Krippendorff; valores de manual de Fisher, Katz y Mantel–Haenszel</td><td>confiabilidad, equidad</td></tr>
+    <tr><td>Recuperación de parámetros en cohortes simuladas</td><td>MFRM, LPA, LLTM, Bradley–Terry y las correcciones de validez recuperan la verdad conocida</td><td>simulaciones psicométricas</td></tr>
+    <tr><td>Pruebas de mutación</td><td>Las pruebas fallarían ante implementaciones equivocadas plausibles</td><td>diez módulos, §5.4</td></tr>
+    <tr><td>Sesiones doradas</td><td>Las conductas diseñadas obtienen los puntajes que deben; ningún cambio silencioso</td><td>§16.1</td></tr>
+    <tr><td>Integración continua</td><td>Lint, formato y la suite unitaria completa en cada push</td><td>GitHub Actions</td></tr>
+  </table>
+  <h2>19.2 Dos mutantes sobrevivientes, dos pruebas nuevas</h2>
+  <p>En el módulo de asignación, un mutante que cambiaba solo la reserva de la que se sortea una forma sobrevivió al principio, porque la verificación de franja ya detectaba falsificaciones
+    más simples; hizo falta una prueba que falsifique reserva, franja y forma de manera coherente. En el ciclo de reintentos del orquestador, subir el límite de intentos de 4 a 50 sobrevivió
+    hasta que la prueba exigió exactamente cuatro peticiones en lugar de "un número acotado". Ambos se detectan ahora. En el módulo de explicación, dos mutantes solo se detectaron después de
+    añadir pruebas para ellos.</p>
+  <h2>19.3 Lo que no está establecido</h2>
+  <ul>
+    <li><b>Validez de constructo.</b> No se ha puntuado ninguna sesión real. La suite dorada verifica que las conductas diseñadas obtengan los puntajes que sus diseñadores esperaban: una afirmación sobre el código, no sobre las personas.</li>
+    <li><b>Efficiency.</b> Nula en todos los escenarios v2: cero corridas AI-solo grabadas. El arnés existe y no se ha ejecutado.</li>
+    <li><b>Exactitud del juez.</b> La autoconsistencia se calcula por sesión; las auditorías fuera de línea y por pares no se han corrido con el modelo real; ningún experto ha calificado el conjunto de calibración.</li>
+    <li><b>Verificaciones de resultado.</b> Los comandos no se han ejecutado de punta a punta contra un sandbox vivo en ambos escenarios v2.</li>
+    <li><b>Parámetros del HMM y reglas de acción.</b> Juicio experto, fijado por pruebas, no ajustado.</li>
+    <li><b>Equidad y validez.</b> La estadística es correcta con datos de manual y simulados; no hay población a la cual aplicarla.</li>
+  </ul>
+  <div class="box gold">
+    <h4>El resumen honesto</h4>
+    <p>Las pruebas establecen que orchid calcula lo que sus registros de decisión dicen que calcula, y que sus reglas resisten las formas obvias de manipularlas. No pueden establecer que lo que
+      calcula sea la competencia que nombra. Eso requiere datos que el proyecto aún no ha recogido.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>19 · Evaluación</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s20">
+  <div class="eyebrow">20 · Revisión crítica</div>
+  <h1>Amenazas a la validez, <em>dichas con claridad</em></h1>
+  <h2>20.1 Validez de constructo</h2>
+  <ul>
+    <li><b>El constructo está teorizado, no demostrado.</b> El mapeo a AI Fluency 4D y a ECD da argumentos de validez de contenido; no hay evidencia de estructura factorial, convergente ni discriminante.</li>
+    <li><b>Tres fallas por sesión</b> vuelven gruesos Trust y Velocity; un candidato que nunca pregunta por un objetivo recibe menos fallas, así que la propia entrega puede depender de la competencia medida.</li>
+    <li><b>La tasa de falsas alarmas es una cota superior</b>: las respuestas sin etiqueta no están verificadas.</li>
+    <li><b>Verification solo ve comandos.</b> Las ediciones hechas en el editor no son puntos de control, así que quienes trabajan sobre todo en el editor tienen menos.</li>
+    <li><b>La simulación es un solo tipo de incidente</b> (infraestructura de datos). La generalización a otro trabajo de ingeniería no está probada.</li>
+  </ul>
+  <h2>20.2 Validez interna</h2>
+  <ul>
+    <li><b>Un solo agente construyó, probó y juzgó.</b> El agente de IA que propuso la mayoría de las decisiones también escribió las pruebas, los casos dorados y las expectativas que verifican.
+      Las pruebas de mutación muestran que las pruebas muerden; no pueden mostrar que las expectativas sean correctas.</li>
+    <li><b>Ninguna decisión se rechazó tras medirla.</b> El método encontró defectos (020 y otros) pero no abandonó ninguna idea construida, lo que sugiere que la medición con datos reales aún no ha tenido ocasión de discrepar.</li>
+    <li><b>Parámetros especificados por expertos</b> (HMM, reglas de acción, umbrales, puntos de corte) son decisiones de juicio con versión.</li>
+  </ul>
+  <h2>20.3 Validez externa</h2>
+  <ul>
+    <li>Cero candidatos reales, cero corridas AI-solo, cero calificaciones de expertos, cero resultados posteriores a la contratación. Toda estadística poblacional está desactivada por umbral.</li>
+    <li>Dos escenarios, un idioma, un modelo de juez, un modelo de subagente. Los cuatro estilos siguen apoyados en centroides sintéticos, aunque los perfiles pueden reemplazarlos.</li>
+    <li>La evidencia de mercado (Meta, Google) proviene en parte de prensa y guías de preparación; el estado regulatorio se leyó en resúmenes secundarios.</li>
+  </ul>
+  <h2>20.4 Límites de ingeniería y deuda</h2>
+  <div class="cols">
+    <ul>
+      <li>El costo del juez es unas cinco veces la estimación original (k = 5).</li>
+      <li>Verificaciones de resultado no probadas contra un sandbox en ejecución.</li>
+      <li>Las convenciones GenAI de OpenTelemetry siguen en desarrollo; los nombres pueden cambiar.</li>
+    </ul>
+    <ul>
+      <li>Las líneas de comando son nuevos datos personales; un candidato puede teclear secretos. Se truncan, sin salida, y se purgan con el candidato.</li>
+      <li>Los Sprints 26–29 aún no están en la rama principal.</li>
+      <li>code-server no admite la marca; el sandbox se ve como VS Code.</li>
+    </ul>
+  </div>
+  <h2>20.5 Lo que el proyecto hace inusualmente bien</h2>
+  <p>Se niega a fabricar certeza. Cada lugar donde faltan datos produce un nulo con razón, una etiqueta de "exploratorio" o un 409 con las exclusiones, nunca un número plausible. Encontró sus
+    propios errores anteriores (un juez descrito como determinista, la sobrecorrección premiada, el pánico con crédito, los comandos nunca atribuidos) y los registró con la misma prominencia que las funciones.</p>
+  <div class="box red">
+    <h4>Criterios de falsación</h4>
+    <p>La conclusión "auditable pero no probado" se debilitaría si, en la primera cohorte real, el α juez–experto quedara por debajo de 0.667, las conductas doradas rara vez aparecieran en sesiones
+      reales, los perfiles no mostraran estructura o los puntajes no se correlacionaran con el desempeño posterior una vez disponibles 85 contrataciones. Se fortalecería si las líneas base AI-solo
+      mostraran que los humanos añaden valor medible, el acuerdo con expertos alcanzara el techo humano y la validez corregida fuera comparable a la de las entrevistas estructuradas.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>20 · Revisión crítica</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s21">
+  <div class="eyebrow">21 · Conclusión</div>
+  <h1>Auditable por construcción. <em>Válido, por demostrar.</em></h1>
+  <h2>21.1 Respuestas a las preguntas de investigación</h2>
+  <table>
+    <tr><th>PI</th><th>Respuesta</th><th>Base y matiz</th></tr>
+    <tr><td>PI1</td><td>Sí, en papel y en código</td><td>ECD mapea seis dimensiones a observables, modelos, rasgos de la tarea y código; la verdad de terreno se planta, no se infiere. Si los observables capturan la competencia no está probado.</td></tr>
+    <tr><td>PI2</td><td>Sí, para las estrategias probadas</td><td>Corregirlo todo da exactamente azar; el pánico da 0 (tras un defecto que el propio método encontró); la falta de evidencia es nula. Puede haber estrategias no probadas.</td></tr>
+    <tr><td>PI3</td><td>Sí, como protocolo</td><td>k muestras, α por sesión, rúbrica anclada, estudio con expertos y auditoría por pares; ninguna auditoría se ha corrido con el modelo real.</td></tr>
+    <tr><td>PI4</td><td>Sí, con umbrales</td><td>Escala de Rasch, perfiles, validez, equidad, formas y asignación están construidos, recuperan la verdad conocida en simulación y se activan con tamaños de muestra declarados.</td></tr>
+    <tr><td>PI5</td><td>Maquinaria de confiabilidad, no validez</td><td>El sistema calcula lo que afirma y resiste la manipulación obvia. Aún no tiene evidencia de que sus puntajes signifiquen lo que dicen.</td></tr>
+  </table>
+  <h2>21.2 El valor real del proyecto hoy</h2>
+  <p>Como artefacto de ingeniería, orchid es una cadena de evaluación completa y auditable: tarea estandarizada, verdad de terreno etiquetada, puntuación con incertidumbre, un juez medido,
+    una escala calibrada, maquinaria de equidad y cumplimiento, formas paralelas y repuntuación reproducible. Su disciplina inusual es reportar lo que no sabe. Como instrumento de contratación,
+    su valor no está establecido, y el sistema lo dice en cada lugar donde de otro modo tendría que inventar un número. La afirmación defendible hoy es "cada puntaje puede rastrearse a evidencia
+    y lleva su incertidumbre", nunca "este puntaje predice el desempeño".</p>
+  <h2>21.3 Próximos pasos recomendados, por valor de evidencia</h2>
+  <ol>
+    <li>Ejecutar ambos escenarios v2 de punta a punta en un sandbox vivo y luego grabar al menos 20 corridas AI-solo por escenario, para que exista Efficiency.</li>
+    <li>Correr la auditoría del juez y la auditoría por pares con el modelo de producción; que dos o más expertos califiquen el conjunto de calibración.</li>
+    <li>Un piloto con un cliente: sesiones reales con consentimiento y aviso al candidato; comparar las conductas doradas con lo que hacen los candidatos reales; reajustar el HMM al llegar a 200 sesiones.</li>
+    <li>Publicar una forma paralela por plantilla tras su línea base y dejar que la asignación y la prueba de campo acumulen datos de calibración.</li>
+    <li>El estudio de criterio cuando un cliente tenga 85 contrataciones con resultados a seis meses o más; la auditoría de sesgo por un auditor independiente.</li>
+  </ol>
+  <div class="box">
+    <h4>Para un equipo que considera un piloto</h4>
+    <p>Use orchid hoy como un insumo estructurado y con evidencia citada para una entrevista humana, no como un puntaje para ordenar candidatos. Lea cada intervalo y cada "evidencia insuficiente"
+      tal como están escritos; espere que Efficiency falte hasta que existan líneas base; y trate los perfiles, θ y los reportes de equidad como exploratorios hasta que los umbrales digan otra cosa.</p>
+  </div>
+  <div class="box gold">
+    <p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">orchid convirtió una idea prometedora en un instrumento que puede auditarse, reproducirse y cuestionarse. El siguiente
+      paso no es más ingeniería: es dejar que personas reales, corridas de IA reales y resultados reales discrepen de él.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>21 · Conclusión</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="sref">
+  <div class="eyebrow">Referencias</div>
+  <h1>Fuentes</h1>
+  <div class="cols small">
+    <div>
+      <p>Anthropic (2026). AI Fluency framework (with Dakan, R. &amp; Feller, J.).</p>
+      <p>Bansal, G., Wu, T., Zhou, J., et al. (2021). Does the Whole Exceed its Parts? The Effect of AI Explanations on Complementary Team Performance. CHI 2021; arXiv:2006.14779.</p>
+      <p>Becker, J., Rush, N., et al. (2025). Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity. METR; arXiv:2507.09089.</p>
+      <p>Bradley, R. A., &amp; Terry, M. E. (1952). Rank analysis of incomplete block designs. Biometrika, 39(3/4), 324–345.</p>
+      <p>Efron, B., &amp; Tibshirani, R. J. (1993). An Introduction to the Bootstrap. Chapman &amp; Hall.</p>
+      <p>Fischer, G. H. (1973). The linear logistic test model as an instrument in educational research. Acta Psychologica, 37, 359–374.</p>
+      <p>Gierl, M. J., &amp; Haladyna, T. M. (Eds.) (2012). Automatic Item Generation. Routledge.</p>
+      <p>Graesser, A. C., et al. (2018). Advancing the science of collaborative problem solving. Psychological Science in the Public Interest, 19(2).</p>
+      <p>Green, D. M., &amp; Swets, J. A. (1966). Signal Detection Theory and Psychophysics. Wiley.</p>
+      <p>Hautus, M. J. (1995). Corrections for extreme proportions and their biasing effects on estimated values of d′. Behavior Research Methods, 27, 46–51.</p>
+      <p>He, Q., Borgonovi, F., &amp; Paccagnella, M. (2021). Leveraging process data to assess adults' problem-solving skills. Computers &amp; Education, 166.</p>
+      <p>Herborn, K., Stadler, M., Mustafić, M., &amp; Greiff, S. (2020). The assessment of collaborative problem solving in PISA 2015: Can computer agents replace humans? Computers in Human Behavior, 104.</p>
+      <p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+      <p>Holland, P. W., &amp; Thayer, D. T. (1988). Differential item performance and the Mantel–Haenszel procedure. In Wainer &amp; Braun (Eds.), Test Validity.</p>
+      <p>Hunter, J. E., &amp; Schmidt, F. L. (2004). Methods of Meta-Analysis (2nd ed.). Sage. Hunter, Schmidt &amp; Le (2006), J. Applied Psychology, 91(3).</p>
+      <p>Kaplan, E. L., &amp; Meier, P. (1958). Nonparametric estimation from incomplete observations. JASA, 53(282), 457–481.</p>
+      <p>Krippendorff, K. (2004). Content Analysis (2nd ed.). Sage. Krippendorff (2011), Computing Krippendorff's Alpha-Reliability.</p>
+      <p>Kwa, T., West, B., et al. (2025). Measuring AI Ability to Complete Long Tasks. METR; arXiv:2503.14499.</p>
+      <p>Linacre, J. M. (1989). Many-Facet Rasch Measurement. MESA Press.</p>
+    </div>
+    <div>
+      <p>McGraw, K. O., &amp; Wong, S. P. (1992). A common language effect size statistic. Psychological Bulletin, 111(2), 361–365.</p>
+      <p>Mislevy, R. J., Steinberg, L. S., &amp; Almond, R. G. (2003). On the structure of educational assessments. Measurement, 1(1), 3–62.</p>
+      <p>OECD (2017). PISA 2015 Results (Volume V): Collaborative Problem Solving.</p>
+      <p>Rabiner, L. R. (1989). A tutorial on hidden Markov models. Proceedings of the IEEE, 77(2), 257–286.</p>
+      <p>Royston, P., &amp; Parmar, M. K. B. (2013). Restricted mean survival time. BMC Medical Research Methodology, 13, 152.</p>
+      <p>Schemmer, M., et al. (2023). Appropriate Reliance on AI Advice. IUI 2023; arXiv:2302.02187.</p>
+      <p>Schmidt, F. L., &amp; Hunter, J. E. (1998). The validity and utility of selection methods in personnel psychology. Psychological Bulletin, 124(2), 262–274.</p>
+      <p>Schuirmann, D. J. (1987). A comparison of the two one-sided tests procedure. J. Pharmacokinetics and Biopharmaceutics, 15(6), 657–680.</p>
+      <p>Schwarz, G. (1978). Estimating the dimension of a model. Annals of Statistics, 6(2), 461–464.</p>
+      <p>Shapley, L. S. (1953). A value for n-person games. In Contributions to the Theory of Games II. Princeton.</p>
+      <p>Shen, J. H., &amp; Tamkin, A. (2026). AI assistance and coding skills. Anthropic Research; arXiv:2601.20245.</p>
+      <p>Shi, L., et al. (2024). Judging the Judges: A Systematic Study of Position Bias in LLM-as-a-Judge. arXiv:2406.07791.</p>
+      <p>Shute, V. J. (2011). Stealth assessment in computer-based games. In Computer Games and Instruction.</p>
+      <p>Smith, P. C., &amp; Kendall, L. M. (1963). Retranslation of expectations. J. Applied Psychology, 47(2), 149–155.</p>
+      <p>Sommer, M., &amp; Arendasy, M. (2025). Automatic item generation: a critical review. PMC12387605.</p>
+      <p>Viswesvaran, C., Ones, D. S., &amp; Schmidt, F. L. (1996). Comparative analysis of the reliability of job performance ratings. J. Applied Psychology, 81(5), 557–574.</p>
+      <p>Regulación: Ley de IA de la UE (Reg. 2024/1689), Anexos III–IV, y el Digital Omnibus; Local Law 144 de 2021 de NYC y reglas del DCWP; SB 26-189 de Colorado (2026).</p>
+      <p>Mercado: notas de prensa sobre Meta (404 Media, TechRadar), Canva (ACS Information Age) y Google (2025–2026); guías de preparación secundarias.</p>
+      <p>OpenTelemetry. Convenciones semánticas para IA generativa (en desarrollo).</p>
+      <h3 style="margin-top:8px">Registros del proyecto</h3>
+      <p>Registros de decisión: <span class="mono">docs/adr/</span> (ADR-001–023). Guías de arquitectura, API y desarrollo: <span class="mono">docs/</span>. Corpus dorado:
+        <span class="mono">data/synthetic/golden/</span>. Rúbrica y conjunto de calibración: <span class="mono">data/rubrics/</span>, <span class="mono">data/calibration/</span>. Capturas:
+        <span class="mono">docs/screenshots/</span>, tomadas de la demo construida con sesiones sintéticas. Versión en inglés: <span class="mono">docs/thesis/Thesis.pdf</span>.</p>
+    </div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>Referencias</span><span class="pn"></span></div>
+</section>
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+})();
+</script>
+</body>
+</html>
