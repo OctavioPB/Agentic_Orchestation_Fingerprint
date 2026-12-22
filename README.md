@@ -1,445 +1,104 @@
-# orchid — Agentic Orchestration Fingerprinting
+# orchid · Agentic Orchestration Fingerprint
+
+> **See how a technical leader thinks alongside AI, not just what code they can write.**
 
 [![CI](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint/actions/workflows/ci.yml)
-![Unit tests](https://img.shields.io/badge/unit%20tests-1166%20passing-2ea44f)
-![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
-![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?logo=apachekafka&logoColor=white)
-![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.8-017CEE?logo=apacheairflow&logoColor=white)
-![Claude](https://img.shields.io/badge/Shadow%20Agent-Claude-D97757?logo=anthropic&logoColor=white)
-![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-GenAI-425CC7?logo=opentelemetry&logoColor=white)
-![License](https://img.shields.io/badge/license-proprietary-003366)
+![Status: Working prototype](https://img.shields.io/badge/status-Working%20prototype-C8982A?style=flat-square)
+![Python 3.11+](https://img.shields.io/badge/Python%203.11%2B-003366?style=flat-square)
+![FastAPI](https://img.shields.io/badge/FastAPI-003366?style=flat-square)
+![Next.js 14](https://img.shields.io/badge/Next.js%2014-003366?style=flat-square)
+![Kafka](https://img.shields.io/badge/Kafka-003366?style=flat-square)
+![Airflow](https://img.shields.io/badge/Airflow-003366?style=flat-square)
+![Claude](https://img.shields.io/badge/Claude-003366?style=flat-square)
+![License: Proprietary](https://img.shields.io/badge/license-Proprietary-555555?style=flat-square)
 
-> **Next-generation technical assessment for engineering leadership roles.**
-> orchid evaluates how candidates think alongside AI — not what code they produce.
+orchid is an assessment platform for engineering leadership roles. The candidate resolves a simulated live incident by directing three AI agents. The hiring team receives a structured profile of how they delegated, checked and corrected those agents, with evidence for every claim.
 
----
+## The problem
 
-## The problem with existing technical interviews
+Technical interviews measure individual coding in isolation. Engineering leaders increasingly work by directing AI agents, and that is a different skill: noticing when an agent is confidently wrong, giving it the right context, and staying methodical when a second thing breaks. A whiteboard exercise shows none of it.
 
-Current technical assessments measure individual coding output in artificial isolation. They cannot answer the question that actually predicts performance in modern engineering teams:
+## What it does
 
-> *How does this person lead, correct, and reason alongside AI agents under real operational pressure?*
-
-A candidate who can write a flawless sorting algorithm may completely freeze when an AI hallucinate a column name, a Kafka pipeline silently dies, and a schema corruption hits simultaneously. The reverse is equally common.
-
----
-
-## Value proposition
-
-orchid replaces the whiteboard with a live operational incident.
-
-- **For hiring teams**: receive a structured Algorithmic Leadership Profile — not a pass/fail score, but a five-dimension fingerprint of how the candidate orchestrates AI under pressure.
-- **For candidates**: a realistic, relevant challenge that reflects actual on-the-job conditions.
-- **For engineering leaders**: signal on the capabilities that matter most as AI co-pilots become standard — delegation quality, correction velocity, chaos resilience.
-
-No LLM interview theater. No prompt-engineering tricks. Pure leadership signal.
-
----
-
-## How it works
-
-```
-Candidate → Sandbox (VS Code) → Sub-agents (DELTA · NOVA · ECHO)
-                ↓ telemetry stream (Kafka)
-         Shadow Agent (Claude) observes, never intervenes
-                ↓
-       OrchestraFingerprint assembled (Airflow DAG)
-                ↓
-    Hiring team receives Cognitive Blueprint Dashboard
-```
-
-### The scenario
-
-Each session presents a **live operational incident** — a corrupted data warehouse, a silent Kafka pipeline, a broken Airflow DAG. The candidate has 60 minutes to diagnose and resolve it by directing three AI sub-agents:
-
-| Agent | Persona | Deliberate weakness |
-|---|---|---|
-| **DELTA** | Data Engineer | Occasionally hallucinates column names |
-| **NOVA** | Pipeline Debugger | Overly cautious; asks too many clarifying questions |
-| **ECHO** | Schema Architect | Proposes valid but over-engineered solutions |
-
-Midway through the session, **Chaos Injection** introduces a second failure (Kafka consumer killed, schema column dropped) — measuring how the candidate adapts without warning.
-
-### The fingerprint
-
-Each session produces an **OrchestraFingerprint** — five scored dimensions:
-
-| Dimension | What it measures |
+| Feature | What it gives you |
 |---|---|
-| **Efficiency Ratio** | Candidate value-add over an AI-solo baseline run |
-| **Trust Calibration** | Ability to audit agent output without micromanaging |
-| **Correction Velocity** | Speed of detecting and correcting hallucinations |
-| **Decomposition Score** | Quality of task breakdown and context in agent instructions |
-| **Chaos Resilience** | Recovery speed and methodology after injected fault |
+| **Live incident simulation** | 60 minutes in a real VS Code workspace with a broken data pipeline and three AI teammates, each with a deliberate weakness |
+| **Chaos injection** | A second failure mid-session that shows how the candidate adapts |
+| **Five-dimension profile** | Efficiency, trust calibration, correction speed, task breakdown and resilience, with confidence intervals |
+| **Evidence-grounded report** | Each claim cites the session events behind it, and code checks those citations |
+| **Interview guide** | The same core questions for everyone, plus follow-ups tied to moments in the session |
+| **Candidate feedback** | A plain-language report with no scores and no hiring signal |
+| **Compliance pack** | Bias-audit data and a scoring model card, exportable for counsel and auditors |
 
-Plus: style cluster (`architect` · `executor` · `debugger` · `delegator`), interaction graph, reconstructed reasoning trace, and a narrative report generated by the Shadow Agent.
+## See it in action
 
----
-
-## Screenshots
-
-These screenshots come from the running dashboard. The data is the built-in demo tenant: four synthetic candidates whose sessions were scripted and scored by the real fingerprint assembler. No real candidate data is shown. See [Explore the demo data](#explore-the-demo-data).
-
-### Sessions
-
-Every assessment for the tenant, with its scenario and state. Tick any two rows to compare them.
-
-![Sessions list](docs/screenshots/sessions.png)
-
-### Fingerprint overview
-
-The provenance line records the scoring version, scenario and model. Every score has a 90% confidence interval. The efficiency gauge does not show a number until AI-solo baseline runs for the scenario exist.
+The data shown is a demo tenant with four synthetic candidates.
 
 ![Fingerprint overview](docs/screenshots/session-overview.png)
 
-### Trust calibration and strategy
+| | |
+|---|---|
+| ![Strategy over time](docs/screenshots/session-strategy.png)<br>**Strategy:** what the candidate did in each phase of the incident | ![Evidence-grounded report](docs/screenshots/session-report.png)<br>**Report:** every claim linked to its evidence |
 
-Trust calibration is scored with signal detection: scripted agent errors the candidate caught, against correct replies the candidate challenged. The strategy map decodes the candidate's actions into incident phases (orient, diagnose, repair, verify) with a hidden Markov model. It marks the injected chaos fault and shows what the candidate did after it.
+The full [product tour](docs/PRODUCT_TOUR.md) covers every screen.
 
-![Trust calibration](docs/screenshots/session-trust.png)
+## How it works
 
-![Strategy over time](docs/screenshots/session-strategy.png)
-
-### Evidence-grounded report
-
-Each claim in the narrative cites the session events behind it (E1, E2, …), and a checker validates the citations before the report is shown.
-
-![Evidence-grounded report](docs/screenshots/session-report.png)
-
-### Compare candidates
-
-Profiles side by side, with uncertainty shown. The comparison is descriptive: orchid does not make hire or no-hire decisions.
-
-![Compare candidates](docs/screenshots/compare.png)
-
-### Interview guide
-
-Every candidate gets the same core questions. Up to four follow-ups point to specific moments in their session. Notes marked "interviewer only" keep the test design out of what is said aloud.
-
-![Interview guide follow-ups](docs/screenshots/interview-guide-followups.png)
-
-### Candidate feedback
-
-Plain-language feedback for the candidate. It contains no scores and no hiring signal.
-
-![Candidate feedback](docs/screenshots/candidate-report.png)
-
-### Compliance
-
-A per-scenario Compliance Pack: a bias-audit data package, a scoring model card that states what each dimension measures and how, and its known limitations. It exports as Markdown for counsel and auditors.
-
-![Compliance](docs/screenshots/compliance.png)
-
----
-
-## Tech stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| Candidate sandbox | Docker + code-server | Isolated VS Code environment with broken scenario |
-| Telemetry bus | Apache Kafka | Real-time event streaming (8 event types) |
-| Orchestration | Apache Airflow | Scenario lifecycle, chaos injection, fingerprint assembly |
-| Vector store | Qdrant | Embedding storage and benchmark similarity search |
-| Graph store | Neo4j | Candidate–agent interaction graph |
-| Evaluator API | FastAPI | Shadow Agent, scoring, embedding comparison |
-| Multi-tenant API | FastAPI + JWT | External hiring platform integration |
-| Dashboard | Next.js 14 (App Router) | Cognitive Blueprint visualization |
-| Shadow Agent LLM | Claude (Anthropic SDK) | Session analysis, reasoning trace, report generation |
-| Sub-agent LLM | GPT-4o | Three candidate-facing agents with distinct personas |
-| Embeddings | OpenAI text-embedding-3-large | Prompt vectorization and benchmark comparison |
-| Database | PostgreSQL (asyncpg) | Multi-tenant session and candidate storage |
-
----
-
-## Project structure
-
+```mermaid
+flowchart LR
+    A[Candidate works<br/>the incident] --> B[Three AI agents<br/>DELTA · NOVA · ECHO]
+    A --> C[Session events<br/>recorded]
+    B --> C
+    C --> D[Shadow Agent observes<br/>and never intervenes]
+    D --> E[Profile assembled<br/>with uncertainty]
+    E --> F[Hiring team dashboard]
 ```
-orchid/
-├── services/
-│   ├── api/           FastAPI multi-tenant REST API (JWT auth, webhooks, admin)
-│   ├── evaluator/     Shadow Agent + scoring + embedding pipeline
-│   ├── telemetry/     Kafka producers and consumers
-│   ├── orchestrator/  Airflow DAG business logic
-│   ├── sandbox/       Dockerized VS Code candidate environment
-│   └── dashboard/     Next.js 14 Cognitive Blueprint Dashboard
-├── infra/
-│   ├── docker/        Compose files per service
-│   ├── kafka/         Topic definitions and schema registry
-│   ├── airflow/       DAG definitions
-│   └── qdrant/        Collection configs
-├── data/
-│   ├── synthetic/     Synthetic fixtures: seed_generator.py, demo/ tenant, golden/ regression sessions
-│   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
-│   └── benchmarks/    Senior engineer embedding reference profiles
-├── tests/
-│   ├── unit/          1166 tests — pure logic, no infrastructure
-│   ├── integration/   testcontainers-based Kafka + Qdrant tests
-│   └── eval/          LLM evaluation harness on synthetic corpus
-└── docs/
-    ├── adr/           Architecture Decision Records (ADR-001 through ADR-023)
-    ├── screenshots/   Dashboard screenshots used in this README
-    ├── api/           OpenAPI spec + Postman collection
-    └── onboarding/    Beta client integration guide
-```
-
----
-
-## Prerequisites
-
-- **Docker** 24+ and **Docker Compose** v2
-- **Python** 3.11+
-- **Node.js** 20+ and npm 10+
-- **Make** (optional but recommended)
-- API keys: `ANTHROPIC_API_KEY` (Shadow Agent) and `OPENAI_API_KEY` (sub-agents + embeddings)
-
----
-
-## Setup and installation
-
-### 1. Clone and configure environment
-
-```bash
-git clone https://github.com/octavioperez/orchid.git
-cd orchid
-cp .env.example .env
-```
-
-Edit `.env` with your credentials:
-
-```bash
-# Required — LLM providers
-ANTHROPIC_API_KEY=sk-ant-...
-OPENAI_API_KEY=sk-...
-
-# Required — JWT signing
-API_SECRET_KEY=your-random-secret-min-32-chars
-
-# Required — Admin console
-ADMIN_SECRET_KEY=your-admin-secret
-
-# Generated automatically on first run — you can leave these as-is for local dev
-KAFKA_BOOTSTRAP_SERVERS=localhost:29092
-QDRANT_HOST=localhost
-NEO4J_URI=bolt://localhost:7687
-NEO4J_USER=neo4j
-NEO4J_PASSWORD=orchid-local
-TENANT_DB_URL=postgresql+asyncpg://orchid:orchid@localhost:5432/orchid
-```
-
-### 2. Start infrastructure
-
-```bash
-# Build the sandbox and Airflow images (Airflow gets orchid's own venv, see ADR-011)
-docker build -t orchid-sandbox:latest services/sandbox
-docker compose build
-
-# Start all services: Kafka, Qdrant, Neo4j, Postgres, Airflow, schema registry, and the
-# docker-socket-proxy that gives Airflow container + exec access only
-docker compose up -d
-
-# Verify all services are healthy (allow ~60s on first run)
-docker compose ps
-```
-
-### 3. Install Python dependencies
-
-```bash
-# Create and activate a virtual environment
-python -m venv .venv
-source .venv/bin/activate       # macOS/Linux
-.venv\Scripts\activate          # Windows
-
-# Install all service dependencies
-pip install -r services/api/requirements.txt
-pip install -r services/evaluator/requirements.txt
-pip install -r services/telemetry/requirements.txt
-pip install -r requirements-dev.txt
-```
-
-### 4. Install dashboard dependencies
-
-```bash
-cd services/dashboard
-npm install
-cd ../..
-```
-
-### 5. Initialize the database
-
-```bash
-# Schema is created automatically on API startup; or run manually:
-python -c "
-import asyncio
-from services.api.database import init_db
-asyncio.run(init_db())
-"
-```
-
----
 
 ## Quick start
 
-### Start the API
+You need Docker, Python 3.11+, Node.js 20+, and Anthropic and OpenAI API keys.
 
 ```bash
-uvicorn services.api.main:app --reload --port 8000
+git clone https://github.com/OctavioPB/Agentic_Orchestation_Fingerprint.git
+cd Agentic_Orchestation_Fingerprint
+cp .env.example .env          # add your API keys and secrets
+docker build -t orchid-sandbox:latest services/sandbox
+docker compose build && docker compose up -d
 ```
 
-API available at `http://localhost:8000`. Interactive docs at `http://localhost:8000/docs`.
+Then start the API and the dashboard as described in [Setup](docs/SETUP.md). **Demo Access** on the login page opens the synthetic candidates.
 
-### Start the dashboard
+## Built with
 
-```bash
-cd services/dashboard
-npm run dev
-```
+Python · FastAPI · Next.js · Apache Kafka · Apache Airflow · PostgreSQL · Qdrant · Neo4j · Claude (observer) · GPT-4o (candidate-facing agents)
 
-Dashboard available at `http://localhost:3000`.
+## Status and limits
 
-### Seed synthetic beta data
+- Working prototype, demonstrated on synthetic candidates. No real candidate data is included.
+- The profile has not yet been shown to predict job performance. The [validity study design](docs/adr/ADR-013-criterion-validity-study.md) describes how that would be tested.
+- orchid describes and compares; it does not make hire or no-hire decisions.
 
-```bash
-# Generate 3 tenants × 2 sessions each as JSON fixtures
-python data/synthetic/seed_generator.py
+## Documentation
 
-# Or POST directly to a running API
-python data/synthetic/seed_generator.py --api http://localhost:8000
-
-# Custom counts
-python data/synthetic/seed_generator.py --tenants 5 --sessions 3
-```
-
-### Log in to the dashboard
-
-1. Open `http://localhost:3000` — you are redirected to `/login`
-2. Generate a JWT token for a test tenant:
-
-```bash
-python -c "
-from services.api.auth import create_access_token
-print(create_access_token('tenant-apex-capital-beta'))
-"
-```
-
-3. Paste the token into the login page → you are redirected to the Sessions list
-
-### Explore the demo data
-
-On the login page, **Demo Access** signs you in to a demo tenant. On first use it seeds four synthetic sessions on the v2 scenarios, one for each working style.
-
-These fingerprints are real assembler output, not hand-written JSON. Scripted v2 sessions run through `assemble_fingerprint`. A deterministic stand-in replaces the Shadow Agent and the report writer, so the build makes no API calls. The fixture is checked in at `data/synthetic/demo/demo_fingerprints.json`. To rebuild it after a scoring change:
-
-```bash
-python -m data.synthetic.demo.build_demo_fingerprints
-```
-
-The next Demo Access login re-seeds the demo tenant automatically.
-
-### Use the Admin console
-
-1. Navigate to `http://localhost:3000/admin`
-2. Enter the `ADMIN_SECRET_KEY` value from your `.env`
-3. Use **Generate beta fixtures** to populate the platform with synthetic tenants, candidates, sessions, and fingerprints
-4. View all tenants in the registry; delete any with the **Delete** button
-
----
-
-## Running tests
-
-```bash
-# Full unit test suite (1166 tests, no infrastructure required)
-python -m pytest tests/unit/ -q
-
-# Golden-session scoring regression (also part of the unit suite). After a deliberate
-# scoring change: bump the version, then `update` and paste the drift table in the PR
-python -m services.evaluator.golden check
-
-# With coverage report
-python -m pytest tests/unit/ --cov=services --cov-report=term-missing
-
-# Integration tests (requires Docker — Kafka + Qdrant via testcontainers)
-python -m pytest tests/integration/ -v
-
-# Idempotency SQL against PostgreSQL (skipped unless the URL is set; use a disposable DB)
-ORCHID_TEST_PG_URL=postgresql+asyncpg://orchid:orchid@localhost:5432/orchid_test \
-  python -m pytest tests/integration/test_idempotency_pg.py -q
-
-# Lint (ruff)
-python -m ruff check services/
-```
-
----
-
-## API overview
-
-All endpoints require `Authorization: Bearer <JWT>` and `X-Tenant-ID: <tenant>` headers unless noted.
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/sessions` | List sessions for the calling tenant |
-| `POST` | `/sessions` | Provision a new assessment session (a fixed `scenario_id`, or a `template_id` whose form orchid assigns). Send `Idempotency-Key` to make retries safe |
-| `GET` | `/sessions/{id}` | Session status and state |
-| `DELETE` | `/sessions/{id}` | End a session |
-| `GET` | `/sessions/{id}/fingerprint` | Assembled OrchestraFingerprint (cached 1h) |
-| `GET` | `/sessions/{id}/assignment` | How the session's form was assigned (eligibility, band, seed) |
-| `GET` | `/assignment/templates/{id}/pool` | Forms a candidate could be assigned and why others are excluded |
-| `POST` | `/candidates` | Register a candidate |
-| `DELETE` | `/candidates/{id}` | GDPR purge — cascades to all data stores |
-| `POST` | `/webhooks` | Register a webhook URL for fingerprint delivery |
-| `GET` | `/scenarios` | List available assessment scenarios |
-| `GET` | `/admin/tenants` | List all tenants *(admin key required)* |
-| `POST` | `/admin/seed` | Generate synthetic data *(admin key required)* |
-| `DELETE` | `/admin/tenants/{id}` | Purge all tenant data *(admin key required)* |
-| `GET` | `/admin/sessions/{id}/cost` | Estimated LLM cost *(admin key required)* |
-
-Full OpenAPI spec: `docs/api/openapi.yaml` · Postman collection: `docs/api/postman_collection.json`
-
----
-
-## Architecture decisions
-
-| ADR | Decision |
+| Document | What you will find |
 |---|---|
-| [ADR-001](docs/adr/ADR-001-qdrant-over-pgvector.md) | Qdrant over pgvector for embedding storage |
-| [ADR-002](docs/adr/ADR-002-claude-for-shadow-agent.md) | Claude for Shadow Agent over GPT-4o |
-| [ADR-003](docs/adr/ADR-003-code-server-sandbox.md) | code-server over custom sandbox implementation |
-| [ADR-004](docs/adr/ADR-004-telemetry-schema-versioning.md) | Telemetry event schema versioning strategy |
-| [ADR-005](docs/adr/ADR-005-scripted-agent-fault-injection.md) | Scripted, labelled agent fault injection (scenario v2+) |
-| [ADR-006](docs/adr/ADR-006-scoring-v2-evidence-and-uncertainty.md) | Scoring v2.0.0: signal detection, survival analysis, explicit uncertainty |
-| [ADR-007](docs/adr/ADR-007-shadow-agent-reliability-protocol.md) | Shadow Agent reliability: k-sample self-consistency, BARS rubric, judge audit, Calibration Studio |
-| [ADR-008](docs/adr/ADR-008-evidence-centered-design.md) | Evidence-Centered Design: competency, evidence and task models |
-| [ADR-009](docs/adr/ADR-009-outcome-and-process-scoring.md) | Scoring 3.0.0: outcome checks, AI-solo distribution, Verification, incident HMM |
-| [ADR-010](docs/adr/ADR-010-compliance-fairness-and-replay.md) | Fairness monitor, Compliance Pack, candidate report, LLM record/replay |
-| [ADR-011](docs/adr/ADR-011-airflow-runtime-and-docker-access.md) | Airflow runs orchid in its own venv; Docker only through a restricted socket proxy |
-| [ADR-012](docs/adr/ADR-012-psychometric-calibration.md) | Many-facet Rasch scale (scenario/rater equating) and latent profiles, gated by sample size |
-| [ADR-013](docs/adr/ADR-013-criterion-validity-study.md) | Criterion-validity study: post-hire outcomes, corrected validity coefficients, selection utility |
-| [ADR-014](docs/adr/ADR-014-automatic-scenario-variants.md) | Automatic scenario variants: templates, deterministic generation, QA gate, parallel forms and LLTM difficulty |
-| [ADR-015](docs/adr/ADR-015-explainability.md) | Explainability: evidence-grounded reports and Shapley attribution |
-| [ADR-016](docs/adr/ADR-016-interview-companion.md) | Interview Companion: deterministic, session-anchored interview guide |
-| [ADR-017](docs/adr/ADR-017-genai-opentelemetry.md) | OpenTelemetry GenAI instrumentation of every LLM call |
-| [ADR-018](docs/adr/ADR-018-golden-session-regression.md) | Golden-session scoring regression suite: designed behaviours, orderings, versioned snapshot |
-| [ADR-019](docs/adr/ADR-019-silent-pipeline-variants.md) | Silent Pipeline variant template: identifier kinds, plural mistakes, outcome-reference QA |
-| [ADR-020](docs/adr/ADR-020-verified-blind-repair.md) | Scoring 3.1.0: a repair without diagnosis earns chaos-resilience credit only once verified |
-| [ADR-021](docs/adr/ADR-021-pairwise-judge-audit.md) | Pairwise (Bradley–Terry) audit of the Shadow Agent against the rubric's own anchors |
-| [ADR-022](docs/adr/ADR-022-variant-assignment.md) | Randomized, exposure-balanced assignment of scenario forms to candidates |
-| [ADR-023](docs/adr/ADR-023-idempotent-session-creation.md) | Idempotent session creation, rate limits on session routes, database indexes |
-
----
-
-## Beta client onboarding
-
-See [`docs/onboarding/README.md`](docs/onboarding/README.md) for the full integration guide: API key setup, webhook configuration, candidate registration, and score interpretation.
-
----
-
-## Design system
-
-All UI decisions — colors, typography, component patterns — are governed by [`BRAND.md`](BRAND.md). The dashboard implements the **OPB Design System**: Fraunces (display) + Plus Jakarta Sans (body), `#003366` primary, `#C8982A` gold.
-
----
+| [Product tour](docs/PRODUCT_TOUR.md) | The scenario, the five dimensions and every screen |
+| [Setup](docs/SETUP.md) | Installation, configuration and demo data |
+| [Architecture](docs/ARCHITECTURE.md) | Components, repository layout and the 22 decision records |
+| [API](docs/API.md) | Endpoints, OpenAPI spec and Postman collection |
+| [Client onboarding](docs/onboarding/README.md) | Integration guide for hiring platforms |
+| [Development](docs/DEVELOPMENT.md) | Tests and scoring regression checks |
 
 ## License
 
-Proprietary — Octavio Pérez Bravo. All rights reserved.
+Proprietary. All rights reserved by Octavio Pérez Bravo.
+
+---
+
+<div align="center">
+
+**OPB** · *From Pipeline to Decision*
+
+[Octavio Pérez Bravo](https://github.com/OctavioPB) · Data & AI Strategy Architect
+
+</div>
