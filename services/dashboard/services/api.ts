@@ -168,6 +168,8 @@ export const SessionSchema = z.object({
   started_at: z.string(),
   ended_at: z.string().nullable().optional(),
   candidate_name: z.string().nullable().optional(),
+  // Set when orchid chose the form from a template (Sprint 26, ADR-022).
+  assignment_id: z.string().nullable().optional(),
 });
 export type Session = z.infer<typeof SessionSchema>;
 
@@ -890,4 +892,122 @@ export async function getInterviewGuide(
     token,
     tenantId,
   );
+}
+
+// ─── Form assignment (Sprint 26/27, ADR-022) ─────────────────────────────────
+
+export const FormCalibrationSchema = z.enum([
+  'parent',
+  'parallel',
+  'undetermined',
+  'not_calibrated',
+  'different',
+]);
+export type FormCalibration = z.infer<typeof FormCalibrationSchema>;
+
+export const AssignmentPoolSchema = z.enum(['operational', 'field_test']);
+export type AssignmentPool = z.infer<typeof AssignmentPoolSchema>;
+
+export const ExclusionReasonSchema = z.enum([
+  'qa_not_passed',
+  'no_ai_solo_baseline',
+  'already_taken',
+  'seen_domain_pack',
+  'different_difficulty',
+  'not_yet_parallel',
+]);
+export type ExclusionReason = z.infer<typeof ExclusionReasonSchema>;
+
+/** Whether one form of a template can be assigned, and why not (mirrors FormEligibility). */
+export const FormEligibilitySchema = z.object({
+  scenario_id: z.string(),
+  domain_pack: z.string(),
+  calibration: FormCalibrationSchema,
+  pool: AssignmentPoolSchema.nullable().optional(),
+  reason: ExclusionReasonSchema.nullable().optional(),
+});
+export type FormEligibility = z.infer<typeof FormEligibilitySchema>;
+
+export const TemplateSummarySchema = z.object({
+  template_id: z.string(),
+  parent_scenario_id: z.string(),
+  n_forms: z.number(),
+});
+export type TemplateSummary = z.infer<typeof TemplateSummarySchema>;
+
+export const TemplatePoolSchema = z.object({
+  template_id: z.string(),
+  field_test: z.boolean(),
+  forms: z.array(FormEligibilitySchema),
+});
+export type TemplatePool = z.infer<typeof TemplatePoolSchema>;
+
+export const AssignmentPolicySchema = z.object({
+  version: z.string(),
+  field_test_share: z.number(),
+  balance_slack: z.number(),
+  min_baseline_runs: z.number(),
+  avoid_seen_packs: z.boolean(),
+});
+
+/** The audit record of one assignment. Global exposure counts are never returned. */
+export const AssignmentRecordSchema = z.object({
+  assignment_id: z.string(),
+  version: z.string(),
+  template_id: z.string(),
+  candidate_id: z.string(),
+  attempt: z.number(),
+  field_test: z.boolean(),
+  policy: AssignmentPolicySchema,
+  seed: z.string(),
+  pool: AssignmentPoolSchema,
+  eligibility: z.array(FormEligibilitySchema),
+  band: z.array(z.string()),
+  scenario_id: z.string(),
+  calibration: FormCalibrationSchema,
+});
+export type AssignmentRecord = z.infer<typeof AssignmentRecordSchema>;
+
+export async function getAssignmentTemplates(
+  token: string,
+  tenantId: string,
+): Promise<TemplateSummary[]> {
+  return apiFetch('/assignment/templates', z.array(TemplateSummarySchema), token, tenantId);
+}
+
+export async function getTemplatePool(
+  templateId: string,
+  options: { candidateId?: string; fieldTest?: boolean },
+  token: string,
+  tenantId: string,
+): Promise<TemplatePool> {
+  const q = new URLSearchParams();
+  if (options.candidateId) q.set('candidate_id', options.candidateId);
+  if (options.fieldTest) q.set('field_test', 'true');
+  const qs = q.toString();
+  return apiFetch(
+    `/assignment/templates/${encodeURIComponent(templateId)}/pool${qs ? `?${qs}` : ''}`,
+    TemplatePoolSchema,
+    token,
+    tenantId,
+  );
+}
+
+/** The session's assignment record, or null when the session was started by scenario id. */
+export async function getSessionAssignment(
+  sessionId: string,
+  token: string,
+  tenantId: string,
+): Promise<AssignmentRecord | null> {
+  try {
+    return await apiFetch(
+      `/sessions/${encodeURIComponent(sessionId)}/assignment`,
+      AssignmentRecordSchema,
+      token,
+      tenantId,
+    );
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('API 404')) return null;
+    throw e;
+  }
 }
