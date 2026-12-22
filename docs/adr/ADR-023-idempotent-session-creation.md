@@ -61,6 +61,17 @@ The unique index on `form_assignments (session_id)` encodes one assignment per s
 
 The tenant purge includes `idempotency_keys`. The candidate (GDPR) purge deletes the candidate's keys.
 
+### 5. The orchestrator sends a key and retries (Sprint 29)
+
+`ScenarioEngine.provision` and `provision_from_template` send an `Idempotency-Key` on every `POST /sessions` and retry with that same key:
+
+- Retried: network errors and timeouts, 502/503/504, and 409 with `Retry-After` (the first request with the key is still running). At most 4 attempts. The wait honours `Retry-After`, capped at 10 seconds; otherwise it is 0.5, 1 and 2 seconds.
+- Not retried: any other 4xx, including 409 without `Retry-After` (no eligible form), because a retry cannot change the answer.
+
+The key is the caller's when given. The Airflow task `provision_session` derives it from the DAG run id (`airflow:orchid_scenario_provision:<run_id>`), so a retried or cleared task gets the session its first try created. Without a caller key, the engine makes one per call, which still covers its own retries.
+
+The same task now accepts `template_id` (and `field_test`) instead of `scenario_id`, so the DAG can start template sessions (ADR-022).
+
 ## Consequences
 
 **Enables**
@@ -71,7 +82,7 @@ The tenant purge includes `idempotency_keys`. The candidate (GDPR) purge deletes
 
 **Costs and limits**
 
-- **Opt-in.** Callers that send no key keep the old behaviour, duplicates included. The orchestrator's `provision_from_template` does not send a key yet.
+- **Opt-in.** Callers that send no key keep the old behaviour, duplicates included. The orchestrator always sends one (§5).
 - **Lost completion.** If storing the response fails after the session was created, a retry within 5 minutes gets 409. After that it starts a new session. The failure is logged (`idempotency_complete_failed`).
 - **Single-process limiter.** The rate limiter is still in memory per process, as before. Several API replicas each allow 100 per minute.
 - **Index build on startup.** On a large existing table, the first `CREATE INDEX` locks writes for the duration of the build. Run the statements by hand with `CONCURRENTLY` beforehand on such a database.
@@ -81,3 +92,4 @@ The tenant purge includes `idempotency_keys`. The candidate (GDPR) purge deletes
 - `tests/unit/test_idempotency_api.py` (22 tests) drives the endpoint with an in-memory store: replay, one form used per template retry, keys scoped per tenant, mismatch, in-progress, malformed keys, store outage, release after a failure and a later retry, lost completion, request hash, rate limits for tenants but not the orchestrator, pagination bounds, purge coverage.
 - `tests/integration/test_idempotency_pg.py` (5 tests) runs the SQL on PostgreSQL 15: the DDL and indexes apply twice, eight concurrent claims produce exactly one winner, the full lifecycle, expiry and abandoned claims, and an end-to-end retry that leaves one row in `sessions`. It is skipped unless `ORCHID_TEST_PG_URL` is set, so CI does not run it.
 - 18 deliberate mutations caught. The five in the SQL are caught only by the PostgreSQL tests.
+- `tests/unit/test_engine_idempotency.py` (18 tests) covers §5: one key across retries, which failures are retried, the attempt bound and the waits, the Airflow key, template routing, and the real engine against the real router with the first response lost after the server committed, which leaves one session. 15 deliberate mutations caught.

@@ -49,19 +49,41 @@ def _db_url() -> str:
 # ---------------------------------------------------------------------------
 
 
+def provision_key(params: Params) -> str | None:
+    """Idempotency-Key for POST /sessions (ADR-023). Derived from the Airflow run, so a
+    retried or cleared task gets the session its first try created instead of a second one."""
+    if params.get("idempotency_key"):
+        return str(params["idempotency_key"])
+    if params.get("run_id"):
+        return f"airflow:orchid_scenario_provision:{params['run_id']}"
+    return None
+
+
 def provision_session(params: Params) -> dict:
     """Create the session and bind it to the candidate's sandbox (``container_id``), so the
     terminal hook records CODE_EXECUTED for it. Without a container the session still
-    starts, but its commands are not recorded: the result says so."""
+    starts, but its commands are not recorded: the result says so.
+
+    ``template_id`` instead of ``scenario_id`` lets the API assign the form (ADR-022)."""
     from services.orchestrator.sandbox_session import bind_session
     from services.orchestrator.scenario_engine import ScenarioEngine
 
     engine = ScenarioEngine(api_base_url=_api_base())
-    result = asyncio.run(
-        engine.provision(
-            params["scenario_id"], params["candidate_id"], params.get("tenant_id", "default")
+    tenant = params.get("tenant_id", "default")
+    key = provision_key(params)
+    if params.get("template_id"):
+        call = engine.provision_from_template(
+            params["template_id"],
+            params["candidate_id"],
+            tenant,
+            field_test=bool(params.get("field_test", False)),
+            idempotency_key=key,
         )
-    )
+    else:
+        call = engine.provision(
+            params["scenario_id"], params["candidate_id"], tenant, idempotency_key=key
+        )
+    result = asyncio.run(call)
     container_id = params.get("container_id") or ""
     if container_id:
         asyncio.run(bind_session(container_id, result.session_id))

@@ -5,7 +5,7 @@
 ## Running tests
 
 ```bash
-# Full unit test suite (1166 tests, no infrastructure required)
+# Full unit test suite (1184 tests, no infrastructure required)
 python -m pytest tests/unit/ -q
 
 # Golden-session scoring regression (also part of the unit suite). After a deliberate

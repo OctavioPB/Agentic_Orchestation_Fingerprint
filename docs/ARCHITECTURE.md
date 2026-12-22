@@ -40,7 +40,7 @@ orchid/
 │   ├── scenarios/     Dirty DB seeds, broken configs, agent personas
 │   └── benchmarks/    Senior engineer embedding reference profiles
 ├── tests/
-│   ├── unit/          1166 tests — pure logic, no infrastructure
+│   ├── unit/          1184 tests — pure logic, no infrastructure
 │   ├── integration/   testcontainers-based Kafka + Qdrant tests
 │   └── eval/          LLM evaluation harness on synthetic corpus
 └── docs/

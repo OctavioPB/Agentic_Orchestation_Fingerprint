@@ -4,9 +4,12 @@ All orchestration logic lives here. Airflow DAGs are thin wrappers that call
 ``asyncio.run(engine.provision(...))`` and ``asyncio.run(engine.teardown(...))``.
 """
 
+import asyncio
 import json
 import os
 import time
+import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -24,6 +27,13 @@ _SCENARIOS_ROOT = Path(__file__).resolve().parents[2] / "data" / "scenarios"
 # Kept for backward compatibility; the engine now searches every version's configs/.
 _DEFAULT_SCENARIOS_DIR = _SCENARIOS_ROOT / "v1" / "configs"
 _DEFAULT_API_BASE_URL = os.getenv("ORCHID_API_BASE_URL", "http://localhost:8000")
+
+# POST /sessions retries (ADR-023). Every attempt carries the same Idempotency-Key, so a
+# retry after a lost response returns the first session instead of creating a second one.
+_CREATE_ATTEMPTS = 4
+_BACKOFF_BASE_SEC = 0.5
+_BACKOFF_CAP_SEC = 10.0
+_RETRY_STATUSES = frozenset({502, 503, 504})
 
 
 # ---------------------------------------------------------------------------
@@ -93,6 +103,7 @@ class ScenarioEngine:
         scenarios_dir: Path | None = None,
         http_client: httpx.AsyncClient | None = None,
         service_key: str | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._api_base_url = api_base_url.rstrip("/")
         # Orchestrator credential for the session lifecycle (X-Service-Key). Defaults to
@@ -103,6 +114,7 @@ class ScenarioEngine:
         # None → search data/scenarios/*/configs/ (all scenario versions).
         self._scenarios_dir = scenarios_dir
         self._http_client = http_client
+        self._sleep = sleep
 
     # ------------------------------------------------------------------
     # Config loading
@@ -130,6 +142,62 @@ class ScenarioEngine:
             return {}
         return {"X-Service-Key": self._service_key}
 
+    async def _create_session(
+        self, payload: dict[str, Any], idempotency_key: str | None
+    ) -> dict[str, Any]:
+        """POST /sessions with an Idempotency-Key, retrying transient failures (ADR-023).
+
+        Retried with the same key: network errors and timeouts, 502/503/504, and 409 with
+        ``Retry-After`` (the first request with this key is still running). Not retried:
+        any other 4xx, including 409 without ``Retry-After`` (no eligible form)."""
+        key = idempotency_key or f"orchestrator-{uuid.uuid4()}"
+        headers = {**self._auth_headers(), "Idempotency-Key": key}
+        url = f"{self._api_base_url}/sessions"
+        async with self._client_ctx() as client:
+            for attempt in range(1, _CREATE_ATTEMPTS + 1):
+                last = attempt == _CREATE_ATTEMPTS
+                try:
+                    response = await client.post(url, json=payload, headers=headers, timeout=30.0)
+                except httpx.TransportError as exc:
+                    if last:
+                        raise
+                    delay = self._backoff(attempt, None)
+                    logger.warning(
+                        "session_create_retry",
+                        attempt=attempt,
+                        error=type(exc).__name__,
+                        delay_sec=delay,
+                    )
+                    await self._sleep(delay)
+                    continue
+                transient = response.status_code in _RETRY_STATUSES or (
+                    response.status_code == 409 and "retry-after" in response.headers
+                )
+                if transient and not last:
+                    delay = self._backoff(attempt, response.headers.get("retry-after"))
+                    logger.warning(
+                        "session_create_retry",
+                        attempt=attempt,
+                        status=response.status_code,
+                        delay_sec=delay,
+                    )
+                    await self._sleep(delay)
+                    continue
+                response.raise_for_status()
+                if response.headers.get("idempotent-replayed") == "true":
+                    logger.info("session_create_replayed", attempt=attempt)
+                return dict(response.json())
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    @staticmethod
+    def _backoff(attempt: int, retry_after: str | None) -> float:
+        if retry_after is not None:
+            try:
+                return min(max(float(retry_after), 0.0), _BACKOFF_CAP_SEC)
+            except ValueError:
+                pass  # an HTTP date: fall back to exponential backoff
+        return min(_BACKOFF_BASE_SEC * 2 ** (attempt - 1), _BACKOFF_CAP_SEC)
+
     def _compute_duration(self, started_at: datetime, ended_at: datetime) -> float:
         """Return elapsed seconds between two UTC-aware datetimes."""
         return (ended_at - started_at).total_seconds()
@@ -143,11 +211,16 @@ class ScenarioEngine:
         scenario_id: str,
         candidate_id: str,
         tenant_id: str = "default",
+        idempotency_key: str | None = None,
     ) -> ProvisionResult:
         """Create and activate a session for *scenario_id*.
 
         Makes a POST /sessions call to the orchid API. On success returns a
         ``ProvisionResult`` containing the full ``ScenarioConfig``.
+
+        Pass a stable *idempotency_key* (for example the Airflow run id) so that a re-run of
+        the caller gets the same session back. Without one, a fresh key still makes this
+        call's own retries safe.
         """
         config = self.load_config(scenario_id)
         payload = {
@@ -159,18 +232,9 @@ class ScenarioEngine:
         log = logger.bind(scenario_id=scenario_id, candidate_id=candidate_id)
         log.info("provisioning_session")
 
-        async with self._client_ctx() as client:
-            t0 = time.monotonic()
-            response = await client.post(
-                f"{self._api_base_url}/sessions",
-                json=payload,
-                headers=self._auth_headers(),
-                timeout=30.0,
-            )
-            latency_ms = int((time.monotonic() - t0) * 1000)
-
-        response.raise_for_status()
-        data = response.json()
+        t0 = time.monotonic()
+        data = await self._create_session(payload, idempotency_key)
+        latency_ms = int((time.monotonic() - t0) * 1000)
 
         log.info(
             "session_provisioned",
@@ -193,6 +257,7 @@ class ScenarioEngine:
         candidate_id: str,
         tenant_id: str = "default",
         field_test: bool = False,
+        idempotency_key: str | None = None,
     ) -> ProvisionResult:
         """Create a session on a form of *template_id* chosen by the API (ADR-022).
 
@@ -206,15 +271,7 @@ class ScenarioEngine:
         }
         log = logger.bind(template_id=template_id, candidate_id=candidate_id)
         log.info("provisioning_session_from_template")
-        async with self._client_ctx() as client:
-            response = await client.post(
-                f"{self._api_base_url}/sessions",
-                json=payload,
-                headers=self._auth_headers(),
-                timeout=30.0,
-            )
-        response.raise_for_status()
-        data = response.json()
+        data = await self._create_session(payload, idempotency_key)
         scenario_id = data["scenario_id"]
         log.info(
             "session_provisioned",

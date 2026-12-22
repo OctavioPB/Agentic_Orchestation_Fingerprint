@@ -56,7 +56,7 @@ class _Engine:
     def __init__(self, **_: object) -> None:
         pass
 
-    async def provision(self, scenario_id, candidate_id, tenant_id):  # type: ignore[no-untyped-def]
+    async def provision(self, scenario_id, candidate_id, tenant_id, **_):  # type: ignore[no-untyped-def]
         _Engine.order.append("provision")
         return SimpleNamespace(
             session_id="sess_1",
